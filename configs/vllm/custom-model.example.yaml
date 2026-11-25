@@ -1,0 +1,24 @@
+# Template for serving any Hugging Face model to evaluate with the full-context or dfs profile.
+# Copy it, edit, then:
+#   welllogbench serve --vllm-config my-model.yaml --port 8000
+#   welllogbench run --profile full-context --served-model-name my-model --endpoint http://localhost:8000/v1 ...
+# Every key maps to one `vllm serve` option (see `welllogbench serve --help` and docs/vllm.md).
+model: your-org/your-model            # HF id or local path (or pass --model)
+served_model_name: my-model           # pass the same name to --served-model-name; avoid names containing
+                                      # k2-qwen35cot / dpo250fr / k2v2-mix10k / k2think-grpo320-fp32 / ministral-3-8b
+                                      # (the prompt builders treat them as model switches; the CLI refuses them)
+tensor_parallel_size: 8
+max_model_len: 131072                 # what the model supports; pass the same value as --max-model-len to `run` when it is
+                                      # below the profile default (262144): prompts are trimmed to fit it
+# dtype: bfloat16
+# trust_remote_code: true
+# reasoning_parser: qwen3             # reasoning models: the matching parser keeps the reasoning out of `content`
+enable_prefix_caching: true
+gpu_memory_utilization: 0.9
+# generation_config: {"temperature": 0.6, "top_p": 0.95}   # server-side sampling defaults (--override-generation-config)
+# attention_backend: FLASH_ATTN
+# compilation_config: {"cudagraph_mode": "PIECEWISE"}
+# hf_overrides: {}
+# extra_args: ["--enable-expert-parallel"]
+# env: {VLLM_USE_V1: "1"}
+port: 8000

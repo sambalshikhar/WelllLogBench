@@ -1,0 +1,10 @@
+Unit under review: {label}
+
+Original question:
+```{question}```
+
+Ground-truth context statistics for {label}:
+```{context}```
+
+FINAL cross/multi answer (evaluate ONLY its numerical claims about {label}):
+```{answer}```

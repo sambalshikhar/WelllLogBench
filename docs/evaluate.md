@@ -1,0 +1,75 @@
+# Evaluate a model
+
+## Profiles
+
+| Profile | Prompts | Two-stage questions |
+|---|---|---|
+| `full-context` | benchmark prompts, full structured context | stage-1 per well / formation, then the synthesis, both by the prompt driver |
+| `dfs` | benchmark prompts with Dynamic Feature Selection: the model first sees the context schema (key paths, no values) and the question, selects the keys it needs, and answers from those values only | same, with DFS at stage-1 |
+| `welllog-llm-grpo` | the WellLog-LLM GRPO training layout (see [reproduce.md](reproduce.md)) | stage-1 by the driver, stage-2 synthesis by the harness |
+
+The paper reports external models with full context; applying DFS to nine of them lowered their public Overall by about
+one point on average while cutting single-formation input tokens by up to 70%.
+
+## Serve the model
+
+Any OpenAI-compatible endpoint works. With vLLM, copy and edit `configs/vllm/custom-model.example.yaml` (see
+[vllm.md](vllm.md)):
+
+```bash
+welllogbench serve --vllm-config my-model.yaml --port 8000 --gpus 0,1,2,3,4,5,6,7
+```
+
+For reasoning models set the matching `reasoning_parser`, so the reasoning is not part of the answer text. Answers are
+cleaned before judging: text up to the last `</think>`, `</think_fast>` or `</ifm|think>` tag is dropped, and answers that
+are empty, shorter than 200 characters or unfinished reasoning count as missing.
+
+Choose a served name without the substrings `k2-qwen35cot`, `dpo250fr`, `k2v2-mix10k`, `k2think-grpo320-fp32` or
+`ministral-3-8b`: the prompt builders treat them as model-specific switches, so the CLI refuses them.
+
+## Run
+
+```bash
+export OPENAI_API_KEY=sk-...          # reference judge
+welllogbench run --profile full-context --served-model-name my-model --endpoint http://localhost:8000/v1 \
+    --run-dir runs/my-model --split public60 --numerical-endpoint http://localhost:8001/v1
+```
+
+| `--mode` | Does |
+|---|---|
+| `infer` | generate answers only (`answers.jsonl`) |
+| `eval` | judge and score the answers already in the run directory |
+| `both` (default) | everything |
+
+Re-running the same command resumes: drivers continue from their output files and judges skip questions already judged.
+
+Options worth knowing:
+
+| Option | Effect |
+|---|---|
+| `--basins`, `--types`, `--categories`, `--split`, `--limit N` | question selection (`--limit 1` = one question per basin/type/category cell, a smoke test) |
+| `--max-model-len` | the server's context length when below the profile default (262,144); contexts are trimmed to fit it minus the reserved generation tokens |
+| `--tokenizer DIR` | count prompt tokens with the model's tokenizer (default: tiktoken o200k) |
+| `--endpoint URL [URL ...]` | several servers: cells are sharded across them; `--cells-per-endpoint` sets concurrency |
+| `--reasoning-effort` | `chat_template_kwargs.reasoning_effort` sent with requests (default `high`) |
+| `--judge-mode sync\|batch\|batch-collect\|skip` | reference judge (see [scoring.md](scoring.md)) |
+| `--judge-base-url` | any OpenAI-compatible endpoint for the reference judge |
+| `--numerical-endpoint` | the numerical judge server; omit to skip it (Trust then averages three criteria and is not comparable to the leaderboard) |
+
+## API models
+
+Point `--endpoint` at the provider's OpenAI-compatible URL and pass the model id as `--served-model-name` and the key as
+`--api-key` (or `OPENAI_API_KEY`). Two routing rules are built into the prompt drivers: a model name containing `gemini`
+is sent to Google's OpenAI-compatible endpoint, and `openrouter-<model>` to OpenRouter as `<model>`, both with the key from
+`--api-key` / `OPENAI_API_KEY`.
+
+## Outputs (run directory)
+
+| File | Content |
+|---|---|
+| `answers.jsonl` | one row per question: cleaned `answer`, `answer_raw`, `status` (ok / flagged / missing), `split` |
+| `judge_primary.jsonl`, `judge_numerical.jsonl` | judge results (public60 only) |
+| `RESULTS.md`, `results.json` | score tables (public60; private40 answered count) |
+| `scores_per_answer.csv` | the 0–10 judge criteria per answer |
+| `submission.jsonl` | after `welllogbench submit-file` |
+| `raw/`, `stage2/`, `logs/`, `eval_subset/` | driver outputs, stage-2 answers, driver logs, the questions being answered |

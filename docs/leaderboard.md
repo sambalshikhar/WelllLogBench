@@ -1,0 +1,69 @@
+# Leaderboard
+
+| Split | Questions | Reference answers | Scored by |
+|---|---|---|---|
+| public60 | 646 | released | you (`welllogbench run`) and the leaderboard |
+| private40 | 429 | held out | the leaderboard on [welllogbench.com](https://welllogbench.com) |
+
+The private40 questions and contexts are released; only their reference answers are held out, so the private score
+measures the same task on unseen references.
+
+## Submitting
+
+1. Answer every question of both splits (any profile; no selection flags, or `--split private40` for the private part):
+
+   ```bash
+   welllogbench run --profile full-context --served-model-name my-model --endpoint http://localhost:8000/v1 \
+       --mode infer --run-dir runs/my-model
+   ```
+
+2. Write the submission file:
+
+   ```bash
+   welllogbench submit-file --run-dir runs/my-model --model-name my-model
+   ```
+
+   `runs/my-model/submission.jsonl` holds one line per answered question,
+   `{"qa_id", "question", "answer", "type", "basin", "category", "split"}`, with the cleaned answer that the judges would
+   see; `submission_summary.json` counts answers per split and type and lists missing or flagged questions (they count as
+   missing on the leaderboard).
+
+3. Upload `submission.jsonl` on [welllogbench.com](https://welllogbench.com).
+
+## Results reported in the paper
+
+Overall (0–100). Public: Table 2 of the paper; private: Table 27; the private scores of the two K2-Horizon base models are
+from Table 18. Post-trained models use DFS, all others the full structured context. The WellLog-LLM rows are the GRPO
+checkpoints plus GRCO experience rules at inference time (not part of this repository); the `+ GRPO` rows are what the
+`welllog-llm-grpo` profile evaluates.
+
+| Model | Params | Context | RA | Trust | Style | RQ | Public | Private |
+|---|---|---|---|---|---|---|---|---|
+| GPT-5.6 Luna (high) | — | Full | 70.0 | 71.4 | 64.7 | 82.7 | 71.8 | 70.9 |
+| Gemini 2.5 Pro | — | Full | 56.5 | 67.1 | 74.1 | 74.9 | 65.8 | 66.1 |
+| GPT-5 | — | Full | 59.1 | 65.1 | 60.5 | 78.3 | 64.4 | 64.5 |
+| Gemini 3.8 Flash (high) | — | Full | 58.1 | 63.3 | 59.3 | 75.6 | 62.9 | 62.9 |
+| DeepSeek V4.1 Flash | 763B | Full | 64.4 | 66.6 | 63.7 | 77.8 | 67.4 | 67.6 |
+| Qwen3.8-27B | 27B | Full | 62.6 | 65.7 | 60.4 | 77.4 | 65.7 | 64.8 |
+| Kimi-K2.6 | 1T | Full | 59.6 | 65.1 | 65.4 | 75.1 | 65.0 | 65.7 |
+| Gemma 4 31B IT | 31B | Full | 51.7 | 61.9 | 66.5 | 69.1 | 60.2 | 60.1 |
+| Qwen3.5-27B | 27B | Full | 50.7 | 60.5 | 61.0 | 67.5 | 58.1 | 58.2 |
+| K2-Horizon-7B | 7B | Full | 53.2 | 60.3 | 55.8 | 66.8 | 57.9 | 56.6 |
+| K2-Horizon-3.7B | 3.7B | Full | 49.7 | 58.9 | 52.5 | 61.3 | 54.4 | 54.0 |
+| Qwen3 235B A22B Inst. | 235B | Full | 43.0 | 55.6 | 57.7 | 63.0 | 52.4 | 53.0 |
+| GPT-OSS-120B | 117B | Full | 43.5 | 55.6 | 57.4 | 61.2 | 52.2 | 52.8 |
+| Qwen3 Next 80B A3B | 80B | Full | 40.0 | 53.1 | 58.5 | 58.1 | 49.9 | 49.9 |
+| LLaMA-4 Scout | 109B | Full | 35.5 | 49.1 | 63.9 | 51.3 | 47.1 | 46.7 |
+| Qwen3-8B | 8B | Full | 37.6 | 50.4 | 53.8 | 51.0 | 46.1 | 45.5 |
+| LLaMA-3.3 70B Inst. | 70B | Full | 28.1 | 45.4 | 60.1 | 46.5 | 41.6 | 40.4 |
+| Qwen2.5-7B Instruct | 7B | Full | 27.2 | 41.3 | 48.6 | 40.0 | 36.8 | 36.8 |
+| LLaMA-3.1 8B Instruct | 8B | Full | 20.8 | 35.8 | 43.7 | 34.7 | 31.2 | 30.9 |
+| Qwen3.5-27B + GRPO | 27B | DFS | 63.4 | 66.5 | 62.4 | 74.5 | 66.0 | 66.0 |
+| WellLog-LLM-27B (Qwen3.5-27B) | 27B | DFS | 64.6 | 67.7 | 62.2 | 75.7 | 67.0 | 66.9 |
+| K2-Horizon-7B + GRPO | 7B | DFS | 64.7 | 66.2 | 59.3 | 74.1 | 65.8 | 65.6 |
+| WellLog-LLM-7B (K2-Horizon-7B) | 7B | DFS | 65.3 | 67.4 | 59.5 | 75.3 | 66.6 | 66.6 |
+| K2-Horizon-3.7B + GRPO | 3.7B | DFS | 64.0 | 64.7 | 55.6 | 71.2 | 63.9 | 64.3 |
+| WellLog-LLM-3.7B (K2-Horizon-3.7B) | 3.7B | DFS | 64.6 | 65.7 | 55.8 | 72.5 | 64.6 | 64.7 |
+
+RA, Trust, Style and RQ are public-split rubric scores (Tables 2 and 17). The paper also reports the DPO stages and
+full-context versus DFS comparisons for nine external models.

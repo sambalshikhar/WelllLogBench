@@ -1,0 +1,12 @@
+# data/ is downloaded from huggingface.co/datasets/sambal/WellLogBench (welllogbench download)
+data/*
+!data/README.md
+runs/
+logs/
+*.log
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/

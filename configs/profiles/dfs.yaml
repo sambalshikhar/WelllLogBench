@@ -1,0 +1,19 @@
+# Any model with Dynamic Feature Selection (DFS): the model first sees only the context schema (key paths) with the
+# question and selects the statistics / analysis-summary keys it needs; only those values are kept in the context it
+# answers from. Benchmark prompt builders. Multi/cross need --no-finetuned-model explicitly (without it the drivers
+# switch to the post-trained builders).
+name: dfs
+family: baseline
+max_model_len: 262144
+safety_margin: 2048
+single:
+  engine: baseline
+  driver_flags: ["--truncate_features"]
+  reserved_generation_tokens: 8192
+  env: {EMPTY_RESPONSE_RETRIES: "3"}
+mc_stage1:
+  engine: baseline
+  driver_flags: ["--truncate_features", "--no-finetuned-model"]
+  reserved_generation_tokens: 8192
+  env: {EMPTY_RESPONSE_RETRIES: "3"}
+mc_stage2: inline

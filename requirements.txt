@@ -1,0 +1,12 @@
+# Same as pyproject.toml; `pip install -e .` installs these and the `welllogbench` command.
+openai>=1.40
+pandas>=2.0
+numpy
+pyyaml
+filelock
+tiktoken>=0.7
+transformers>=5.13      # exact prompt budgeting with --tokenizer (K2-Horizon tokenizers need >= 5.13); otherwise tiktoken o200k is used
+tqdm
+openpyxl
+huggingface_hub>=0.24
+# vLLM (for `welllogbench serve` / `worker --vllm-config`) is installed separately; see docs/vllm.md

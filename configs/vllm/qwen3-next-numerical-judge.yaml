@@ -1,0 +1,15 @@
+# Numerical judge: Qwen3-Next-80B-A3B-Instruct, served under the name the harness expects (qwen3next-judge).
+#   welllogbench serve --vllm-config configs/vllm/qwen3-next-numerical-judge.yaml --port 8001
+# then pass --numerical-endpoint http://<host>:8001/v1 to welllogbench run.
+# Instruct model (no reasoning parser). 80B bf16 fits on 4 GPUs with 64 GB or more. The published runs used ROCm with
+# AITER off and --enforce-eager (Triton fused-MoE path); on CUDA you can drop --enforce-eager.
+model: Qwen/Qwen3-Next-80B-A3B-Instruct
+served_model_name: qwen3next-judge
+tensor_parallel_size: 4
+max_model_len: 131072
+trust_remote_code: true
+gpu_memory_utilization: 0.85
+port: 8001
+extra_args: ["--enable-expert-parallel", "--enforce-eager"]
+env:
+  VLLM_ROCM_USE_AITER: "0"

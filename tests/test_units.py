@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Unit tests (no servers): answer cleaning, vLLM configs, serve-command templates, vLLM guard, profiles and the
+notes-union switch, CLI.   python tests/test_units.py"""
+import os
+import shlex
+import subprocess
+import sys
+import traceback
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from welllogbench import answers, infer, profiles, serve  # noqa: E402
+from welllogbench.fleet import render_serve_cmd  # noqa: E402
+
+BODY = "## Porosity assessment\n\n" + "The interval statistics show effective porosity between 0.18 and 0.24 in the clean sands. " * 6
+
+
+def test_think_end_tags():
+    assert "</ifm|think>" in answers.THINK_ENDS
+    reasoning = "The user wants a porosity assessment. Let me look at PHIE across the groups first. " * 4
+    raw = reasoning + "</ifm|think>\n\n" + BODY
+    out = answers.clean(raw)
+    assert out is not None and out.startswith("## Porosity assessment") and "The user wants" not in out, out[:120]
+    # the engines' parser alone keeps the K2-Horizon reasoning (the bug this guards against)
+    assert "The user wants" in (answers.SAN.parse_answer(raw) or "")
+    # unchanged behaviour for the other tags and for plain answers
+    assert answers.clean(reasoning + "</think>\n\n" + BODY) == answers.clean(BODY) == answers.clean("A: " + BODY)
+    # reasoning that never closes is flagged, not judged
+    assert answers.clean(reasoning * 3) is None
+    assert answers.clean("<ifm|think>" + reasoning) is None
+
+
+K2H_TP_PLAN = ('{"base_model_tp_plan": {"layers.*.self_attn.q_proj": "colwise", "layers.*.self_attn.k_proj": "colwise", '
+               '"layers.*.self_attn.v_proj": "colwise", "layers.*.self_attn.o_proj": "rowwise", "layers.*.mlp.gate_proj": "colwise", '
+               '"layers.*.mlp.up_proj": "colwise", "layers.*.mlp.down_proj": "rowwise"}}')
+
+
+def k2h_expected(model, plugin, port="8000"):
+    """The serve command of the published K2-Horizon GRPO runs (TP2)."""
+    return ["vllm", "serve", model, "--served-model-name", "k2think-horizon7b-grpo", "--trust-remote-code", "--model-impl",
+            "transformers", "--dtype", "bfloat16", "--tensor-parallel-size", "2", "--port", port, "--max-model-len", "262144",
+            "--reasoning-parser-plugin", plugin, "--reasoning-parser", "ifm_think", "--enable-prefix-caching",
+            "--gpu-memory-utilization", "0.9", "--max-num-batched-tokens", "8192", "--attention-backend", "TRITON_ATTN",
+            "--compilation-config", '{"cudagraph_mode": "PIECEWISE"}',
+            "--override-generation-config", '{"temperature": 1.0, "top_p": 0.95, "max_new_tokens": 98304}',
+            "--hf-overrides", K2H_TP_PLAN]
+
+
+def test_vllm_configs():
+    plugin = os.path.join(ROOT, "configs", "vllm", "ifm_think_reasoning_parser.py")
+    for name, model in (("k2-horizon-7b-grpo", "sambal/k2-horizon-7b-grpo-checkpoint-200"),
+                        ("k2-horizon-3.7b-grpo", "sambal/k2-horizon-3.7b-grpo-checkpoint-320")):
+        cfg = serve.load_config(name)
+        assert serve.build_argv(cfg) == k2h_expected(model, plugin), name
+        assert serve.build_argv(cfg, port=8123, model="/ckpt") == k2h_expected("/ckpt", plugin, "8123")
+        assert cfg["env"] == {"VLLM_ROCM_USE_AITER": "0"} and os.path.exists(cfg["reasoning_parser_plugin"])
+    judge = serve.load_config(os.path.join(ROOT, "configs", "vllm", "qwen3-next-numerical-judge.yaml"))
+    assert serve.build_argv(judge) == ["vllm", "serve", "Qwen/Qwen3-Next-80B-A3B-Instruct", "--served-model-name", "qwen3next-judge",
+                                       "--trust-remote-code", "--tensor-parallel-size", "4", "--port", "8001", "--max-model-len",
+                                       "131072", "--gpu-memory-utilization", "0.85", "--enable-expert-parallel", "--enforce-eager"]
+    ex = serve.build_argv(serve.load_config("custom-model.example"))
+    assert ex[:5] == ["vllm", "serve", "your-org/your-model", "--served-model-name", "my-model"]
+
+
+def test_serve_dry_run():
+    out = subprocess.run([sys.executable, "-m", "welllogbench", "serve", "--vllm-config", "k2-horizon-7b-grpo", "--port", "8005",
+                          "--gpus", "0,1", "--dry-run", "--", "--seed", "1"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    toks = shlex.split(out)
+    env = dict(t.split("=", 1) for t in toks[:2])
+    assert env == {"VLLM_ROCM_USE_AITER": "0", "CUDA_VISIBLE_DEVICES": "0,1"}, env
+    plugin = os.path.join(ROOT, "configs", "vllm", "ifm_think_reasoning_parser.py")
+    assert toks[2:] == k2h_expected("sambal/k2-horizon-7b-grpo-checkpoint-200", plugin, "8005") + ["--seed", "1"], toks
+
+
+def test_serve_cmd_template_braces():
+    t = "vllm serve m --port {port} -tp {tp} --gpus {gpus} --hf-overrides '{\"a\": {\"b\": 1}}' --x {replica} {other}"
+    assert render_serve_cmd(t, port=8100, tp=2, gpus="0,1", replica=3) == \
+        "vllm serve m --port 8100 -tp 2 --gpus 0,1 --hf-overrides '{\"a\": {\"b\": 1}}' --x 3 {other}"
+    try:
+        t.format(port=1, tp=1, gpus="", replica=0)
+        raise AssertionError("str.format should fail on JSON braces (the bug the renderer fixes)")
+    except (KeyError, ValueError, IndexError):
+        pass
+
+
+def test_vllm_guard():
+    cfg = serve.load_config("k2-horizon-7b-grpo")
+    for bad in ("0.21.0", "0.21.3rc1"):
+        try:
+            serve.check_vllm(cfg, bad, env={})
+            raise AssertionError(f"vLLM {bad} must be refused")
+        except SystemExit as e:
+            assert "grouped RMSNorm" in str(e) and "ALLOW_VLLM_021" in str(e)
+    serve.check_vllm(cfg, "0.21.0", env={"ALLOW_VLLM_021": "1"})
+    serve.check_vllm(cfg, "0.1.dev19253+g5f76ae224", env={})
+    serve.check_vllm(cfg, None, env={})                          # unknown version: note only
+    serve.check_vllm(serve.load_config("qwen3-next-numerical-judge"), "0.21.0", env={})   # no guard for the judge
+
+
+def test_profiles_and_notes_union():
+    assert profiles.available() == ["dfs", "full-context", "welllog-llm-grpo"]
+    prof = profiles.load_profile("welllog-llm-grpo", "/tmp/x")
+    for stage in ("single", "mc_stage1"):
+        cfg = profiles.stage_cfg(prof, stage)
+        assert cfg["served_model_name"] == "k2think-horizon7b-grpo"
+        on = infer._driver_env(prof, cfg, "costa", "porosity", "http://x/v1", {}, "/tmp/wlb_unit_run")
+        off = infer._driver_env(prof, cfg, "costa", "porosity", "http://x/v1", {"no_notes_union": True}, "/tmp/wlb_unit_run")
+        assert on.get("NOTES_UNION") == "1" and "NOTES_UNION" not in off, stage
+        assert {k: v for k, v in on.items() if k != "NOTES_UNION"} == {k: v for k, v in off.items() if k != "NOTES_UNION"}
+    assert prof["mc_stage2"]["kind"] == "grpo"
+    for name in ("full-context", "dfs"):
+        p = profiles.load_profile(name, "/tmp/x")
+        assert p["mc_stage2"] == "inline" and "NOTES_UNION" not in str(p)
+        try:
+            profiles.stage_cfg(p, "single", "k2-qwen35cot-mine")
+            raise AssertionError("NAME_GATES must refuse model-switch names")
+        except ValueError:
+            pass
+        try:
+            profiles.stage_cfg(p, "single")
+            raise AssertionError("--served-model-name is required for open profiles")
+        except ValueError:
+            pass
+
+
+def test_cli_help():
+    out = subprocess.run([sys.executable, "-m", "welllogbench", "--help"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    for cmd in ("download", "setup-data", "serve", "run", "queue", "worker", "submit-file", "scores"):
+        assert f"    {cmd} " in out or f"    {cmd}\n" in out, cmd
+    r = subprocess.run([sys.executable, "-m", "welllogbench", "run", "--profile", "nope", "--run-dir", "/tmp/wlb_unit_nope",
+                        "--mode", "eval"], cwd=ROOT, capture_output=True, text=True)
+    assert r.returncode != 0 and "unknown profile" in r.stderr
+
+
+def main():
+    tests = [(k, v) for k, v in globals().items() if k.startswith("test_") and callable(v)]
+    bad = 0
+    for name, fn in tests:
+        try:
+            fn()
+            print("PASS", name)
+        except Exception:
+            bad += 1
+            print("FAIL", name)
+            traceback.print_exc()
+    print(f"{len(tests) - bad}/{len(tests)} unit tests passed")
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

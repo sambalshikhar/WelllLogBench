@@ -1,0 +1,11 @@
+Question:
+```{question}```
+
+Ground Truth:
+```{ground_truth}```
+
+{reference_label}:
+```{reference}```
+
+LLM Response:
+```{llm_response}```

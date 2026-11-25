@@ -1,0 +1,31 @@
+# WellLog-LLM GRPO checkpoints: K2-Horizon-7B GRPO (sambal/k2-horizon-7b-grpo-checkpoint-200) and
+# K2-Horizon-3.7B GRPO (sambal/k2-horizon-3.7b-grpo-checkpoint-320). Serve either with configs/vllm/k2-horizon-*-grpo.yaml;
+# both are served as k2think-horizon7b-grpo, the name pinned below.
+# Prompts follow the GRPO training layout (TD3_GS480_ALIGN, frozen templates in data/assets) with Dynamic Feature Selection.
+# Multi/cross: stage-1 per well / formation (union feature menu, singles selection prompt, training-contract prompt,
+# unit gates), then the stage-2 synthesis run by the harness (welllogbench/stage2.py).
+# NOTES_UNION=1 states each formation's derived-log computation notes once instead of in every lithological interval
+# (about a quarter fewer prompt tokens than DFS alone). `--no-notes-union` turns it off for every stage, which rebuilds exactly
+# the prompts behind the paper's leaderboard numbers.
+name: welllog-llm-grpo
+family: posttrained
+max_model_len: 262144
+safety_margin: 2048
+single:
+  engine: posttrained_grpo
+  served_model_name: k2think-horizon7b-grpo
+  driver_flags: ["--truncate_features"]
+  reserved_generation_tokens: 32768
+  env: {TD3_GS480_ALIGN: "1", NOTES_UNION: "1"}
+mc_stage1:
+  engine: posttrained_grpo
+  served_model_name: k2think-horizon7b-grpo
+  driver_flags: ["--truncate_features", "--finetuned-model"]
+  reserved_generation_tokens: 32768
+  env: {PARQUET_ALIGNED_STAGE1: "1", TD3_GS480_ALIGN: "1", NOTES_UNION: "1", MC_MENU_UNION: "1", MC_SELPROMPT: "singles",
+        REQUIRE_FINISH_STOP: "1", SKIP_INLINE_S2: "1", EMPTY_RESPONSE_RETRIES: "2",
+        EVAL_MAX_WORKERS: "1", OPENAI_ANALYSIS_MAX_WORKERS: "4"}
+mc_stage2:
+  kind: grpo                 # locked synthesis prompt; >=500 chars, '##', no reasoning tags, finish=stop; 3 attempts
+  served_model_name: k2think-horizon7b-grpo
+  min_chars: 500

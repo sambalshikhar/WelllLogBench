@@ -1,0 +1,39 @@
+# WellLog-LLM GRPO: K2-Horizon-7B GRPO (checkpoint 200), the recipe the paper's numbers were produced with.
+#   welllogbench serve --vllm-config configs/vllm/k2-horizon-7b-grpo.yaml [--model /path/to/local/checkpoint] [--port 8000]
+# Evaluate with --profile welllog-llm-grpo (it sends requests to the pinned served name below) and pass
+# --tokenizer <local checkpoint dir> for exact prompt budgeting (needs transformers >= 5.13).
+#
+# - vLLM has no native K2-Horizon class: the Transformers backend runs the model's own remote code.
+# - Validated build: vLLM 0.1.dev19253+g5f76ae224 with transformers 5.14.1. vLLM 0.21.x replaces every *RMSNorm class with
+#   a plain RMSNorm, i.e. drops K2-Horizon's grouped RMSNorm and serves a numerically different model: refused (vllm_guard).
+# - Reasoning parser plugin (ifm_think_reasoning_parser.py, next to this file): reasoning between <ifm|think> tags goes to
+#   reasoning_content, the answer to content.
+# - Sampling defaults from the model card: temperature 1.0, top_p 0.95; up to 98,304 new tokens.
+# - CUDA-graph mode PIECEWISE (full graphs captured at max_model_len make decoding very slow); TRITON_ATTN attention.
+# - hf_overrides supplies the standard Llama tensor-parallel plan, which the remote code lacks; it is needed for
+#   tensor_parallel_size > 1 (drop it if you serve with tensor_parallel_size: 1).
+# - VLLM_ROCM_USE_AITER=0 is the ROCm setting of the published runs; it has no effect on CUDA.
+model: sambal/k2-horizon-7b-grpo-checkpoint-200
+served_model_name: k2think-horizon7b-grpo        # pinned by the welllog-llm-grpo profile (same name for 7B and 3.7B)
+tensor_parallel_size: 2
+max_model_len: 262144
+dtype: bfloat16
+trust_remote_code: true
+model_impl: transformers
+reasoning_parser: ifm_think
+reasoning_parser_plugin: ifm_think_reasoning_parser.py
+enable_prefix_caching: true
+gpu_memory_utilization: 0.9
+max_num_batched_tokens: 8192
+attention_backend: TRITON_ATTN
+compilation_config: {"cudagraph_mode": "PIECEWISE"}
+generation_config: {"temperature": 1.0, "top_p": 0.95, "max_new_tokens": 98304}
+hf_overrides: {"base_model_tp_plan": {"layers.*.self_attn.q_proj": "colwise", "layers.*.self_attn.k_proj": "colwise", "layers.*.self_attn.v_proj": "colwise", "layers.*.self_attn.o_proj": "rowwise", "layers.*.mlp.gate_proj": "colwise", "layers.*.mlp.up_proj": "colwise", "layers.*.mlp.down_proj": "rowwise"}}
+env:
+  VLLM_ROCM_USE_AITER: "0"
+vllm_guard:
+  validated: 0.1.dev19253+g5f76ae224
+  refuse: ["0.21."]
+  reason: vLLM 0.21.x replaces K2-Horizon's grouped RMSNorm with a plain RMSNorm and serves a numerically different model
+  override_env: ALLOW_VLLM_021
+hint: "for the published prompts pass --tokenizer <local checkpoint dir> to welllogbench run / queue build (transformers >= 5.13)"
