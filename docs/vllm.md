@@ -9,10 +9,40 @@ welllogbench serve --vllm-config my-model.yaml --dry-run          # print the co
 welllogbench serve --vllm-config my-model.yaml -- --seed 0        # arguments after -- are appended
 ```
 
-`--vllm-config` takes a path or the name of a file in `configs/vllm/`. `--gpus` sets `CUDA_VISIBLE_DEVICES`
-(`--visible-devices-env HIP_VISIBLE_DEVICES` on ROCm).
+`--vllm-config` takes a path or the name of a file in `configs/vllm/` (e.g. `nvidia/k2-horizon-7b-grpo`). `--gpus` sets
+`CUDA_VISIBLE_DEVICES` (`--visible-devices-env HIP_VISIBLE_DEVICES` on ROCm).
 
-## Shipped configs
+## NVIDIA GPUs (CUDA)
+
+`configs/vllm/nvidia/` serves the same models with vLLM >= 0.30, which has a native K2-Horizon model class and its
+`k2_horizon` reasoning parser:
+
+| Config | Model | Served name | GPUs per copy |
+|---|---|---|---|
+| `nvidia/k2-horizon-7b-grpo.yaml` | sambal/k2-horizon-7b-grpo-checkpoint-200 | `k2think-horizon7b-grpo` | 1 |
+| `nvidia/k2-horizon-3.7b-grpo.yaml` | sambal/k2-horizon-3.7b-grpo-checkpoint-320 | `k2think-horizon7b-grpo` | 1 |
+| `nvidia/qwen3-next-numerical-judge.yaml` | Qwen/Qwen3-Next-80B-A3B-Instruct | `qwen3next-judge` | 4 (TP4, 80 GB GPUs) |
+
+```bash
+pip install "vllm>=0.30"                                       # or: pip install -e ".[vllm]"
+welllogbench serve --vllm-config nvidia/k2-horizon-3.7b-grpo --model models/k2-horizon-3.7b-grpo --port 8000 --gpus 0
+welllogbench serve --vllm-config nvidia/k2-horizon-3.7b-grpo --model models/k2-horizon-3.7b-grpo --port 8000 \
+    --gpus 0,1,2,3,4,5,6,7 -- --data-parallel-size 8              # a whole node behind one port
+welllogbench serve --vllm-config nvidia/qwen3-next-numerical-judge --port 8001 --gpus 4,5,6,7
+```
+
+- Same model and sampling as the AMD recipe (bf16, 262,144-token context, temperature 1.0, top_p 0.95, up to 98,304 new
+  tokens, prefix caching): one copy of either K2-Horizon model fits on one 80 GB GPU with the full context.
+- `--chat-template-content-format string` is part of the config: vLLM 0.30 renders K2-Horizon's chat template with string
+  message content only, and without the flag the template silently drops the user text and rejects system messages.
+- `data_parallel_size` (or `-- --data-parallel-size N`) serves N copies behind one port; each server gets its own
+  data-parallel RPC port, so several can share a node. The worker's `--gpus-per-replica` defaults to
+  `tensor_parallel_size x data_parallel_size`.
+- The configs refuse vLLM older than 0.30 (no native K2-Horizon class; `ALLOW_OLD_VLLM=1` overrides).
+
+## AMD GPUs (ROCm): the paper's recipe
+
+The configs in `configs/vllm/` reproduce the serving recipe the paper's numbers were produced with.
 
 | Config | Model | Served name | GPUs |
 |---|---|---|---|
@@ -38,7 +68,8 @@ refuses vLLM 0.21.x (it replaces every `*RMSNorm` class with a plain RMSNorm, dr
 |---|---|
 | `model` | positional model (HF id or path); `--model` overrides it |
 | `served_model_name` | `--served-model-name` (string or list) |
-| `tensor_parallel_size` | `--tensor-parallel-size`; also the worker's default `--gpus-per-replica` |
+| `tensor_parallel_size` | `--tensor-parallel-size` |
+| `data_parallel_size` | `--data-parallel-size` with its own `--data-parallel-rpc-port`; the worker's default `--gpus-per-replica` is `tensor_parallel_size x data_parallel_size` |
 | `max_model_len` | `--max-model-len` |
 | `dtype` | `--dtype` |
 | `trust_remote_code` | `--trust-remote-code` |
@@ -55,7 +86,7 @@ refuses vLLM 0.21.x (it replaces every `*RMSNorm` class with a plain RMSNorm, dr
 | `port` | `--port` (default 8000; `--port` overrides it) |
 | `extra_args` | list of further arguments, passed as they are |
 | `env` | environment variables for the server process |
-| `vllm_guard` | `{validated, refuse: [version prefixes], reason, override_env}` |
+| `vllm_guard` | `{validated, minimum, refuse: [version prefixes], reason, override_env}`: refuse builds older than `minimum` or matching a refused prefix |
 | `hint` | a note printed at start-up |
 
 Unknown keys are rejected. JSON-valued options are passed as single arguments, so no shell quoting is involved.

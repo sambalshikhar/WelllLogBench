@@ -6,7 +6,7 @@
 |---|---|---|
 | `full-context` | benchmark prompts, full structured context | stage-1 per well / formation, then the synthesis, both by the prompt driver |
 | `dfs` | benchmark prompts with Dynamic Feature Selection: the model first sees the context schema (key paths, no values) and the question, selects the keys it needs, and answers from those values only | same, with DFS at stage-1 |
-| `welllog-llm-grpo` | the WellLog-LLM GRPO training layout (see [reproduce.md](reproduce.md)) | stage-1 by the driver, stage-2 synthesis by the harness |
+| `welllog-llm-grpo` | the WellLogLLM post-training (GRPO) layout (see [reproduce.md](reproduce.md)) | stage-1 by the driver, stage-2 synthesis by the harness |
 
 The paper reports external models with full context; applying DFS to nine of them lowered their public Overall by about
 one point on average while cutting single-formation input tokens by up to 70%.
@@ -48,6 +48,7 @@ Options worth knowing:
 | Option | Effect |
 |---|---|
 | `--basins`, `--types`, `--categories`, `--split`, `--limit N` | question selection (`--limit 1` = one question per basin/type/category cell, a smoke test) |
+| `--data DIR` | another data root: the benchmark elsewhere (also `WELLLOGBENCH_DATA`), or your own wells from `welllogbench wells context` ([wells.md](wells.md)) |
 | `--max-model-len` | the server's context length when below the profile default (262,144); contexts are trimmed to fit it minus the reserved generation tokens |
 | `--tokenizer DIR` | count prompt tokens with the model's tokenizer (default: tiktoken o200k) |
 | `--endpoint URL [URL ...]` | several servers: cells are sharded across them; `--cells-per-endpoint` sets concurrency |

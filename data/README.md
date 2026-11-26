@@ -11,7 +11,7 @@ data/
   benchmark.jsonl               all questions in one flat file
   contexts_archives/            <basin>.tar.gz + SHA256SUMS (the 40 benchmark wells)
   contexts/<basin>/             unpacked by `welllogbench setup-data` (run by `download`)
-  assets/                       frozen prompt templates of the WellLog-LLM GRPO training layout
+  assets/                       frozen prompt templates of the WellLogLLM post-training (GRPO) layout
 ```
 
 ## benchmark/
@@ -50,5 +50,5 @@ and processing notes per well and formation). The prompts are built from them:
 
 ## assets/
 
-`td3_gs480_prompt_assets.json`: per-category system prompts and log-unit blocks of the WellLog-LLM GRPO training layout,
+`td3_gs480_prompt_assets.json`: per-category system prompts and log-unit blocks of the WellLogLLM post-training (GRPO) layout,
 used by the `welllog-llm-grpo` profile.

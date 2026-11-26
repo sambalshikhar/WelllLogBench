@@ -28,14 +28,24 @@ measures the same task on unseen references.
    see; `submission_summary.json` counts answers per split and type and lists missing or flagged questions (they count as
    missing on the leaderboard).
 
-3. Upload `submission.jsonl` on [welllogbench.com](https://welllogbench.com).
+3. Upload it on [welllogbench.com](https://welllogbench.com):
+
+   - Sign in (create an account and confirm your email first), then open **Submit**.
+   - Give the model name, whether it is open-source or closed, the split to score (**Private split** for the
+     leaderboard's held-out score, **Public split** for the public one) and, optionally, notes on the model and settings.
+   - Attach `submission.jsonl` (`.jsonl`, `.json` or `.zip`; at most 100 MB by default). Each account can submit twice in
+     30 days by default; the page shows your remaining submissions and whether submissions are open.
+
+   The submission is stored privately with the status *pending*. The maintainers score it against the held-out references
+   with the judges in this repository and publish the scores; the **Status** page shows its progress and, once scored,
+   its rubric scores.
 
 ## Results reported in the paper
 
 Overall (0–100). Public: Table 2 of the paper; private: Table 27; the private scores of the two K2-Horizon base models are
-from Table 18. Post-trained models use DFS, all others the full structured context. The WellLog-LLM rows are the GRPO
-checkpoints plus GRCO experience rules at inference time (not part of this repository); the `+ GRPO` rows are what the
-`welllog-llm-grpo` profile evaluates.
+from Table 18. Post-trained models use DFS, all others the full structured context. The WellLogLLM rows are the post-trained
+checkpoints plus GRCO experience rules at inference time (not part of this repository); the post-trained rows are what
+the `welllog-llm-grpo` profile evaluates.
 
 | Model | Params | Context | RA | Trust | Style | RQ | Public | Private |
 |---|---|---|---|---|---|---|---|---|
@@ -58,12 +68,12 @@ checkpoints plus GRCO experience rules at inference time (not part of this repos
 | LLaMA-3.3 70B Inst. | 70B | Full | 28.1 | 45.4 | 60.1 | 46.5 | 41.6 | 40.4 |
 | Qwen2.5-7B Instruct | 7B | Full | 27.2 | 41.3 | 48.6 | 40.0 | 36.8 | 36.8 |
 | LLaMA-3.1 8B Instruct | 8B | Full | 20.8 | 35.8 | 43.7 | 34.7 | 31.2 | 30.9 |
-| Qwen3.5-27B + GRPO | 27B | DFS | 63.4 | 66.5 | 62.4 | 74.5 | 66.0 | 66.0 |
-| WellLog-LLM-27B (Qwen3.5-27B) | 27B | DFS | 64.6 | 67.7 | 62.2 | 75.7 | 67.0 | 66.9 |
-| K2-Horizon-7B + GRPO | 7B | DFS | 64.7 | 66.2 | 59.3 | 74.1 | 65.8 | 65.6 |
-| WellLog-LLM-7B (K2-Horizon-7B) | 7B | DFS | 65.3 | 67.4 | 59.5 | 75.3 | 66.6 | 66.6 |
-| K2-Horizon-3.7B + GRPO | 3.7B | DFS | 64.0 | 64.7 | 55.6 | 71.2 | 63.9 | 64.3 |
-| WellLog-LLM-3.7B (K2-Horizon-3.7B) | 3.7B | DFS | 64.6 | 65.7 | 55.8 | 72.5 | 64.6 | 64.7 |
+| Qwen3.5-27B post-trained (ours) | 27B | DFS | 63.4 | 66.5 | 62.4 | 74.5 | 66.0 | 66.0 |
+| WellLogLLM-27B (Qwen3.5-27B, ours) | 27B | DFS | 64.6 | 67.7 | 62.2 | 75.7 | 67.0 | 66.9 |
+| K2-Horizon-7B post-trained (ours) | 7B | DFS | 64.7 | 66.2 | 59.3 | 74.1 | 65.8 | 65.6 |
+| WellLogLLM-7B (K2-Horizon-7B, ours) | 7B | DFS | 65.3 | 67.4 | 59.5 | 75.3 | 66.6 | 66.6 |
+| K2-Horizon-3.7B post-trained (ours) | 3.7B | DFS | 64.0 | 64.7 | 55.6 | 71.2 | 63.9 | 64.3 |
+| WellLogLLM-3.7B (K2-Horizon-3.7B, ours) | 3.7B | DFS | 64.6 | 65.7 | 55.8 | 72.5 | 64.6 | 64.7 |
 
 RA, Trust, Style and RQ are public-split rubric scores (Tables 2 and 17). The paper also reports the DPO stages and
 full-context versus DFS comparisons for nine external models.

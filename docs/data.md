@@ -16,7 +16,7 @@ The layout and record fields are described in [data/README.md](../data/README.md
 - 1,075 questions: 347 single-formation, 424 multi-well, 304 cross-formation; GeoLink 667, COSTA 271, Danish 137.
 - `splits.csv` assigns each question to public60 (646) or private40 (429). Public records carry `reference_answer`;
   private records do not (the leaderboard scores them).
-- Contexts are produced from the raw LAS logs by [Petrophys](https://petrophys.netlify.app): lithology-aware statistics per
+- Contexts are produced from the raw LAS logs by [Petrophys](https://welllogbench.com/petrophys/): lithology-aware statistics per
   well, formation and lithology group, with flag analyses and derived-log computation notes.
 - The harness joins everything on the whitespace-normalized question text.
 

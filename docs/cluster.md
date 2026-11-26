@@ -23,8 +23,14 @@ claims work until the queue is empty. Nothing is tied to a particular scheduler.
 2. **Start workers** on as many nodes as you like, at any time:
 
    ```bash
+   # NVIDIA (vLLM >= 0.30): 8 servers, one GPU each, on an 8-GPU node
+   welllogbench worker --run-dir /shared/runs/k2h7b --vllm-config nvidia/k2-horizon-7b-grpo \
+       --model /models/k2-horizon-7b-grpo --replicas 8 --slots-per-server 4
+   # AMD (ROCm), the paper's recipe: 4 servers x TP2 on an 8-GPU node
    welllogbench worker --run-dir /shared/runs/k2h7b --vllm-config configs/vllm/k2-horizon-7b-grpo.yaml \
-       --model /models/k2-horizon-7b-grpo --replicas 4            # 4 servers x TP2 on an 8-GPU node
+       --model /models/k2-horizon-7b-grpo --replicas 4 --visible-devices-env HIP_VISIBLE_DEVICES
+   # servers already running on the node (e.g. one data-parallel server per node)
+   welllogbench worker --run-dir /shared/runs/k2h7b --endpoint http://localhost:8000/v1 --slots-per-server 32
    ```
 
    - `--vllm-config` builds each server's command from the config (GPUs per server = its `tensor_parallel_size`);
@@ -69,4 +75,8 @@ claims work until the queue is empty. Nothing is tied to a particular scheduler.
 
 Serve with at least the profile's context length (262,144), or pass a smaller `--max-model-len` to `queue build`; the
 drivers trim the context to fit `max_model_len` minus the reserved generation tokens. For small models use several
-replicas per node (e.g. 4 × TP2 on 8 GPUs) and raise `--slots-per-server` (cells in flight per server, default 4).
+replicas per node (e.g. 4 × TP2 on 8 GPUs) and raise `--slots-per-server` (cells in flight per server, default 4). On
+NVIDIA GPUs one K2-Horizon copy per GPU works well, either as `--replicas 8` or as one server with `data_parallel_size 8`
+behind one port (then about 4 slots per GPU, e.g. `--slots-per-server 32`).
+
+Your own wells (`welllogbench wells`) run the same way: pass their data root with `--data` to `queue build` and `worker`.
