@@ -9,7 +9,7 @@ two COSTA wells (depth in feet, the Kharaib-2), then checks
     formations checked against the data root;
   - answers: `wells ask` answers single, cross and multi-well questions with the welllog-llm-grpo and full-context
     profiles, every prompt names the well's own depth unit and none the other unit;
-  - the benchmark's basins never receive DEPTH_UNIT.
+  - the benchmark's metre basin (GeoLink) never receives DEPTH_UNIT.
 
     python tests/test_wells.py
 """
@@ -177,14 +177,14 @@ def main():
                   bool(ps) and not wrong and any(fm in p for p in ps),
                   f"{len(ps)} prompts; DEPT units {dept}; naming {fm}: {sum(fm in p for p in ps)}")
 
-        # the benchmark's basins never receive DEPTH_UNIT, even when the shell sets it
+        # the benchmark's metre basin never receives DEPTH_UNIT, even when the shell sets it
         from welllogbench.infer import _driver_env
         from welllogbench.profiles import load_profile
         os.environ["DEPTH_UNIT"] = "ft"
         B.set_data(os.path.join(ROOT, "data"))
         prof = load_profile("welllog-llm-grpo", tmp)
         env = _driver_env(prof, prof["single"], "geolink", "porosity", ep, {}, tmp)
-        check("benchmark basin: no DEPTH_UNIT", "DEPTH_UNIT" not in env, env.get("DEPTH_UNIT", ""))
+        check("benchmark metre basin: no DEPTH_UNIT", "DEPTH_UNIT" not in env, env.get("DEPTH_UNIT", ""))
         os.environ.pop("DEPTH_UNIT")
     finally:
         srv.terminate()

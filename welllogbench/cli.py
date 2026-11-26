@@ -49,7 +49,7 @@ def _model(p):
     i.add_argument("--reasoning-effort", help="chat_template_kwargs.reasoning_effort sent with every request (default: high)")
     i.add_argument("--no-notes-union", action="store_true",
                    help="welllog-llm-grpo: repeat the processing notes in every lithological interval instead of stating them "
-                        "once (rebuilds exactly the prompts behind the paper's leaderboard numbers)")
+                        "once (the layout of the paper's runs)")
     i.add_argument("--hash-seed", type=int, default=0, help="PYTHONHASHSEED for the drivers (fixes feature-key order; default 0)")
 
 

@@ -29,8 +29,8 @@ def load_reference_assets(_unused=None):
 
 
 def _depth_units(block: str) -> str:
-    """The frozen unit block states DEPT in m. For your own wells (welllogbench wells sets DEPTH_UNIT) it states the
-    wells' depth unit, as BASIN_UNITS_FIX does for the drivers' own unit blocks; the benchmark's prompts are unchanged."""
+    """The frozen unit block states DEPT in m. When DEPTH_UNIT is set (COSTA, Danish and your own wells in feet) it
+    states that unit, as BASIN_UNITS_FIX does for the drivers' own unit blocks; without it the block is as run."""
     unit = os.environ.get("DEPTH_UNIT")
     if not unit or unit == "m":
         return block

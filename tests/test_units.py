@@ -2,6 +2,7 @@
 """Unit tests (no servers): answer cleaning, vLLM configs, serve-command templates, vLLM guard, profiles and the
 notes-union switch, CLI.   python tests/test_units.py"""
 import os
+import tempfile
 import shlex
 import subprocess
 import sys
@@ -126,6 +127,26 @@ def test_nvidia_configs():
     assert "--enforce-eager" not in serve.build_argv(judge) and judge["tensor_parallel_size"] == 4
     out = subprocess.run([sys.executable, "-m", "welllogbench", "worker", "--help"], cwd=ROOT, capture_output=True, text=True).stdout
     assert "--endpoint" in out
+
+
+def test_depth_unit_per_basin():
+    """COSTA and Danish prompts state ft (the depth-log line too); GeoLink prompts as run (m)."""
+    from welllogbench.infer import _driver_env
+    from welllogbench.profiles import load_profile
+    prof = load_profile("welllog-llm-grpo", tempfile.mkdtemp())
+    for basin, unit in (("costa", "ft"), ("danish", "ft"), ("geolink", None)):
+        env = _driver_env(prof, prof["single"], basin, "porosity", "http://x/v1", {}, tempfile.mkdtemp())
+        assert env.get("DEPTH_UNIT") == unit and bool(env.get("BASIN_UNITS_FIX")) == bool(unit), (basin, env.get("DEPTH_UNIT"))
+    import importlib, sys as _sys
+    _sys.path.insert(0, os.path.join(ROOT, "welllogbench", "engines", "posttrained_grpo"))
+    td3 = importlib.import_module("_td3_assets")
+    block = "LOG MEASUREMENT UNITS REFERENCE:\n- DEPT: m (Measured depth)\n- DT: us/m (Sonic)\n- GR: gAPI (Gamma ray)"
+    os.environ["DEPTH_UNIT"] = "ft"
+    try:
+        assert td3._depth_units(block) == block.replace("DEPT: m (", "DEPT: ft (").replace("us/m (", "us/ft (")
+    finally:
+        os.environ.pop("DEPTH_UNIT")
+    assert td3._depth_units(block) == block
 
 
 def test_profiles_and_notes_union():

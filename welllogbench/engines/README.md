@@ -23,7 +23,7 @@ Behaviour switches (set from the profiles):
 | `PARQUET_ALIGNED_STAGE1=1`, `MC_MENU_UNION=1`, `MC_SELPROMPT=singles` | posttrained_grpo (multi/cross) | GRPO stage-1 training contract, union feature menu, singles selection prompt |
 | `SKIP_INLINE_S2=1` | all | stop after stage-1 (the welllog-llm-grpo stage-2 runs in `welllogbench/stage2.py`) |
 | `REQUIRE_FINISH_STOP`, `EMPTY_RESPONSE_RETRIES`, `TRUNCATED_RETRIES` | all | request checks / retries |
-| `DEPTH_UNIT`, `BASIN_UNITS_FIX` | all | your own wells (`welllogbench wells`): the harness sets them only for a basin of your own, so every depth, interval and the depth log's unit line follow your wells' unit; never set for the benchmark's basins, whose prompts are unchanged |
+| `DEPTH_UNIT`, `BASIN_UNITS_FIX` | all | ft for COSTA and Danish, and your own wells' unit (`welllogbench wells`): every depth, interval and the depth log's unit line follow it; not set for GeoLink (m) |
 
 Served-name switches of the original code: in `baseline/`, names containing `k2-qwen35cot` (and a few other model-specific
 substrings, see `NAME_GATES` in `welllogbench/profiles.py`) select model-specific prompt layouts, so the CLI refuses them for
@@ -35,7 +35,7 @@ Cleanups relative to the original trees (no prompt changes): internal absolute p
 the GRPO training templates frozen to `data/assets/` instead of being read from the training data; credentials and unused
 modules removed; single-formation lithology-group files are read in filename-sorted order (the order the published runs
 saw; raw directory listing order is filesystem-dependent); `posttrained_grpo/{single_formation,multi_well,cross_formation}/utils.py`
-add the notes-union layout, which is off unless `NOTES_UNION=1`. For your own wells (`DEPTH_UNIT` set): the drivers'
-depth unit comes from `DEPTH_UNIT` instead of the basin name, a basin of your own reads the COSTA/Danish question-file
-names, and the frozen post-training unit blocks (`_td3_assets.py`, the stage-1 training contract) state the wells' depth
-unit; without `DEPTH_UNIT` all of these are as run.
+add the notes-union layout, which is off unless `NOTES_UNION=1`. With `DEPTH_UNIT` set (the default for COSTA, Danish
+and your own wells in feet): the drivers' depth unit comes from `DEPTH_UNIT` instead of the basin name, a basin of your
+own reads the COSTA/Danish question-file names, and the frozen post-training unit blocks (`_td3_assets.py`, the stage-1
+training contract) state the basin's depth unit; without `DEPTH_UNIT` (GeoLink) all of these are as run.

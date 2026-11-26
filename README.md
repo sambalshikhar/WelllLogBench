@@ -159,8 +159,9 @@ welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 
 - Both configs serve the name the profile pins (`k2think-horizon7b-grpo`). `--tokenizer <checkpoint dir>` budgets prompts
   with the model's own tokenizer, as in the published runs.
 - Notes union is on by default: each formation's processing notes are stated once instead of in every lithological
-  interval (shorter prompts; scores unchanged in a full-benchmark validation). `--no-notes-union` rebuilds exactly the
-  prompts behind the paper's leaderboard numbers.
+  interval (shorter prompts; scores unchanged in a full-benchmark validation). `--no-notes-union` turns it off, as in
+  the paper's runs.
+- COSTA and Danish prompts state depths in ft, GeoLink prompts in m.
 - Answers are sampled, so reruns reproduce the prompts, not the exact answer text.
 
 The paper's WellLogLLM rows add GRCO experience rules at inference time, which are not part of this repository. Details:

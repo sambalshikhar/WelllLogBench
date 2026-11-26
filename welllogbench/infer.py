@@ -74,7 +74,7 @@ def _driver_env(prof, cfg, basin, cat, endpoint, args, run_dir):
         "OPENAI_API_KEY": args.get("api_key") or os.environ.get("OPENAI_API_KEY", "EMPTY"),
         "OPENAI_API_ENDPOINT": endpoint, "OPENAI_MODEL": name, "OPENAI_AUDIT_MODEL": name, "OPENAI_REVISION_MODEL": name,
         "BASIN": basin, "EVAL_CATEGORY": cat,
-        "DEPTH_UNIT": B.depth_unit(basin) if basin not in B.BASINS else "",
+        "DEPTH_UNIT": B.depth_unit(basin),                          # ft on COSTA and Danish, m on GeoLink
         "MAX_MODEL_LEN": str(args.get("max_model_len") or prof["max_model_len"]),
         "RESERVED_GENERATION_TOKENS": str(cfg["reserved_generation_tokens"]),
         "PROMPT_TOKEN_SAFETY_MARGIN": str(prof.get("safety_margin", 2048)),
@@ -88,10 +88,11 @@ def _driver_env(prof, cfg, basin, cat, endpoint, args, run_dir):
         env["REASONING_EFFORT_OVERRIDE"] = args["reasoning_effort"]
     if args.get("no_proxy_for_endpoints"):
         env["no_proxy"] = env["NO_PROXY"] = "*"
-    if not env["DEPTH_UNIT"]:                                     # the benchmark's basins: the drivers' own units
+    if basin in B.BASINS and env["DEPTH_UNIT"] == "m":            # GeoLink: prompts as run
         env.pop("DEPTH_UNIT")
-    else:                                                         # your own wells: the depth log's unit too (the paper's
-        env["BASIN_UNITS_FIX"] = "1"                              # prompts state DEPT in m on every basin)
+        env.pop("BASIN_UNITS_FIX", None)
+    else:                                                         # the depth log's unit line follows the basin
+        env["BASIN_UNITS_FIX"] = "1"
     td3 = B.td3_assets()                                         # frozen post-training templates (welllog-llm-grpo)
     if td3:
         env.setdefault("TD3_ASSETS_JSON", td3)

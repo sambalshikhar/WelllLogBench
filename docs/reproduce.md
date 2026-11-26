@@ -60,8 +60,9 @@ synthesis); use several servers (`--endpoint A B ...`) or the queue workers in [
   repeating the list (about a quarter fewer prompt tokens than DFS alone). In a full-benchmark validation with
   K2-Horizon-7B GRPO (all 1,075 questions, paired against the leaderboard run without notes union, GPT-5 reference judge)
   it did not change scores: Overall +0.4 ± 0.5 (single-formation +0.2 ± 1.0, multi-well +0.9 ± 0.8, cross-formation
-  −0.1 ± 1.0; Trust without Numerical Accuracy on both sides). `--no-notes-union` (on `run` and `queue build`) turns it off for every stage and rebuilds exactly
-  the prompts behind the paper's numbers.
+  −0.1 ± 1.0; Trust without Numerical Accuracy on both sides). `--no-notes-union` (on `run` and `queue build`) turns it
+  off for every stage, as in the paper's runs.
+- **Depth units**: COSTA and Danish prompts state depths in ft, the depth log's unit line included; GeoLink prompts in m.
 - **Determinism**: prompt construction is fixed by `PYTHONHASHSEED` (`--hash-seed`, default 0).
   `tests/test_prompt_golden.py` re-creates the prompts of every profile and question type against a mock server and
   compares their hashes with recordings verified against the code that produced the paper's results.
