@@ -79,7 +79,7 @@ def report(run_dir, numerical=True, model_label=None):
     pub = d[d["scorable"]] if len(d) else d
     priv = d[~d["scorable"]] if len(d) else d
     slices = [("public60", pub)] + [(t, pub[pub.type == t]) for t in B.TYPES if (pub.type == t).any()] \
-        + [(b, pub[pub.basin == b]) for b in B.BASINS if (pub.basin == b).any()] \
+        + [(b, pub[pub.basin == b]) for b in B.basins() if (pub.basin == b).any()] \
         + [(c, pub[pub.category == c]) for c in B.CATEGORIES if (pub.category == c).any()]
     res = {"scale": "0-100"}
     lines = [f"# WellLogBench scores{(' - ' + model_label) if model_label else ''}\n",

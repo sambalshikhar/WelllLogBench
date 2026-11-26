@@ -865,7 +865,7 @@ Ensure your revised answer directly addresses these points while maintaining all
     __bu = None
     if __os.environ.get("BASIN_UNITS_FIX"):
         __b = __os.environ.get("BASIN", "geolink").lower()
-        __bu = "m" if __b == "geolink" else "ft"
+        __bu = __os.environ.get("DEPTH_UNIT") or ("m" if __b == "geolink" else "ft")
     for log_name, metadata in log_metadata_definitions.items():
         unit = metadata.get('unit', '')
         descr = metadata.get('descr', '')
@@ -1127,7 +1127,7 @@ Ensure your revised answer directly addresses these points while maintaining all
     __bu = None
     if __os.environ.get("BASIN_UNITS_FIX"):
         __b = __os.environ.get("BASIN", "geolink").lower()
-        __bu = "m" if __b == "geolink" else "ft"
+        __bu = __os.environ.get("DEPTH_UNIT") or ("m" if __b == "geolink" else "ft")
     for log_name, metadata in log_metadata_definitions.items():
         unit = metadata.get('unit', '')
         descr = metadata.get('descr', '')
@@ -1388,7 +1388,7 @@ Ensure your revised answer directly addresses these points while maintaining all
     __bu = None
     if __os.environ.get("BASIN_UNITS_FIX"):
         __b = __os.environ.get("BASIN", "geolink").lower()
-        __bu = "m" if __b == "geolink" else "ft"
+        __bu = __os.environ.get("DEPTH_UNIT") or ("m" if __b == "geolink" else "ft")
     for log_name, metadata in log_metadata_definitions.items():
         unit = metadata.get('unit', '')
         descr = metadata.get('descr', '')
@@ -1518,7 +1518,7 @@ Ensure your revised answer directly addresses these points while maintaining all
     __bu = None
     if __os.environ.get("BASIN_UNITS_FIX"):
         __b = __os.environ.get("BASIN", "geolink").lower()
-        __bu = "m" if __b == "geolink" else "ft"
+        __bu = __os.environ.get("DEPTH_UNIT") or ("m" if __b == "geolink" else "ft")
     for log_name, metadata in log_metadata_definitions.items():
         unit = metadata.get('unit', '')
         descr = metadata.get('descr', '')
@@ -1862,7 +1862,7 @@ Ensure your revised answer directly addresses these points while maintaining all
     __bu = None
     if __os.environ.get("BASIN_UNITS_FIX"):
         __b = __os.environ.get("BASIN", "geolink").lower()
-        __bu = "m" if __b == "geolink" else "ft"
+        __bu = __os.environ.get("DEPTH_UNIT") or ("m" if __b == "geolink" else "ft")
     for log_name, metadata in log_metadata_definitions.items():
         unit = metadata.get('unit', '')
         descr = metadata.get('descr', '')

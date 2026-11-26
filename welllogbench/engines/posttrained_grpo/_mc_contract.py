@@ -24,8 +24,9 @@ def align_prompt(kind, question, names, index, formation, system, user):
     marker = 'DATA AVAILABLE ('
     assert user.count(marker) == 1, 'Missing or ambiguous stage-1 context'
     data = marker + user.split(marker, 1)[1]
+    from _td3_assets import _depth_units        # your own wells: their depth unit (no change for the benchmark)
     user = (build_user_preamble(kind, question, formation, unit, ', '.join(names))
-            + '\n\n' + contract['units'] + '\n\n\n' + data.rstrip())
+            + '\n\n' + _depth_units(contract['units']) + '\n\n\n' + data.rstrip())
     assert system and question in user and '**YOUR TASK:**' in user
     return system, user
 

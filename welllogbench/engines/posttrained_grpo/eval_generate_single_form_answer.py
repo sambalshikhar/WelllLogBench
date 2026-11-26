@@ -201,7 +201,7 @@ def load_annotated_data(eval_dir: str, basin: str, category: str) -> pd.DataFram
     if basin_lower == "geolink":
         filename = f"single_formation_{category}_qa_pairs.json"
         formation_col = "formation/formations_info"
-    elif basin_lower in {"danish", "costa"}:
+    elif basin_lower in {"danish", "costa"} or os.environ.get("DEPTH_UNIT"):    # your own wells: this naming
         filename = f"single_form_{category}_qa_pairs.json"
         formation_col = "formation_info"
     else:
@@ -238,6 +238,8 @@ def load_annotated_data(eval_dir: str, basin: str, category: str) -> pd.DataFram
 
 
 def _resolve_depth_unit(basin: str) -> str:
+    if os.environ.get("DEPTH_UNIT"):                 # your own wells (welllogbench wells): their depth unit
+        return os.environ["DEPTH_UNIT"]
     basin_lower = basin.lower()
     if basin_lower == "geolink":
         return "m"

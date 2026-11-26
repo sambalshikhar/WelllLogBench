@@ -28,13 +28,16 @@ def write(run_dir: str, out: str = None, model_name: str = None) -> dict:
         raise SystemExit(f"{ap} not found: run inference first (`welllogbench run --mode infer ...`)")
     rows = read(ap)
     bench = B.load()
+    if not bench:
+        raise SystemExit(f"the benchmark's questions were not found under {B.DATA}: pass --data (the data root the run "
+                         "used) or run `welllogbench download`")
     out = out or os.path.join(run_dir, "submission.jsonl")
     n_total = Counter(q.split or "unknown" for q in bench.values())
     got, missing = Counter(), []
     with open(out, "w") as fh:
         for r in rows:
             qa = bench.get(B.norm(r["question"]))
-            split = (qa.split if qa else None) or "unknown"
+            split = (qa.split if qa else None) or r.get("split") or "unknown"
             if r.get("status") != "ok" or not r.get("answer"):
                 missing.append({"qa_id": r["qa_id"], "split": split, "status": r.get("status")})
                 continue

@@ -24,8 +24,26 @@ def load_reference_assets(_unused=None):
     """Same return shape as the converter: ({(type, cat): system}, {(type, cat): units}, None)."""
     a = _assets()
     systems = {tuple(k.split("|", 1)): v for k, v in a["systems"].items()}
-    units = {tuple(k.split("|", 1)): v for k, v in a["units"].items()}
+    units = {tuple(k.split("|", 1)): _depth_units(v) for k, v in a["units"].items()}
     return systems, units, None
+
+
+def _depth_units(block: str) -> str:
+    """The frozen unit block states DEPT in m. For your own wells (welllogbench wells sets DEPTH_UNIT) it states the
+    wells' depth unit, as BASIN_UNITS_FIX does for the drivers' own unit blocks; the benchmark's prompts are unchanged."""
+    unit = os.environ.get("DEPTH_UNIT")
+    if not unit or unit == "m":
+        return block
+    lines = []
+    for line in block.split("\n"):
+        if line.startswith("- DEPT: m ("):
+            line = f"- DEPT: {unit} (" + line[len("- DEPT: m ("):]
+        elif unit == "ft" and line.startswith("- ") and ": " in line and line.split(": ", 1)[1].split(" (", 1)[0].endswith("/m"):
+            name, rest = line.split(": ", 1)
+            u, tail = rest.split(" (", 1)
+            line = f"{name}: {u[:-2]}/ft ({tail}"
+        lines.append(line)
+    return "\n".join(lines)
 
 
 def normalize_spaces(value: Any) -> str:

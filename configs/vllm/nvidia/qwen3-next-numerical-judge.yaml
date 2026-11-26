@@ -1,0 +1,17 @@
+# Numerical judge on NVIDIA GPUs (CUDA): Qwen3-Next-80B-A3B-Instruct, served under the name the harness expects.
+#   welllogbench serve --vllm-config nvidia/qwen3-next-numerical-judge --port 8001
+# then pass --numerical-endpoint http://<host>:8001/v1 to welllogbench run. Instruct model (no reasoning parser);
+# 80B in bf16 needs 4 GPUs with 80 GB (or 8 with 40 GB: tensor_parallel_size 8). CUDA graphs on (no --enforce-eager,
+# which the ROCm recipe in configs/vllm/qwen3-next-numerical-judge.yaml needs).
+model: Qwen/Qwen3-Next-80B-A3B-Instruct
+served_model_name: qwen3next-judge
+tensor_parallel_size: 4
+max_model_len: 131072
+dtype: bfloat16
+trust_remote_code: true
+gpu_memory_utilization: 0.85
+port: 8001
+vllm_guard:
+  minimum: 0.10.2
+  reason: vLLM added Qwen3-Next in 0.10.2
+  override_env: ALLOW_OLD_VLLM

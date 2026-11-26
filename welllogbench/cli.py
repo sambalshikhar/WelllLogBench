@@ -6,6 +6,9 @@ typical use:
   welllogbench run --profile full-context --served-model-name my-model --endpoint http://localhost:8000/v1 \\
       --split public60 --run-dir runs/my-model --numerical-endpoint http://localhost:8001/v1
   welllogbench submit-file --run-dir runs/my-model             # leaderboard submission (upload on welllogbench.com)
+  welllogbench wells context my_logs/ --out my_wells --formations tops.csv     # your own wells (Petrophys contexts)
+  welllogbench wells ask --data my_wells --category porosity --well W --formation F --question "..." \
+      --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --run-dir runs/my-wells
 
 profiles: full-context (any model, full context) | dfs (any model, Dynamic Feature Selection) |
           welllog-llm-grpo (WellLog-LLM GRPO, K2-Horizon-7B / 3.7B)
@@ -28,7 +31,8 @@ HF_REPO = "sambal/WellLogBench"
 # ------------------------------------------------------------------ argument groups
 def _selection(p):
     g = p.add_argument_group("question selection (default: the whole benchmark)")
-    g.add_argument("--basins", nargs="+", choices=B.BASINS)
+    g.add_argument("--basins", nargs="+", metavar="BASIN",
+                   help=f"{', '.join(B.BASINS)}, or the name of your own wells' basin in --data")
     g.add_argument("--types", nargs="+", choices=B.TYPES)
     g.add_argument("--categories", nargs="+", choices=B.CATEGORIES)
     g.add_argument("--split", choices=B.SPLITS, help="only questions of this split (public60 is scored locally; "
@@ -47,6 +51,11 @@ def _model(p):
                    help="welllog-llm-grpo: repeat the processing notes in every lithological interval instead of stating them "
                         "once (rebuilds exactly the prompts behind the paper's leaderboard numbers)")
     i.add_argument("--hash-seed", type=int, default=0, help="PYTHONHASHSEED for the drivers (fixes feature-key order; default 0)")
+
+
+def _data(p):
+    p.add_argument("--data", help="data root (default: $WELLLOGBENCH_DATA or the repository's data/); a root of your own "
+                                  "wells is written by `welllogbench wells context`")
 
 
 def _profile_help():
@@ -83,6 +92,7 @@ def _parse(argv=None):
     r.add_argument("--run-dir", required=True, help="output directory (resumable: re-run the same command to continue)")
     r.add_argument("--mode", choices=["infer", "eval", "both"], default="both", help="infer: answers only; eval: judge + score "
                    "existing answers; both (default)")
+    _data(r)
     _selection(r)
     _model(r)
     i = r.add_argument_group("inference")
@@ -110,6 +120,7 @@ def _parse(argv=None):
     qb.add_argument("--profile", required=True, help=_profile_help())
     qb.add_argument("--run-dir", required=True)
     qb.add_argument("--questions-per-cell", type=int, default=1, help="questions per driver invocation (1 = best load balancing)")
+    _data(qb)
     _selection(qb)
     _model(qb)
     for name, hlp in (("status", "cells done / running / pending / failed"), ("requeue", "re-run failed cells")):
@@ -127,6 +138,7 @@ def _parse(argv=None):
                                          "are passed through unchanged)")
     srv.add_argument("--endpoint", nargs="+", help="use already-running servers instead")
     w.add_argument("--run-dir", required=True)
+    _data(w)
     w.add_argument("--model", help="with --vllm-config: override the config's model (e.g. a local checkpoint directory)")
     w.add_argument("--replicas", type=int, default=1, help="servers per node")
     w.add_argument("--gpus-per-replica", type=int, help="GPUs per server (default: the config's tensor_parallel_size, else 8)")
@@ -143,10 +155,60 @@ def _parse(argv=None):
     f.add_argument("--run-dir", required=True)
     f.add_argument("--out", help="output path (default: <run-dir>/submission.jsonl)")
     f.add_argument("--model-name", help="model name recorded in the summary")
+    _data(f)
+
+    wl = sub.add_parser("wells", help="your own wells: Petrophys contexts from your logs, your questions, the same answering "
+                                      "pipeline (context | add | ask | list)")
+    ws = wl.add_subparsers(dest="wcmd", required=True, metavar="<wells command>")
+    wc = ws.add_parser("context", help="interpret your logs with Petrophys into a data root (the benchmark's context layout)")
+    wc.add_argument("logs", help="a well file (LAS, DLIS, CSV, TSV) or a folder of them")
+    wc.add_argument("--out", required=True, help="data root to write (pass it as --data afterwards)")
+    wc.add_argument("--name", default="mywells", help="basin name of these wells (default mywells)")
+    wc.add_argument("--formations", help="formation tops (CSV/Excel; a `well` column for several wells), as for petrophys.read")
+    wc.add_argument("--lithology", help="lithology intervals (CSV/Excel), as for petrophys.read")
+    wc.add_argument("--lithology-codes", help="lithology codebook for a lithology-code curve (CSV/Excel)")
+    wc.add_argument("--zones", help="your own intervals instead of formations (CSV/Excel: zone, top, bottom[, well])")
+    wc.add_argument("--setting", action="append", default=[], metavar="NAME=VALUE",
+                    help="an interpretation setting of petrophys.interpret, e.g. rw=0.07 or rw_meas_temp='230 degF' (repeatable)")
+    wc.add_argument("--pattern", help="files to read in a folder (default *.las)")
+    wc.add_argument("--recursive", action="store_true", help="search nested folders")
+    wc.add_argument("--well", action="append", dest="well_names", metavar="WELL", help="only these wells (repeatable)")
+    wc.add_argument("--tops-rank", help="formation level of the tops: group, formation or member")
+    wc.add_argument("--lithology-domain", help="clastic, carbonate, evaporite or auto")
+    wc.add_argument("--min-thickness", type=float, help="smallest lithology group, in the well's depth unit")
+    wc.add_argument("--depth-unit", help="depth unit of CSV/TSV logs (m or ft); also the basin's unit if the wells record none")
+    for name, hlp in (("add", "add questions to a data root"),
+                      ("ask", "add questions and answer them with a served model (same prompts as the benchmark)")):
+        x = ws.add_parser(name, help=hlp)
+        x.add_argument("--data", required=True, help="data root from `welllogbench wells context`")
+        x.add_argument("--name", help="basin name in the data root (default: the only one)")
+        x.add_argument("--questions", help="JSONL/JSON file: one object per question (question, category, type, well or wells, "
+                                           "formation or formations, optional sub_category, reference_answer)")
+        x.add_argument("--question", help="one question")
+        x.add_argument("--category", choices=B.CATEGORIES)
+        x.add_argument("--type", choices=B.TYPES, default="single", help="single (default), multi (wells) or cross (formations)")
+        x.add_argument("--well", help="single / cross: the well")
+        x.add_argument("--wells", nargs="+", help="multi: the wells")
+        x.add_argument("--formation", help="single / multi: the formation")
+        x.add_argument("--formations", nargs="+", help="cross: the formations")
+        x.add_argument("--sub-category", help="sub-category of the category map (default: the best match to the question; "
+                                              "`welllogbench wells list --categories` shows them)")
+        x.add_argument("--reference-answer", help="your reference answer: the question is then judged by `run --mode eval`")
+        if name == "ask":
+            x.add_argument("--profile", required=True, help=_profile_help())
+            x.add_argument("--run-dir", required=True, help="output directory (answers accumulate: one run dir per data root)")
+            x.add_argument("--endpoint", nargs="+", required=True, help="OpenAI-compatible base URL(s) serving the model")
+            x.add_argument("--api-key", help="key for the model endpoint (default: $OPENAI_API_KEY or 'EMPTY')")
+            _model(x)
+    wls = ws.add_parser("list", help="wells, formations and questions of a data root, or the sub-categories of a category")
+    wls.add_argument("--data", help="data root")
+    wls.add_argument("--name", help="basin name in the data root (default: all)")
+    wls.add_argument("--categories", nargs=2, metavar=("TYPE", "CATEGORY"), help="sub-categories, e.g. single porosity")
 
     c = sub.add_parser("scores", help="recompute RESULTS.md / results.json from the judge files of a run (no judge calls)")
     c.add_argument("--run-dir", required=True)
     c.add_argument("--no-numerical", action="store_true", help="ignore numerical-judge scores (Trust from three criteria)")
+    _data(c)
     return ap.parse_args(argv)
 
 
@@ -259,8 +321,73 @@ def run(a):
                      model_label=a.served_model_name or prof["name"])
 
 
+def _wells(a):
+    from . import wells as W
+    if a.wcmd == "context":
+        settings = dict(W.parse_setting(s) for s in a.setting)
+        W.build(a.logs, a.out, a.name, formations=a.formations, lithology=a.lithology, lithology_codes=a.lithology_codes,
+                zones=a.zones, settings=settings, pattern=a.pattern, recursive=a.recursive, well_names=a.well_names,
+                reader_options={"depth_unit": a.depth_unit} if a.depth_unit else None, tops_rank=a.tops_rank,
+                lithology_domain=a.lithology_domain, min_thickness=a.min_thickness, depth_unit=a.depth_unit)
+        return
+    if a.wcmd == "list":
+        if a.categories:
+            for main, sub, examples in W.categories(*a.categories):
+                print(f"{main} / {sub}" + (f"  e.g. {examples[0]}" if examples else ""))
+            return
+        if not a.data:
+            raise SystemExit("--data is required (or --categories TYPE CATEGORY)")
+        for name in ([a.name] if a.name else W.names(a.data)):
+            print(json.dumps(W.summary(a.data, name), indent=1))
+        return
+    names = W.names(a.data)
+    name = a.name or (names[0] if len(names) == 1 else None)
+    if not name:
+        raise SystemExit(f"--name is required: {a.data} holds {', '.join(names) or 'no basin of your own wells'}")
+    rows = W.read_rows(a.questions) if a.questions else []
+    if a.question:
+        if not a.category:
+            raise SystemExit("--category is required with --question")
+        rows.append({k: v for k, v in dict(question=a.question, category=a.category, type=a.type, well=a.well, wells=a.wells,
+                                         formation=a.formation, formations=a.formations, sub_category=a.sub_category,
+                                         reference_answer=a.reference_answer).items() if v})
+    if not rows:
+        raise SystemExit("give --question (with --category, --well / --wells, --formation / --formations) or --questions FILE")
+    B.set_data(a.data)
+    added = W.add(a.data, name, rows)
+    if a.wcmd == "add":
+        return
+    argv = ["run", "--data", a.data, "--profile", a.profile, "--run-dir", a.run_dir, "--mode", "infer", "--basins", name,
+            "--endpoint", *a.endpoint]
+    for flag in ("served_model_name", "max_model_len", "tokenizer", "reasoning_effort", "api_key"):
+        if getattr(a, flag, None):
+            argv += [f"--{flag.replace('_', '-')}", str(getattr(a, flag))]
+    if a.no_notes_union:
+        argv.append("--no-notes-union")
+    run(_parse(argv))
+    from .answers import read
+    got = {B.norm(r["question"]): r for r in read(os.path.join(a.run_dir, "answers.jsonl"))}
+    for rec in added:
+        r = got.get(B.norm(rec["question"])) or {}
+        print(f"\n## {rec['question']}\n[{r.get('status', 'missing')}] {r.get('well_name') or ''} {r.get('formation_name') or ''}\n")
+        print(r.get("answer") or r.get("answer_raw") or "(no answer: see the logs in the run dir)")
+
+
 def main(argv=None):
     a = _parse(argv)
+    if a.cmd in ("submit-file", "scores") and not a.data:      # the data root the run used (run_config.json)
+        cfg = os.path.join(a.run_dir, "run_config.json")
+        if os.path.exists(cfg):
+            a.data = (json.load(open(cfg)).get("argv") or {}).get("data")
+    if getattr(a, "data", None) and a.cmd != "wells":
+        B.set_data(a.data)
+    if getattr(a, "basins", None):
+        unknown = sorted(set(a.basins) - set(B.basins()))
+        if unknown:
+            raise SystemExit(f"--basins {' '.join(unknown)}: not in {B.DATA} (basins: {', '.join(B.basins())})")
+    if a.cmd == "wells":
+        _wells(a)
+        return
     if a.cmd == "run":
         run(a)
     elif a.cmd == "setup-data":
@@ -277,7 +404,8 @@ def main(argv=None):
         if a.gpus_per_replica is None:
             if a.vllm_config:
                 from .serve import load_config
-                a.gpus_per_replica = int(load_config(a.vllm_config).get("tensor_parallel_size") or 1)
+                cfg = load_config(a.vllm_config)
+                a.gpus_per_replica = int(cfg.get("tensor_parallel_size") or 1) * int(cfg.get("data_parallel_size") or 1)
             else:
                 a.gpus_per_replica = 8
         B.check_data()

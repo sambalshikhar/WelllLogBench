@@ -74,6 +74,7 @@ def _driver_env(prof, cfg, basin, cat, endpoint, args, run_dir):
         "OPENAI_API_KEY": args.get("api_key") or os.environ.get("OPENAI_API_KEY", "EMPTY"),
         "OPENAI_API_ENDPOINT": endpoint, "OPENAI_MODEL": name, "OPENAI_AUDIT_MODEL": name, "OPENAI_REVISION_MODEL": name,
         "BASIN": basin, "EVAL_CATEGORY": cat,
+        "DEPTH_UNIT": B.depth_unit(basin) if basin not in B.BASINS else "",
         "MAX_MODEL_LEN": str(args.get("max_model_len") or prof["max_model_len"]),
         "RESERVED_GENERATION_TOKENS": str(cfg["reserved_generation_tokens"]),
         "PROMPT_TOKEN_SAFETY_MARGIN": str(prof.get("safety_margin", 2048)),
@@ -87,9 +88,16 @@ def _driver_env(prof, cfg, basin, cat, endpoint, args, run_dir):
         env["REASONING_EFFORT_OVERRIDE"] = args["reasoning_effort"]
     if args.get("no_proxy_for_endpoints"):
         env["no_proxy"] = env["NO_PROXY"] = "*"
-    td3 = os.path.join(B.ASSETS, "td3_gs480_prompt_assets.json")
-    if os.path.exists(td3):                                      # frozen GRPO training templates (honours WELLLOGBENCH_DATA)
+    if not env["DEPTH_UNIT"]:                                     # the benchmark's basins: the drivers' own units
+        env.pop("DEPTH_UNIT")
+    else:                                                         # your own wells: the depth log's unit too (the paper's
+        env["BASIN_UNITS_FIX"] = "1"                              # prompts state DEPT in m on every basin)
+    td3 = B.td3_assets()                                         # frozen post-training templates (welllog-llm-grpo)
+    if td3:
         env.setdefault("TD3_ASSETS_JSON", td3)
+    elif (cfg.get("env") or {}).get("TD3_GS480_ALIGN"):
+        raise SystemExit(f"the post-trained prompt templates ({B.TD3_ASSETS}) are not under {B.DATA}/assets or "
+                         f"{B.BENCHMARK_DATA}/assets: run `welllogbench download` (or set WELLLOGBENCH_DATA to the benchmark)")
     env.update({k: str(v) for k, v in (cfg.get("env") or {}).items()})
     if args.get("no_notes_union"):                               # --no-notes-union: the leaderboard prompts
         env.pop("NOTES_UNION", None)
@@ -148,10 +156,15 @@ def check_tokenizer(path: str):
     different point than the published runs (K2-Horizon checkpoints need transformers >= 5.13)."""
     try:
         from transformers import AutoTokenizer
-        AutoTokenizer.from_pretrained(path, local_files_only=True, trust_remote_code=True)
+        tok = AutoTokenizer.from_pretrained(path, local_files_only=True, trust_remote_code=True)
     except Exception as exc:
         sys.exit(f"--tokenizer {path} could not be loaded ({type(exc).__name__}: {exc}); "
                  "install transformers>=5.13 or omit --tokenizer to budget prompts with tiktoken o200k")
+    try:                       # the drivers count prompts through the chat template, which needs jinja2
+        tok.apply_chat_template([{"role": "user", "content": "x"}], tokenize=False, add_generation_prompt=True)
+    except Exception as exc:
+        sys.exit(f"--tokenizer {path}: its chat template does not render ({type(exc).__name__}: {exc}); "
+                 "pip install jinja2 (the drivers would otherwise count prompt tokens with tiktoken o200k)")
 
 
 def run_drivers(prof: dict, qas: List[B.QA], endpoints: List[str], run_dir: str, args: dict, rounds: int = 2):

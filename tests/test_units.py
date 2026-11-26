@@ -97,6 +97,37 @@ def test_vllm_guard():
     serve.check_vllm(serve.load_config("qwen3-next-numerical-judge"), "0.21.0", env={})   # no guard for the judge
 
 
+def test_nvidia_configs():
+    """configs/vllm/nvidia: vLLM >= 0.30 native K2-Horizon, one GPU per copy, data parallel behind one port."""
+    for name, model in (("nvidia/k2-horizon-7b-grpo", "sambal/k2-horizon-7b-grpo-checkpoint-200"),
+                        ("nvidia/k2-horizon-3.7b-grpo", "sambal/k2-horizon-3.7b-grpo-checkpoint-320")):
+        cfg = serve.load_config(name)
+        argv = serve.build_argv(cfg)
+        assert argv[:5] == ["vllm", "serve", model, "--served-model-name", "k2think-horizon7b-grpo"], argv
+        for flag in (["--reasoning-parser", "k2_horizon"], ["--chat-template-content-format", "string"],
+                     ["--tensor-parallel-size", "1"], ["--max-model-len", "262144"]):
+            i = argv.index(flag[0])
+            assert argv[i:i + 2] == flag, (name, flag)
+        assert "--model-impl" not in argv and "--data-parallel-size" not in argv       # native class; one copy by default
+        dp = serve.build_argv(dict(cfg, data_parallel_size=8), port=8100)
+        i = dp.index("--data-parallel-size")
+        assert dp[i:i + 4] == ["--data-parallel-size", "8", "--data-parallel-rpc-port", str(29500 + 8100 % 500)], dp
+        assert serve.build_argv(dict(cfg, data_parallel_size=8), port=8101)[i + 3] != dp[i + 3]   # one RPC port per server
+        for old in ("0.21.0", "0.29.9", "0.26.0"):
+            try:
+                serve.check_vllm(cfg, old, env={})
+                raise AssertionError(f"vLLM {old} must be refused by {name}")
+            except SystemExit as e:
+                assert "too old" in str(e) and "0.30.0" in str(e)
+        serve.check_vllm(cfg, "0.29.0", env={"ALLOW_OLD_VLLM": "1"})
+        for ok in ("0.30.0", "0.31.2", None):
+            serve.check_vllm(cfg, ok, env={})
+    judge = serve.load_config("nvidia/qwen3-next-numerical-judge")
+    assert "--enforce-eager" not in serve.build_argv(judge) and judge["tensor_parallel_size"] == 4
+    out = subprocess.run([sys.executable, "-m", "welllogbench", "worker", "--help"], cwd=ROOT, capture_output=True, text=True).stdout
+    assert "--endpoint" in out
+
+
 def test_profiles_and_notes_union():
     assert profiles.available() == ["dfs", "full-context", "welllog-llm-grpo"]
     prof = profiles.load_profile("welllog-llm-grpo", "/tmp/x")
@@ -125,7 +156,7 @@ def test_profiles_and_notes_union():
 
 def test_cli_help():
     out = subprocess.run([sys.executable, "-m", "welllogbench", "--help"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    for cmd in ("download", "setup-data", "serve", "run", "queue", "worker", "submit-file", "scores"):
+    for cmd in ("download", "setup-data", "serve", "run", "queue", "worker", "submit-file", "scores", "wells"):
         assert f"    {cmd} " in out or f"    {cmd}\n" in out, cmd
     r = subprocess.run([sys.executable, "-m", "welllogbench", "run", "--profile", "nope", "--run-dir", "/tmp/wlb_unit_nope",
                         "--mode", "eval"], cwd=ROOT, capture_output=True, text=True)

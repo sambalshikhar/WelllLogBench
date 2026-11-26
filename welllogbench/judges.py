@@ -99,7 +99,7 @@ def _openai(api_key=None, base_url=None):
 
 def primary_sync(rows, run_dir, model="gpt-5", concurrency=16, api_key=None, base_url=None, attempts=3):
     out = os.path.join(run_dir, "judge_primary.jsonl")
-    done = _done(out)
+    done = {k: v for k, v in _done(out).items() if v.get("scores")}      # a failed judgement is retried on the next run
     todo = [r for r in judgeable(rows) if B.norm(r["question"]) not in done]
     if not todo:
         log(f"reference judge: nothing to judge ({len(done)} already judged)")
@@ -248,7 +248,8 @@ def _cm_parse(t):
 
 def numerical(rows, run_dir, base_url, model="qwen3next-judge", api_key=None, concurrency=8, single_temperature=None):
     out = os.path.join(run_dir, "judge_numerical.jsonl")
-    done = _done(out)
+    done = {k: v for k, v in _done(out).items()                            # a failed judgement is retried on the next run
+            if isinstance(v.get("Numerical Accuracy"), (int, float))}
     bench = B.load()
     cli = _num_client(base_url, api_key)
     todo = [r for r in judgeable(rows) if B.norm(r["question"]) not in done]
@@ -260,16 +261,24 @@ def numerical(rows, run_dir, base_url, model="qwen3next-judge", api_key=None, co
                                                well_name=r["well_name"], formation_name=r["formation_name"], selected_keys=r.get("selected_keys") or {})
         except Exception:
             ctx = ""
-        for _ in range(3):
-            try:
-                if single_temperature is not None:
-                    os.environ["WELLLOGBENCH_NUMERICAL_TEMPERATURE"] = str(single_temperature)
-                scores, reasoning, raw, is_err, _ref = J.evaluate_numerical_accuracy(
-                    cli, model, qa.question, qa.ground_truth, ctx, r["answer"], 120000)
-                if scores and scores.get("Numerical Accuracy") is not None:
-                    return float(scores["Numerical Accuracy"]), str(reasoning.get("Numerical Accuracy Reasoning", ""))[:500]
-            except Exception:
-                pass
+        # 120,000 tokens is the context budget of the published runs, counted with tiktoken; the judge's own tokenizer can
+        # count more, so a prompt near the budget may overflow its 131,072-token window. Only then is the context trimmed
+        # further: a prompt that fits is sent as it always was.
+        for budget in (120000, 100000, 80000):
+            for _ in range(3 if budget == 120000 else 1):
+                try:
+                    if single_temperature is not None:
+                        os.environ["WELLLOGBENCH_NUMERICAL_TEMPERATURE"] = str(single_temperature)
+                    scores, reasoning, raw, is_err, _ref = J.evaluate_numerical_accuracy(
+                        cli, model, qa.question, qa.ground_truth, ctx, r["answer"], budget)
+                    if scores and scores.get("Numerical Accuracy") is not None:
+                        return float(scores["Numerical Accuracy"]), str(reasoning.get("Numerical Accuracy Reasoning", ""))[:500]
+                    if "maximum context length" not in str(raw) + str(reasoning):
+                        continue
+                except Exception as e:
+                    if "maximum context length" not in str(e):
+                        continue
+                break                                   # too long for the judge: trim the context further
         return None, "numerical judge failed"
 
     def unit(task):

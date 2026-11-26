@@ -16,14 +16,20 @@ dependencies = [
     "filelock",
     "tiktoken>=0.7",
     "transformers>=5.13",
+    "jinja2>=3.1",                 # chat templates: exact prompt budgeting with --tokenizer
     "tqdm",
     "openpyxl",
     "huggingface_hub>=0.24",
 ]
 
+[project.optional-dependencies]
+wells = ["petrophys>=3.0.0"]       # welllogbench wells: contexts of your own wells, computed by Petrophys
+vllm = ["vllm>=0.30.0"]            # NVIDIA: native K2-Horizon serving (configs/vllm/nvidia/)
+
 [project.urls]
 Homepage = "https://welllogbench.com"
 Dataset = "https://huggingface.co/datasets/sambal/WellLogBench"
+Petrophys = "https://welllogbench.com/petrophys/"
 
 [project.scripts]
 welllogbench = "welllogbench.cli:main"

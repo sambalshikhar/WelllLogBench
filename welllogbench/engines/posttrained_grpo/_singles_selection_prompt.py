@@ -26,7 +26,7 @@ def _build_single_formation_feature_selection_prompt_lithology_basis(
     __bu = None
     if __os.environ.get("BASIN_UNITS_FIX"):
         __b = __os.environ.get("BASIN", "geolink").lower()
-        __bu = "m" if __b == "geolink" else "ft"
+        __bu = __os.environ.get("DEPTH_UNIT") or ("m" if __b == "geolink" else "ft")
     for log_name, metadata in log_metadata_definitions.items():
         unit = metadata.get('unit', '')
         descr = metadata.get('descr', '')

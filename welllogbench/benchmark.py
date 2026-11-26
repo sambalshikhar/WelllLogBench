@@ -3,6 +3,9 @@
 Layout (data/benchmark): aligned_<basin>/qa_pairs_eval_<basin>[_aligned]/qa_pairs_{single_formation,multi_well,cross_formation}/*.json
 Each file is a JSON list of QA records. Public (public60) records carry the expert reference answer in `reference_answer`;
 private (private40) records have no reference (held out for the leaderboard on welllogbench.com).
+
+A data root may also hold your own wells (`welllogbench wells`): a basin of any other name, with its contexts under
+contexts/<name>/ and its questions under benchmark/aligned_<name>/, and its depth unit in benchmark/aligned_<name>/basin.json.
 """
 import ast
 import csv
@@ -19,8 +22,10 @@ BENCH = os.path.join(DATA, "benchmark")
 CONTEXTS = os.path.join(DATA, "contexts")
 CONTEXT_ARCHIVES = os.path.join(DATA, "contexts_archives")
 ASSETS = os.path.join(DATA, "assets")
+BENCHMARK_DATA = DATA                 # the downloaded benchmark's root, kept when set_data switches to a root of your own wells
+TD3_ASSETS = "td3_gs480_prompt_assets.json"
 
-BASINS = ("geolink", "danish", "costa")
+BASINS = ("geolink", "danish", "costa")              # the benchmark's basins
 TYPES = ("single", "multi", "cross")
 CATEGORIES = ("hydrocarbon", "lithology", "numerical", "permeability", "porosity", "saturation")
 SPLITS = ("public60", "private40")
@@ -78,6 +83,44 @@ class QA:
         return bool(self.ground_truth.strip()) and self.split != "private40"
 
 
+def set_data(path: str):
+    """Use another data root (e.g. one built by `welllogbench wells context`) for everything that follows."""
+    global DATA, BENCH, CONTEXTS, CONTEXT_ARCHIVES, ASSETS
+    DATA = os.path.abspath(path)
+    os.environ["WELLLOGBENCH_DATA"] = DATA                 # inherited by the drivers and any worker processes
+    BENCH, CONTEXTS = os.path.join(DATA, "benchmark"), os.path.join(DATA, "contexts")
+    CONTEXT_ARCHIVES, ASSETS = os.path.join(DATA, "contexts_archives"), os.path.join(DATA, "assets")
+    load.cache_clear()
+    splits.cache_clear()
+
+
+def td3_assets():
+    """The post-trained prompt templates (welllog-llm-grpo): the data root's, else the downloaded benchmark's, else the
+    repository's data/; None when none has them (run `welllogbench download`)."""
+    for root in (DATA, BENCHMARK_DATA, os.path.join(PKG_ROOT, "data")):
+        p = os.path.join(root, "assets", TD3_ASSETS)
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def basins() -> List[str]:
+    """The basins of the data root: the benchmark's that are present, then your own (any other aligned_<name> folder)."""
+    found = sorted(d[len("aligned_"):] for d in (os.listdir(BENCH) if os.path.isdir(BENCH) else [])
+                   if d.startswith("aligned_") and os.path.isdir(os.path.join(BENCH, d)))
+    return [b for b in BASINS if b in found] + [b for b in found if b not in BASINS]
+
+
+def depth_unit(basin: str) -> str:
+    """Depth unit of a basin: fixed for the benchmark's, from benchmark/aligned_<basin>/basin.json for your own."""
+    if basin in DEPTH_UNIT:
+        return DEPTH_UNIT[basin]
+    meta = os.path.join(BENCH, f"aligned_{basin}", "basin.json")
+    if not os.path.exists(meta):
+        raise SystemExit(f"{meta} not found: a basin of your own wells needs its depth unit (welllogbench wells context writes it)")
+    return json.load(open(meta))["depth_unit"]
+
+
 def eval_dir(basin: str) -> str:
     hits = sorted(glob.glob(os.path.join(BENCH, f"aligned_{basin}", "qa_pairs_eval_*")))
     if not hits:
@@ -93,14 +136,14 @@ def check_data(contexts: bool = True):
     """Fail early with a clear message when the data has not been downloaded / unpacked."""
     if not os.path.isdir(BENCH):
         raise SystemExit(f"benchmark data not found in {DATA}; run `welllogbench download` (or set WELLLOGBENCH_DATA)")
-    if contexts and not all(os.path.isdir(context_dir(b)) for b in BASINS):
+    if contexts and not all(os.path.isdir(context_dir(b)) for b in basins()):
         raise SystemExit(f"contexts not unpacked under {CONTEXTS}; run `welllogbench setup-data`")
 
 
 @lru_cache(maxsize=1)
 def load() -> Dict[str, QA]:
     out: Dict[str, QA] = {}
-    for basin in BASINS:
+    for basin in basins():
         try:
             root = eval_dir(basin)
         except FileNotFoundError:

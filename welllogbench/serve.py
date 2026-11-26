@@ -4,7 +4,9 @@ A vLLM config is a small YAML file; every key maps to one `vllm serve` option:
 
   model                    HF id or local path (override with --model)
   served_model_name        name (or list of names) the server exposes; the harness sends requests to it
-  tensor_parallel_size     GPUs per server (--tensor-parallel-size); the worker also uses it as --gpus-per-replica
+  tensor_parallel_size     GPUs per model copy (--tensor-parallel-size)
+  data_parallel_size       model copies in one server (--data-parallel-size); the worker's --gpus-per-replica defaults to
+                           tensor_parallel_size x data_parallel_size
   max_model_len            context length (--max-model-len)
   dtype                    --dtype (e.g. bfloat16)
   trust_remote_code        true -> --trust-remote-code
@@ -21,8 +23,9 @@ A vLLM config is a small YAML file; every key maps to one `vllm serve` option:
   port                     default port (override with --port)
   extra_args               list of further `vllm serve` arguments, passed as they are
   env                      environment variables set for the server process
-  vllm_guard               {validated: <version>, refuse: [<version prefix>, ...], reason: <text>, override_env: <VAR>}: refuse
-                           vLLM builds that serve the model differently (set <VAR>=1 to override)
+  vllm_guard               {validated: <version>, minimum: <version>, refuse: [<version prefix>, ...], reason: <text>,
+                           override_env: <VAR>}: refuse vLLM builds older than `minimum` or matching a refused prefix,
+                           i.e. builds that cannot serve the model or serve it differently (set <VAR>=1 to override)
   hint                     a note printed when the server starts
 """
 import json
@@ -36,7 +39,7 @@ import yaml
 from .benchmark import PKG_ROOT
 
 VLLM_CONFIG_DIR = os.path.join(PKG_ROOT, "configs", "vllm")
-KNOWN = {"model", "served_model_name", "tensor_parallel_size", "max_model_len", "dtype", "trust_remote_code", "model_impl",
+KNOWN = {"model", "served_model_name", "tensor_parallel_size", "data_parallel_size", "max_model_len", "dtype", "trust_remote_code", "model_impl",
          "reasoning_parser", "reasoning_parser_plugin", "generation_config", "attention_backend", "compilation_config",
          "hf_overrides", "enable_prefix_caching", "gpu_memory_utilization", "max_num_batched_tokens", "port", "extra_args",
          "env", "vllm_guard", "hint"}
@@ -83,6 +86,10 @@ def build_argv(cfg: dict, port=None, model=None, extra=()) -> list:
     if cfg.get("dtype"):
         a += ["--dtype", str(cfg["dtype"])]
     a += ["--tensor-parallel-size", str(int(cfg.get("tensor_parallel_size") or 1)), "--port", str(int(port or cfg.get("port") or 8000))]
+    dp = int(cfg.get("data_parallel_size") or 1)
+    if dp > 1:
+        # one RPC port per server, so that several data-parallel servers can run on one node
+        a += ["--data-parallel-size", str(dp), "--data-parallel-rpc-port", str(29500 + int(port or cfg.get("port") or 8000) % 500)]
     if cfg.get("max_model_len"):
         a += ["--max-model-len", str(int(cfg["max_model_len"]))]
     if cfg.get("reasoning_parser_plugin"):
@@ -125,6 +132,20 @@ def vllm_version():
         return version("vllm")
     except Exception:
         pass
+    import shutil
+    exe = shutil.which("vllm")
+    if not exe:
+        return None
+    try:                       # the interpreter behind the `vllm` command reads the version without importing vLLM
+        with open(exe) as fh:
+            first = fh.readline().strip()
+        if first.startswith("#!") and "python" in first:
+            out = subprocess.run([*first[2:].split(), "-c", "import importlib.metadata as m; print(m.version('vllm'))"],
+                                 capture_output=True, text=True, timeout=60).stdout.strip()
+            if out:
+                return out.splitlines()[-1].strip()
+    except Exception:
+        pass
     try:
         out = subprocess.run(["vllm", "--version"], capture_output=True, text=True, timeout=300).stdout.strip().splitlines()
         return out[-1].strip() if out else None
@@ -132,14 +153,30 @@ def vllm_version():
         return None
 
 
+def _older(version: str, minimum: str) -> bool:
+    """Whether `version` is older than `minimum` (unknown or unparsable versions are not)."""
+    try:
+        from packaging.version import Version
+        return Version(version) < Version(str(minimum))
+    except Exception:
+        return False
+
+
 def check_vllm(cfg: dict, version=None, env=None):
-    """Refuse vLLM builds the config marks as serving a different model (e.g. 0.21.x for K2-Horizon); warn on others."""
+    """Refuse vLLM builds the config marks as unable to serve the model (older than `minimum`) or as serving a different
+    model (e.g. 0.21.x for K2-Horizon); warn on others."""
     g = cfg.get("vllm_guard") or {}
     if not g:
         return
     env = os.environ if env is None else env
     v = version or "unknown"
     ok = str(env.get(g.get("override_env") or "", "")) == "1"
+    if g.get("minimum") and _older(v, g["minimum"]):
+        if ok:
+            print(f"[welllogbench] vLLM {v}: older than {g['minimum']}, overridden by {g.get('override_env')}=1", file=sys.stderr)
+            return
+        raise SystemExit(f"vLLM {v} is too old for {os.path.basename(cfg['_path'])}: {g.get('reason') or 'unsupported'}. "
+                         f"Install vLLM >= {g['minimum']} (or set {g.get('override_env')}=1 to override)")
     for p in g.get("refuse") or []:
         if v.startswith(str(p)):
             if ok:
@@ -148,7 +185,7 @@ def check_vllm(cfg: dict, version=None, env=None):
             why = g.get("reason") or "this build serves the model differently"
             raise SystemExit(f"vLLM {v} is refused for {os.path.basename(cfg['_path'])}: {why}. Use the validated build "
                              f"{g.get('validated')} (or set {g.get('override_env')}=1 to override)")
-    if g.get("validated") and v != str(g["validated"]):
+    if g.get("validated") and v != str(g["validated"]) and not g.get("minimum"):
         print(f"[welllogbench] note: vLLM {v}; the published runs used {g['validated']}", file=sys.stderr)
 
 

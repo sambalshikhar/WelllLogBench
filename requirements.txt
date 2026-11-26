@@ -10,3 +10,4 @@ tqdm
 openpyxl
 huggingface_hub>=0.24
 # vLLM (for `welllogbench serve` / `worker --vllm-config`) is installed separately; see docs/vllm.md
+jinja2>=3.1

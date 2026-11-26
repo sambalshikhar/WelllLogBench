@@ -278,8 +278,23 @@ def worker(a):
     owner = f"{socket.gethostname()}:{os.getpid()}"
     logdir = os.path.join(Q.run, "logs")
     os.makedirs(logdir, exist_ok=True)
-    if a.endpoint:
-        servers, endpoints = [], a.endpoint
+    if a.endpoint:                        # servers started elsewhere: wait for them as for our own (still loading?)
+        servers, endpoints, t0 = [], [], time.time()
+        pending = list(a.endpoint)
+        while pending and time.time() - t0 < a.server_timeout:
+            for url in list(pending):
+                if _ready(url):
+                    endpoints.append(url)
+                    pending.remove(url)
+                    log(f"endpoint {url} ready")
+            if pending:
+                if not endpoints:
+                    log(f"waiting for {', '.join(pending)} ({time.time() - t0:.0f}s of {a.server_timeout}s)")
+                    time.sleep(15)
+                else:
+                    break                 # start with the ready ones; the others never block the work
+        for url in pending:
+            log(f"endpoint {url} not ready after {time.time() - t0:.0f}s; not used")
     else:
         if getattr(a, "vllm_config", None):
             from .serve import check_vllm, load_config, vllm_version
@@ -292,7 +307,7 @@ def worker(a):
     stale = a.stale_minutes * 60
     external = prof.get("mc_stage2") not in (None, "inline")
     eval_root = {}
-    for basin in B.BASINS:
+    for basin in B.basins():
         hits = [os.path.join(Q.run, "eval_subset", d, x) for d in os.listdir(os.path.join(Q.run, "eval_subset"))
                 if d == f"aligned_{basin}" for x in os.listdir(os.path.join(Q.run, "eval_subset", d))]
         if hits:

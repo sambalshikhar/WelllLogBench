@@ -59,7 +59,7 @@ def gate_unit_strict(text: str):
 
 # ---------------------------------------------------------------- prompts
 def synthesis_prompt(qa: B.QA, analyses: List[str]):
-    kw = {"depth_unit": B.DEPTH_UNIT[qa.basin]}
+    kw = {"depth_unit": B.depth_unit(qa.basin)}
     if qa.type == "multi":
         return SYN.build_multiwell_synthesis_inference(qa.question, analyses, log_definitions("multi"), well_names=qa.units, **kw)
     return SYN.build_crossform_synthesis_inference(qa.question, analyses, log_definitions("cross"), formation_names=qa.units, **kw)

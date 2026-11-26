@@ -50,6 +50,8 @@ def require_env(name):
 
 
 def basin_depth_unit(basin):
+    if os.environ.get("DEPTH_UNIT"):                     # your own wells (welllogbench wells): their depth unit
+        return os.environ["DEPTH_UNIT"]
     units = {"geolink": "m", "danish": "ft", "costa": "ft"}
     if basin not in units:
         raise GateError(f"unknown basin {basin!r} — refusing to guess depth unit")
