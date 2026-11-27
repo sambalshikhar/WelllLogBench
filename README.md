@@ -162,7 +162,6 @@ welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 
   interval (shorter prompts; scores unchanged in a full-benchmark validation). `--no-notes-union` turns it off, as in
   the paper's runs.
 - COSTA and Danish prompts state depths in ft, GeoLink prompts in m.
-- Answers are sampled, so reruns reproduce the prompts, not the exact answer text.
 
 The paper's WellLogLLM rows add GRCO experience rules at inference time, which are not part of this repository. Details:
 [docs/reproduce.md](docs/reproduce.md).
