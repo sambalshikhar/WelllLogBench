@@ -111,7 +111,7 @@ category).
 | `submit-file` | write the leaderboard submission file of a run |
 | `scores` | recompute the score tables of a run from its judge files |
 | `wells` | your own wells: Petrophys contexts from your logs, your questions, answers (`context`, `add`, `ask`, `list`) |
-| `ui` | the WellLogLLM page on your computer: upload a LAS file, see what Petrophys computed, ask, watch the answer being built |
+| `ui` | the WellLogLLM page on your computer: a conversation in which you upload a LAS file, see what Petrophys computed, and ask |
 
 ## Evaluate any model
 
@@ -184,16 +184,20 @@ welllogbench ui --endpoint http://localhost:8000/v1 --open    # http://localhost
   <img src="docs/images/ui-viewer.png" alt="The WellLogLLM page's log viewer: lithology and formations, the measured logs, Petrophys's results, the mineral volumes and the flags" width="860">
 </p>
 
-1. **Upload a LAS file** and its formation tops, or pick an example well. The page shows the layout each table
-   needs, with a template to download.
+The page works as a conversation, with your conversations listed on the left:
+
+1. **Upload a LAS file**, or pick an example well. The page checks each file as it comes in: the LAS file, the
+   formation tops, the lithology if you have it. A table it cannot use is refused with the reason and the layout it
+   should have. A well without tops is asked about as one interval.
 2. **Say the reservoir type and check the settings.** Before Petrophys interprets the well, the page asks whether the
-   reservoir is clastic or carbonate and lists the values Petrophys will use (clay endpoints, matrix, Rw, saturation
-   exponents, cutoffs), each one yours to change.
-3. **See what Petrophys did**: the logs in a viewer you can move through, zoom and read values from, the steps it
-   ran, its warnings, the formations and the context documents. When no lithology is uploaded, the page says that
-   Petrophys's mineral solver worked it out.
-4. **Ask** a single-formation, cross-formation or multi-well question and watch each stage: the keys Dynamic Feature
-   Selection keeps, the prompt as it is sent, and the answer as it is written.
+   reservoir is clastic or carbonate and lists the values Petrophys will use: the clay endpoints, the matrix, Rw, the
+   saturation exponents, the cutoffs. Any of them can be changed.
+3. **See what Petrophys did.** The logs in a viewer you can move through, zoom and read values from; the steps
+   Petrophys ran; its warnings; the formations; the context documents. When no lithology is uploaded, the page says
+   that Petrophys worked it out with its mineral solver.
+4. **Ask** about a formation, pick two or more formations to compare them, or add wells and compare a formation
+   across them. Each answer shows its stages: the keys Dynamic Feature Selection keeps, the prompt as it is sent,
+   and the answer as it is written.
 
 <p align="center">
   <img src="docs/images/ui-answer.png" alt="A question answered in the WellLogLLM page: the Petrophys contexts, the keys kept, the prompt and the answer" width="820">

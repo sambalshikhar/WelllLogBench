@@ -324,22 +324,69 @@ table.t tr.click { cursor: pointer; } table.t tr.click:hover td { background: va
   .main { padding: 16px 16px 80px; } .top .what { display: none; } .step { grid-template-columns: 24px minmax(0, 1fr); } .step .d { grid-column: 2; }
   .strip { flex-direction: column; } .stage + .stage { border-left: 0; border-top: 1px solid var(--line); } .srow { grid-template-columns: 1fr; } .sbody { grid-template-columns: 1fr; } .snav { display: flex; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line); }
 }
+/* ---- the conversation layout: conversations on the left, the thread, the question box at the bottom */
+html, body { height: 100%; overflow: hidden; }
+.app { display: grid; grid-template-columns: 276px minmax(0, 1fr); height: 100vh; min-height: 0; }
+.side { background: var(--card); border-right: 1px solid var(--line); display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; gap: 10px; padding: 14px 12px 12px; min-height: 0; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 4px; }
+.brand img { height: 34px; width: 17px; object-fit: cover; } .brand b { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.side .btn.wide { width: 100%; height: 38px; }
+.side-h { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; padding: 6px 6px 0; }
+#convs { overflow-y: auto; min-height: 0; display: grid; gap: 2px; align-content: start; }
+.side .modelbtn { width: 100%; justify-content: flex-start; overflow: hidden; }
+.main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100vh; min-width: 0; padding: 0; }
+.thread { overflow-y: auto; min-height: 0; }
+.thread-in { max-width: 1140px; margin: 0 auto; padding: 22px 28px 30px; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+#setup, .qa { display: contents; }
+.bub { justify-self: end; max-width: min(720px, 86%); background: var(--llm-soft); border: 1px solid var(--llm-line); border-radius: 14px 14px 4px 14px; padding: 9px 14px; display: grid; gap: 6px; min-width: 0; }
+.bub .q { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.bub .chip { background: var(--card); height: 22px; font-size: 12px; }
+.say { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; justify-self: start; width: min(880px, 100%); min-width: 0; }
+.say.wide { width: 100%; }
+.say > b.t { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.say.done { border: 0; background: none; padding: 0 4px; }
+.say.done > b.t { font-size: 14px; color: var(--muted); font-weight: 600; }
+.okline { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; }
+.okline > i { font-style: normal; font-weight: 700; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; }
+.okline > i.ck { background: var(--ok-soft); color: var(--ok); } .okline > i.no { background: var(--bad-soft); color: var(--bad); } .okline > i.in { background: var(--pp-soft); color: var(--pp-text); }
+.okline > i.wn { background: var(--amber-soft); color: var(--amber); }
+.okline > div { display: grid; gap: 6px; min-width: 0; }
+.opts { display: flex; gap: 8px; flex-wrap: wrap; }
+.wellrow { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); cursor: pointer; }
+.wellrow:hover { background: var(--wash); } .wellrow b { font-weight: 700; font-size: 15px; } .wellrow .grow { flex: 1; }
+.run { display: grid; gap: 14px; min-width: 0; }
+details.built > summary { font-size: 13.5px; }
+.composer { border-top: 1px solid var(--line); background: var(--card); }
+.composer-in { max-width: 1140px; margin: 0 auto; padding: 10px 28px 12px; display: grid; gap: 8px; }
+.crow { display: flex; gap: 6px 8px; align-items: center; flex-wrap: wrap; }
+.clab { font-size: 12px; font-weight: 600; color: var(--muted); }
+.cbox { display: flex; gap: 10px; align-items: flex-end; }
+.cbox textarea { flex: 1; min-height: 46px; max-height: 180px; font-size: 15px; }
+.cbox .btn { height: 46px; padding: 0 22px; }
+details.pop { position: relative; }
+details.pop > summary { list-style: none; cursor: pointer; font-size: inherit; color: inherit; font-weight: inherit; }
+details.pop > summary::before { content: none; }
+details.pop > summary.link { color: var(--wlb-text); font-weight: 500; font-size: 13px; }
+.popbox { position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 30; background: var(--card); border: 1px solid var(--line-3); border-radius: 10px; padding: 10px 12px; width: min(620px, 78vw); display: grid; gap: 8px; max-height: 46vh; overflow-y: auto; }
+details.pop.right .popbox { left: auto; right: 0; }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .side { grid-template-rows: none; grid-template-columns: auto 1fr auto; align-items: center; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .side-h, #convs { display: none; } .side .btn.wide, .side .modelbtn { width: auto; } .main { height: auto; min-height: 0; }
+  .thread-in, .composer-in { padding-left: 14px; padding-right: 14px; }
+}
 </style>
 </head>
 <body>
-<header class="top">
-  <img class="mark" src="/img/welllogllm.png" alt="">
-  <span class="name">WellLogLLM</span>
-  <span class="what">Ask about any well. Petrophys interprets it, the model answers.</span>
-  <span class="grow"></span>
-  <button class="modelbtn" id="modelbtn"><span class="dot"></span><span>Model</span></button>
-</header>
 <div class="app">
-  <aside class="rail">
-    <section><h2>Wells<span class="grow"></span><button class="btn small" id="addwell">Upload LAS file</button></h2><div id="wells"></div></section>
-    <section><h2>Questions</h2><div id="questions"></div></section>
+  <aside class="side">
+    <div class="brand"><img src="/img/welllogllm.png" alt=""><b>WellLogLLM</b></div>
+    <button class="btn primary wide" id="newconv">New conversation</button>
+    <div class="side-h">Conversations</div>
+    <div id="convs"></div>
+    <button class="modelbtn" id="modelbtn"><span class="dot"></span><span>Model</span></button>
   </aside>
-  <main class="main"><div class="col" id="col"></div></main>
+  <main class="main"><div class="thread" id="thread"><div class="thread-in" id="thread-in"></div></div><div class="composer" id="composer" hidden></div></main>
 </div>
 <div id="dlgs"></div>
 <script>
@@ -355,10 +402,11 @@ const words = s => String(s || "").replace(/_/g, " ").toLowerCase();
 const cap = s => { s = String(s || ""); return s.charAt(0).toUpperCase() + s.slice(1); };
 const plural = (n, one, many) => `${fmtN(n)} ${n === 1 ? one : (many || one + "s")}`;
 
+const plain = m => String(m || "").replace(/^WHAT:\s*/, "").replace(/\s*(WHY|FIX):\s*/g, " ");      // the server's WHAT / WHY / FIX as sentences
 async function api(path, opt) {
   const r = await fetch(path, opt);
   const j = await r.json().catch(() => ({error: `The server answered ${r.status}.`}));
-  if (!r.ok || (j && j.error)) throw new Error((j && j.error) || `The server answered ${r.status}.`);
+  if (!r.ok || (j && j.error)) throw new Error(plain((j && j.error) || `The server answered ${r.status}.`));
   return j;
 }
 const post = (path, body) => api(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
@@ -420,10 +468,11 @@ function md(text) {
 
 // ---------- state ----------
 const S = {
-  cfg: null, samples: null, schema: null,
-  wells: new Map(), order: [], sel: null, tab: "logs", win: {}, ctx: {},
-  ask: {type: "single", category: "porosity", wells: [], formations: [], question: ""}, cats: {},
-  run: null, questions: [], open: new Set(), form: null, askErr: "",
+  cfg: null, samples: null, schema: null, formats: null,
+  wells: new Map(), sel: null, tab: "logs", win: {}, ctx: {},
+  convs: [], conv: null, runs: new Map(),
+  ask: {category: "", wells: [], formations: [], question: ""}, cats: {},
+  open: new Set(), askErr: "",
 };
 const TYPES = {single: ["One formation", "single-formation"], cross: ["Compare formations", "cross-formation"], multi: ["Compare wells", "multi-well"]};
 const STEP_NAMES = {normalization: "Curve names and units", input_context: "Formations and lithology", temperature: "Temperature", bad_hole: "Bad hole",
@@ -578,7 +627,7 @@ async function settingsOpen(settings, used, done, doneLabel, startGroup) {
 async function upload(kind, file) {
   const r = await fetch(`/api/upload?kind=${kind}`, {method: "POST", headers: {"X-Filename": encodeURIComponent(file.name)}, body: file});
   const j = await r.json().catch(() => ({error: `The server answered ${r.status}.`}));
-  if (!r.ok || j.error) throw new Error(j.error || `The server answered ${r.status}.`);
+  if (!r.ok || j.error) throw new Error(plain(j.error || `The server answered ${r.status}.`));
   return j;
 }
 const DOMAINS = [["clastic", "Clastic reservoir", "sandstone, siltstone, shale"], ["carbonate", "Carbonate reservoir", "limestone, dolomite, chalk"], ["evaporite", "Evaporite section", "anhydrite, salt"]];
@@ -590,203 +639,342 @@ function formatHtml(kind) {                       // what a table must look like
   const f = (S.formats || {})[kind];
   return `<div class="fmt"><span>${FORMAT_LEADS[kind]}</span>${f ? `<div class="tblwrap"><table class="t"><thead><tr>${f.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${f.rows.slice(0, 2).map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><a class="link" href="/api/template?kind=${kind}" download>Download the template (CSV)</a>` : ""}</div>`;
 }
-async function wellOpen() {
-  if (!S.samples) { try { S.samples = await api("/api/samples"); } catch (e) { S.samples = []; S.samplesErr = e.message; } }
-  if (!S.formats) { try { S.formats = await api("/api/formats"); } catch (e) { S.formats = {}; } }
-  const F = S.form = {las: null, tops: null, lithKind: "auto", lithValue: "", lithFile: null, codes: null, settings: {}, preview: null, previewErr: "", seq: 0};
-  const groups = {}, base = p => String(p || "").split(/[\\/]/).pop();
-  for (const s of S.samples) (groups[s.group] = groups[s.group] || []).push(s);
-  const order = Object.keys(groups).sort((a, b) => (b === "geolink") - (a === "geolink") || groups[b].filter(s => s.tops).length - groups[a].filter(s => s.tops).length);
-  const d = dialog(`<div class="dh"><div><h2>Upload LAS file</h2><p id="w-sub"></p></div><span class="grow"></span><button class="x" data-close aria-label="Close">×</button></div>
-    <div class="db" id="w-one">
-      <div class="drop" id="w-drop"><b>Drop a LAS file here</b><button class="btn primary" id="w-lasup">Choose a LAS file</button><span class="hint">LAS; DLIS, CSV and TSV logs are read too</span><input type="file" id="w-lasfile" accept=".las,.dlis,.csv,.tsv" hidden></div>
-      <div id="w-lasinfo"></div>
-      ${S.samples.length ? `<div class="fgroup"><b>No file at hand? Try an example well</b><div class="samples">${order.filter(g => groups[g].some(s => s.tops)).map(g => `<div class="g"><span>${esc(SAMPLE_GROUPS[g] || cap(g))}</span>${groups[g].filter(s => s.tops).map(s => `<button class="chip" data-s="${esc(s.name)}">${esc(s.name)}</button>`).join("")}</div>`).join("")}</div><div class="hint">Open data that comes with Petrophys, each with its formation tops.</div></div>` : S.samplesErr ? `<div class="banner bad">${esc(S.samplesErr)}</div>` : ""}
-      <div class="fgroup"><b>Formation tops</b><div class="filepick"><button class="btn" id="w-topsup">Choose a file</button><span class="fname none" id="w-topsname">No file chosen</span><input type="file" id="w-topsfile" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden></div>
-        <div class="hint">Questions are asked about a formation, so the well needs its tops.</div>${formatHtml("tops")}</div>
-      <div class="fgroup"><b>Lithology<span class="optional">optional</span></b>
-        <select id="w-lith"><option value="auto">I have none: Petrophys uses the LAS file's lithology log if it has one, else its mineral solver</option><option value="intervals">Upload a table of lithology intervals</option><option value="curve">Use a lithology-code curve of the LAS file</option></select>
-        <div id="w-lithmore"></div></div>
-      <div class="err" id="w-err"></div>
-    </div>
-    <div class="db" id="w-two" hidden></div>
-    <div class="df"><button class="btn" id="w-back" hidden>Back</button><span class="grow"></span><span class="hint" id="w-hint"></span><button class="btn" data-close>Cancel</button><button class="btn primary" id="w-next" disabled>Next: reservoir type and settings</button><button class="btn primary" id="w-go" hidden disabled>Interpret the well</button></div>`);
-  const el = d.el, err = t => { $("#w-err", el).textContent = t || ""; };
-  const named = (id, f, extra) => { const n = $(id, el); if (!n) return; n.textContent = f ? `${f.file}${extra ? ` · ${extra}` : ""}` : "No file chosen"; n.classList.toggle("none", !f); };
-  const showLas = info => {
-    F.las = info; $("#w-next", el).disabled = false; $("#w-drop", el).hidden = true;
-    $("#w-lasinfo", el).innerHTML = `<div class="lasinfo"><div class="filepick"><span><b>${esc(info.file)}</b> · well ${esc(info.well)} · ${fmtD(info.top)} to ${fmtD(info.base)} ${esc(info.unit)} · step ${fmtV(info.step, 4)} ${esc(info.unit)} · ${info.curves.length} curves</span><span class="grow" style="flex:1"></span><button class="link" id="w-other">Choose another file</button></div><div class="chips">${info.curves.map(c => `<span class="chip key" title="${esc([c.unit, c.about].filter(Boolean).join(" · "))}">${esc(c.name)}</span>`).join("")}</div></div>`;
-    $("#w-other", el).onclick = () => { F.las = null; $("#w-lasinfo", el).innerHTML = ""; $("#w-drop", el).hidden = false; $("#w-next", el).disabled = true; $$("[data-s]", el).forEach(x => x.classList.remove("on")); };
-    lithMore();
-  };
-  const busyLas = () => { $("#w-drop", el).hidden = true; $("#w-lasinfo", el).innerHTML = `<span class="hint"><span class="spin"></span> Reading the file…</span>`; };
-  const failLas = e => { $("#w-lasinfo", el).innerHTML = ""; $("#w-drop", el).hidden = false; F.las = null; $("#w-next", el).disabled = true; err(e.message); };
-  const sendLas = async file => { err(""); busyLas(); try { showLas(await upload("las", file)); $$("[data-s]", el).forEach(x => x.classList.remove("on")); } catch (e) { failLas(e); } };
-  const lithMore = () => {
-    const k = F.lithKind = $("#w-lith", el).value, box = $("#w-lithmore", el);
-    if (k === "intervals") box.innerHTML = `<div class="filepick" style="margin-bottom:8px"><button class="btn" id="w-lithup">Choose a file</button><span class="fname none" id="w-lithname">No file chosen</span><input type="file" id="w-lithf" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden></div>${formatHtml("lithology")}`;
-    else if (k === "curve") box.innerHTML = `<div class="fgroup"><label class="f">The curve<select id="w-lithcurve">${(F.las ? F.las.curves : []).map(c => `<option${c.name === F.lithValue ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
-        <span class="hint" style="font-weight:500">Its codebook, when the codes are not Petrophys's own<span class="optional">optional</span></span><div class="filepick"><button class="btn" id="w-codesup">Choose a file</button><span class="fname none" id="w-codesname">No file chosen</span><input type="file" id="w-codesf" accept=".csv,.tsv,.txt,.xlsx,.xls,.json" hidden></div>${formatHtml("codes")}</div>`;
-    else box.innerHTML = "";
-    named("#w-lithname", F.lithFile, F.lithFile && F.lithFile.example ? "comes with the example" : ""); named("#w-codesname", F.codes);
-    const up = (btn, inp, kind, set, show) => { if ($(btn, el)) { $(btn, el).onclick = () => $(inp, el).click(); $(inp, el).onchange = async e => { const f = e.target.files[0]; if (!f) return; err(""); try { const j = await upload(kind, f); set(j); named(show, j); } catch (x) { err(x.message); } }; } };
-    up("#w-lithup", "#w-lithf", "lithology", j => { F.lithFile = j; }, "#w-lithname"); up("#w-codesup", "#w-codesf", "codes", j => { F.codes = j; }, "#w-codesname");
-    if ($("#w-lithcurve", el)) $("#w-lithcurve", el).onchange = e => { F.lithValue = e.target.value; };
-  };
-  const inputs = () => {
-    const i = {las: F.las.path, tops: F.tops ? F.tops.path : null, lithology_kind: F.lithKind, settings: F.settings};
-    if (F.lithKind === "intervals") i.lithology_file = F.lithFile ? F.lithFile.path : "";
-    if (F.lithKind === "curve") { i.lithology_value = $("#w-lithcurve", el).value; i.lithology_codes = F.codes ? F.codes.path : null; }
-    return i;
-  };
-  // step 2: the reservoir type is the user's to say, and the values Petrophys will use are shown before it interprets
-  const two = () => {
-    const dom = F.settings.lithology_domain, p = F.preview, box = $("#w-two", el), mine = k => k in F.settings;
-    $("#w-go", el).disabled = !(dom && p && !F.previewErr);
-    $("#w-hint", el).textContent = dom ? "" : "Choose the reservoir type.";
-    let values;
-    if (!dom) values = `<p class="hint">Choose the reservoir type first: the matrix and the cutoffs follow from it.</p>`;
-    else if (F.previewErr) values = `<div class="banner bad">${esc(F.previewErr)}</div><p><button class="link" data-chg="lithology">Open the settings</button></p>`;
-    else if (!p) values = `<p class="hint"><span class="spin"></span> Petrophys is interpreting the well with your choices…</p>`;
-    else {
-      const gs = S.schema.groups.filter(g => !["input", "more"].includes(g.key)).map(g => ({g, rows: g.fields.filter(f => p.used[f.key] || mine(f.key))})).filter(x => x.rows.length);
-      const notes = [...(p.warnings || []), ...(p.noted || [])];
-      values = `${lithNoteHtml(p)}<p class="hint">What Petrophys will use, from the LAS file, the data and its defaults. Change any that is not right for this well. <button class="link" data-chg="">All the settings</button></p>
-        <div class="vgrid">${gs.map(({g, rows}) => `<div class="vg"><div class="vh"><b>${esc(g.title)}</b><button class="link" data-chg="${g.key}">Change</button></div>${rows.map(f => { const u = p.used[f.key]; return `<div class="vr"><span>${esc(f.label)}</span><b>${esc(sShow(u ? {...f, unit: u.unit || f.unit} : f, u ? u.value : F.settings[f.key]))}</b>${mine(f.key) ? `<span class="tag llm">yours</span>` : ""}</div>`; }).join("")}</div>`).join("")}</div>
-        ${notes.length ? `<details><summary>${plural(notes.length, "note")} from Petrophys about this well</summary><ul class="plain" style="margin-top:8px">${notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}`;
-    }
-    box.innerHTML = `<div class="lasinfo"><div><b>${esc(F.las.file)}</b> · well ${esc(F.las.well)} · ${fmtD(F.las.top)} to ${fmtD(F.las.base)} ${esc(F.las.unit)} · ${F.las.curves.length} curves${F.tops ? ` · tops ${esc(F.tops.file)}` : " · no formation tops"}</div></div>
-      <div class="check"><span class="num">1</span><div><b>What type of reservoir is this?</b>
-        <p class="hint">It selects Petrophys's mineral solver, the matrix and the default cutoffs. Petrophys takes clastic when it is not told, so say which.</p>
-        <div class="doms">${DOMAINS.map(([k, t, eg]) => `<button class="dom${dom === k ? " on" : ""}" data-dom="${k}"><b>${t}</b><span>${eg}</span></button>`).join("")}</div></div></div>
-      <div class="check"><span class="num">2</span><div><b>Are these the settings for this well?</b>${values}</div></div>`;
-    $$("[data-dom]", box).forEach(b => b.onclick = () => { F.settings = {...F.settings, lithology_domain: b.dataset.dom}; preview(); });
-    $$("[data-chg]", box).forEach(b => b.onclick = () => settingsOpen(F.settings, p && p.used, st => { F.settings = st; if (st.lithology_domain) preview(); else { F.preview = null; F.previewErr = ""; two(); } }, "Done", b.dataset.chg));
-  };
-  const preview = async () => {
-    const seq = ++F.seq; F.preview = null; F.previewErr = ""; two();
-    try { await schema(); const r = await post("/api/preview", inputs()); if (seq !== F.seq) return; F.preview = r; }
-    catch (e) { if (seq !== F.seq) return; F.previewErr = e.message; }
-    two();
-  };
-  const step = n => {
-    $("#w-one", el).hidden = n !== 1; $("#w-two", el).hidden = n !== 2; $("#w-back", el).hidden = n !== 2; $("#w-next", el).hidden = n !== 1; $("#w-go", el).hidden = n !== 2;
-    $("#w-sub", el).textContent = n === 1 ? "Step 1 of 2: the LAS file, its formation tops, and its lithology if you have it." : "Step 2 of 2: two things are yours to settle before Petrophys interprets the well.";
-    if (n === 1) $("#w-hint", el).textContent = "";
-  };
-  $("#w-lith", el).onchange = lithMore;
-  $("#w-lasup", el).onclick = () => $("#w-lasfile", el).click();
-  $("#w-lasfile", el).onchange = e => { const f = e.target.files[0]; if (f) sendLas(f); e.target.value = ""; };
-  const drop = $("#w-drop", el);
-  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
-  drop.ondragleave = () => drop.classList.remove("over");
-  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) sendLas(f); };
-  $("#w-topsup", el).onclick = () => $("#w-topsfile", el).click();
-  $("#w-topsfile", el).onchange = async e => { const f = e.target.files[0]; if (!f) return; err(""); try { F.tops = await upload("tops", f); named("#w-topsname", F.tops); } catch (x) { err(x.message); } e.target.value = ""; };
-  $$("[data-s]", el).forEach(b => b.onclick = async () => {
-    const sm = S.samples.find(x => x.name === b.dataset.s); $$("[data-s]", el).forEach(x => x.classList.toggle("on", x === b));
-    F.tops = sm.tops ? {path: sm.tops, file: base(sm.tops), example: true} : null; named("#w-topsname", F.tops, "comes with the example");
-    F.lithFile = sm.lithology ? {path: sm.lithology, file: base(sm.lithology), example: true} : null; $("#w-lith", el).value = "auto";
-    err(""); busyLas(); try { showLas(await api(`/api/las?path=${encodeURIComponent(sm.las)}`)); } catch (e) { failLas(e); }
-  });
-  $("#w-next", el).onclick = () => {
-    err("");
-    if (F.lithKind === "intervals" && !F.lithFile) return err("Choose the table of lithology intervals, or another lithology option.");
-    F.preview = null; F.previewErr = ""; step(2);
-    if (F.settings.lithology_domain) preview(); else two();
-  };
-  $("#w-back", el).onclick = () => { F.seq++; step(1); };
-  $("#w-go", el).onclick = async () => {
-    $("#w-go", el).disabled = true;
-    try { await wellAdd(inputs(), true); d.close(); } catch (e) { F.previewErr = e.message; two(); }
-  };
-  step(1);
+// ---------- a well, set up in the conversation: each file is checked as it comes in ----------
+const baseName = p => String(p || "").split(/[\\/]/).pop();
+const fmName = n => n === "WHOLE_WELL" ? "the whole logged interval" : n;       // a well without tops is one interval, which Petrophys names WHOLE_WELL
+const EXAMPLE_GROUPS = ["geolink", "costa", "taranaki"];                       // the example datasets (each well goes through end to end)
+function setupNew() { return {log: [{who: "bot", t: "ask", step: "las"}], las: null, lithLog: null, tops: null, lithKind: "auto", lithFile: null, lithValue: "", codes: null, lithUI: "", settings: {}, preview: null, previewErr: "", busy: "", seq: 0}; }
+function setupInputs(s) {
+  const i = {las: s.las.path, tops: s.tops ? s.tops.path : null, lithology_kind: s.lithKind, settings: s.settings};
+  if (s.lithKind === "intervals") i.lithology_file = s.lithFile ? s.lithFile.path : "";
+  if (s.lithKind === "curve") { i.lithology_value = s.lithValue; i.lithology_codes = s.codes ? s.codes.path : null; }
+  return i;
 }
-$("#addwell").onclick = wellOpen;
+function petroWords(m) {                          // Petrophys's message about a table, for a reader who has no code in front of them
+  return String(m || "").replace(/\s*Pass depth_unit='(\w+)' for the geology file\.?/, " Add a depth_unit column that says $1 in every row, or give the depths in the LAS file's unit.")
+    .replace(/[;,]? use the input templates? or (pass columns and sep explicitly|explicit mappings)\.?/, ".").replace(/; supply well_name or well\.?/, ".").replace(/; fill the template first\.?/, ".")
+    .replace(/geology input/gi, "the table").replace(/Missing geology columns/, "Missing columns").replace(/Unsupported lithology columns/, "These columns are not a lithology table:")
+    .replace(/\[([^\]]*)\]/g, (_, x) => x.replace(/['"]/g, "")).replace(/Geology row/g, "Row").replace(/geology rows/g, "rows").replace(/No matching rows for well/, "The table has no rows for the well").replace(/^the table/, "The table");
+}
+function lasNote(c) {
+  const i = c.info;
+  return `<span><b>${esc(i.file)} is read.</b> Well ${esc(i.well)}, ${fmtD(i.top)} to ${fmtD(i.base)} ${esc(i.unit)}, a sample every ${fmtV(i.step, 4)} ${esc(i.unit)}, ${i.curves.length} curves.</span>
+    <div class="chips">${i.curves.slice(0, 48).map(x => `<span class="chip key" title="${esc([x.unit, x.about].filter(Boolean).join(" · "))}">${esc(x.name)}</span>`).join("")}</div>
+    <span>${c.lithology_log ? `It carries a lithology log, <b>${esc(c.lithology_log)}</b>.` : "It carries no lithology log."}</span>`;
+}
+function topsNote(c) {
+  const names = c.formations.map(f => f.name), map = Object.entries(c.mapping || {});
+  return `<span><b>${plural(c.rows, "formation")} read from ${esc(c.file)}.</b> ${c.inside === c.rows ? "All" : `Only ${c.inside} of ${c.rows}`} lie in the logged depths, ${fmtD(c.logged[0])} to ${fmtD(c.logged[1])} ${esc(c.unit)}.${c.inside === c.rows ? "" : ` The other ${c.rows - c.inside} cannot be asked about. If the table is in another depth unit than the LAS file, add a depth_unit column that says so.`}</span>
+    <div class="chips">${names.slice(0, 14).map(n => `<span class="chip">${esc(n)}</span>`).join("")}${names.length > 14 ? `<span class="chip">and ${names.length - 14} more</span>` : ""}</div>
+    ${map.length ? `<span class="hint">Your column${map.length > 1 ? "s" : ""} ${map.map(([a, b]) => `“${esc(a)}” ${map.length > 1 ? "" : "is "}read as <code>${esc(b)}</code>`).join(", ")}.</span>` : ""}
+    ${(c.notes || []).map(n => `<span class="hint">${esc(petroWords(n))}</span>`).join("")}`;
+}
+function lithTableNote(c) {
+  return `<span><b>${plural(c.rows, "lithology interval")} read from ${esc(c.file)}.</b> They cover ${c.covered}% of the logged depths.</span>
+    <div class="chips">${c.rocks.slice(0, 14).map(n => `<span class="chip"><span class="sw" style="background:${lithColor(n)}"></span>${esc(n)}</span>`).join("")}</div>
+    ${c.unknown.length ? `<span class="hint">Not recognised as a rock name: ${esc(c.unknown.join(", "))}. Petrophys keeps the name for display but cannot use it to choose the rock's properties.</span>` : ""}
+    ${(c.notes || []).map(n => `<span class="hint">${esc(petroWords(n))}</span>`).join("")}`;
+}
+function badNote(title, problem) { return `<span><b>${esc(title)}</b></span><span>${esc(petroWords(problem))}</span>`; }
+function setupSay(s, e, active, first) {          // one of the page's turns: a note on what was read, or the next thing it asks for
+  if (e.t === "note") return `<div class="say"><div class="okline"><i class="${e.ok === true ? "ck" : e.ok === false ? "no" : e.ok === "warn" ? "wn" : "in"}">${e.ok === true ? "✓" : e.ok === false || e.ok === "warn" ? "!" : "i"}</i><div>${e.html}</div></div>${e.format ? `<span class="hint" style="font-weight:600;color:var(--ink-2)">How the table should look</span>${formatHtml(e.format)}` : ""}</div>`;
+  const well = s.las ? esc(s.las.well) : "the well";
+  if (e.step === "las") {
+    if (!active) return `<div class="say done"><b class="t">Upload the LAS file of the well.</b></div>`;
+    const groups = {}; for (const x of S.samples || []) (groups[x.group] = groups[x.group] || []).push(x);
+    const order = EXAMPLE_GROUPS.filter(g => groups[g]);
+    const earlier = earlierWells();
+    return `<div class="say wide">${first ? `<b class="t" style="font-size:20px">Ask WellLogLLM about a well</b>
+        <p class="lead">Upload a LAS file. I check each file as it comes in, ask you the reservoir type, show the settings Petrophys will use, and then you can ask about any formation, compare formations, or add more wells and compare them.</p>` : (e.again ? `<b class="t">Upload a LAS file</b>` : `<b class="t">Upload the LAS file of the next well</b><p class="hint">With two or more wells in this conversation you can compare a formation across them.</p>`)}
+      <div class="drop" id="su-drop"><b>Drop a LAS file here</b><button class="btn primary" id="su-las">Choose a LAS file</button><span class="hint">LAS; DLIS, CSV and TSV logs are read too</span><input type="file" id="su-lasfile" accept=".las,.dlis,.csv,.tsv" hidden></div>
+      ${earlier.length ? `<div class="fgroup"><b>A well you used before</b><div class="chips">${earlier.map((w, k) => `<button class="chip" data-su-old="${k}">${esc(w.name)}</button>`).join("")}</div></div>` : ""}
+      ${(S.samples || []).length ? `<div class="fgroup"><b>No file at hand? Try an example well</b><div class="samples">${order.map(g => `<div class="g"><span>${esc(SAMPLE_GROUPS[g] || cap(g))}</span>${groups[g].map(x => `<button class="chip" data-su-s="${esc(x.name)}" title="${x.tops ? "With its formation tops" : "Without formation tops: asked about as one interval"}">${esc(x.name)}</button>`).join("")}</div>`).join("")}</div><div class="hint">Open data that comes with Petrophys.</div></div>` : ""}
+      ${!first && S.conv.items.some(i => i.kind === "well") ? `<div><button class="link" id="su-cancel">Not now</button></div>` : ""}</div>`;
+  }
+  if (e.step === "tops") {
+    if (!active) return `<div class="say done"><b class="t">Now the formation tops of ${well}.</b></div>`;
+    return `<div class="say"><b class="t">${e.again ? "Choose the tops table again" : `Now the formation tops of ${well}`}</b><p class="hint">Questions are asked about a formation, so give the well's tops if you have them.</p>
+      <div class="filepick"><button class="btn primary" id="su-tops">Choose the tops table</button><button class="btn" id="su-notops">I have no tops</button><input type="file" id="su-topsfile" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden></div>
+      <p class="hint">Without tops the whole logged interval is one unit to ask about.</p>${e.again ? "" : formatHtml("tops")}</div>`;
+  }
+  if (e.step === "lith") {
+    if (!active) return `<div class="say done"><b class="t">Do you have the lithology of ${well}?</b></div>`;
+    const log = s.lithLog;
+    let more = "";
+    if (s.lithUI === "intervals") more = `<div class="filepick"><button class="btn primary" id="su-lithfile-b">Choose the lithology table</button><input type="file" id="su-lithfile" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden><button class="link" id="su-lithback">Back</button></div>${formatHtml("lithology")}`;
+    else if (s.lithUI === "curve") more = `<div class="row"><label class="f">The curve of the LAS file that holds the lithology codes<select id="su-curve" style="min-width:220px">${s.las.curves.map(x => `<option${x.name === (s.lithValue || log) ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label></div>
+        <div class="filepick"><button class="btn" id="su-codes-b">Its codebook, if the codes are not Petrophys's own</button><span class="fname${s.codes ? "" : " none"}">${s.codes ? esc(s.codes.file) : "optional"}</span><input type="file" id="su-codes" accept=".csv,.tsv,.txt,.xlsx,.xls,.json" hidden></div>${formatHtml("codes")}
+        <div class="opts"><button class="btn primary" id="su-curve-ok">Use this curve</button><button class="link" id="su-lithback">Back</button></div>`;
+    else more = `<div class="opts">${log ? `<button class="btn primary" data-su-lith="log">Use the lithology log ${esc(log)}</button>` : ""}<button class="btn${log ? "" : " primary"}" data-su-lith="intervals">Upload a table of lithology intervals</button><button class="btn" data-su-lith="curve">${log ? "Use another curve of the LAS file" : "It is a curve of the LAS file"}</button>${log ? "" : `<button class="btn" data-su-lith="none">I have none</button>`}</div>
+        ${log ? "" : `<p class="hint">With none, Petrophys works the lithology out from the logs with its mineral solver.</p>`}`;
+    return `<div class="say"><b class="t">${e.again ? "The lithology of " + well : `Do you have the lithology of ${well}?`}</b>
+      <p class="hint">${log ? `The LAS file carries a lithology log, ${esc(log)}. Petrophys uses it unless you give your own.` : "The LAS file carries no lithology log."}</p>${more}</div>`;
+  }
+  if (e.step === "type") {
+    if (!active) return `<div class="say done"><b class="t">What type of reservoir is this?</b></div>`;
+    return `<div class="say"><b class="t">What type of reservoir is this?</b><p class="hint">It selects Petrophys's mineral solver, the matrix and the default cutoffs. Petrophys takes clastic when it is not told, so say which.</p>
+      <div class="doms">${DOMAINS.map(([k, t, eg]) => `<button class="dom" data-su-dom="${k}"><b>${t}</b><span>${eg}</span></button>`).join("")}</div></div>`;
+  }
+  if (!active) return `<div class="say done"><b class="t">Are these the settings for ${well}?</b></div>`;
+  const p = s.preview, mine = k => k in s.settings;
+  if (s.previewErr || !p) return `<div class="say"><b class="t">Are these the settings for ${well}?</b>${s.previewErr ? `<div class="banner bad">${esc(s.previewErr)}</div>` : ""}<div class="opts"><button class="btn" data-su-chg="lithology">Open the settings</button><button class="link" id="su-typeback">Choose the reservoir type again</button></div></div>`;
+  const gs = S.schema.groups.filter(g => !["input", "more"].includes(g.key)).map(g => ({g, rows: g.fields.filter(f => p.used[f.key] || mine(f.key))})).filter(x => x.rows.length);
+  const notes = [...(p.warnings || []), ...(p.noted || [])];
+  return `<div class="say wide"><b class="t">Are these the settings for ${well}?</b>${lithNoteHtml(p)}
+    <p class="hint">What Petrophys will use, from the LAS file, the data and its defaults. Change any that is not right for this well.</p>
+    <div class="vgrid" style="columns:3 250px">${gs.map(({g, rows}) => `<div class="vg"><div class="vh"><b>${esc(g.title)}</b><button class="link" data-su-chg="${g.key}">Change</button></div>${rows.map(f => { const u = p.used[f.key]; return `<div class="vr"><span>${esc(f.label)}</span><b>${esc(sShow(u ? {...f, unit: u.unit || f.unit} : f, u ? u.value : s.settings[f.key]))}</b>${mine(f.key) ? `<span class="tag llm">yours</span>` : ""}</div>`; }).join("")}</div>`).join("")}</div>
+    ${notes.length ? `<details><summary>${plural(notes.length, "note")} from Petrophys about this well</summary><ul class="plain" style="margin-top:8px">${notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
+    <div class="opts"><button class="btn primary" id="su-go">These are right: interpret the well</button><button class="btn" data-su-chg="">All the settings</button></div></div>`;
+}
+function earlierWells() {                         // wells of other conversations, to use again without uploading
+  const seen = new Set(convWells().map(k => JSON.stringify((S.wells.get(k) || {}).inputs))), out = [];
+  const same = i => JSON.stringify([baseName(i.las), baseName(i.tops), i.lithology_kind || "auto", baseName(i.lithology_file), i.lithology_value || "", i.settings || {}]);      // a file uploaded twice is one well
+  const here = new Set(convWells().map(k => same((S.wells.get(k) || {}).inputs || {})));
+  for (const c of S.convs) for (const w of c.wells || []) { if (!w.inputs) continue; const k = same(w.inputs); if (!seen.has(k) && !here.has(k)) { seen.add(k); out.push(w); } }
+  return out.slice(0, 12);
+}
+function setupRender() {
+  const box = $("#setup"), s = S.conv && S.conv.setup; if (!box) return;
+  if (!s) { box.innerHTML = ""; return; }
+  const last = s.log.length - 1, first = !S.conv.items.length;
+  box.innerHTML = s.log.map((e, k) => e.who === "me" ? `<div class="bub"><div class="q">${e.file ? `<span class="tag" style="margin-right:6px">file</span>` : ""}${esc(e.text)}</div></div>` : setupSay(s, e, k === last && !s.busy, first && k === 0)).join("") +
+    (s.busy ? `<div class="say"><span class="muted"><span class="spin"></span> ${esc(s.busy)}</span></div>` : "");
+  setupWire(s);
+}
+function setupWire(s) {
+  const on = (sel, ev, fn) => { const el = $(sel); if (el) el[ev] = fn; };
+  const pick = (btn, inp, fn) => { on(btn, "onclick", () => $(inp).click()); on(inp, "onchange", e => { const f = e.target.files[0]; e.target.value = ""; if (f) fn(f); }); };
+  pick("#su-las", "#su-lasfile", f => setupLas(f));
+  const drop = $("#su-drop");
+  if (drop) { drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); }; drop.ondragleave = () => drop.classList.remove("over"); drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) setupLas(f); }; }
+  $$("[data-su-s]").forEach(b => b.onclick = () => setupLas(null, S.samples.find(x => x.name === b.dataset.suS)));
+  $$("[data-su-old]").forEach(b => b.onclick = () => setupReuse(earlierWells()[+b.dataset.suOld]));
+  on("#su-cancel", "onclick", () => { S.conv.setup = null; setupRender(); askRender(); });
+  pick("#su-tops", "#su-topsfile", f => setupTable("tops", f));
+  on("#su-notops", "onclick", () => setupNoTops("I have no tops"));
+  $$("[data-su-lith]").forEach(b => b.onclick = () => setupLith(b.dataset.suLith));
+  on("#su-lithback", "onclick", () => { s.lithUI = ""; setupRender(); });
+  pick("#su-lithfile-b", "#su-lithfile", f => setupTable("lithology", f));
+  pick("#su-codes-b", "#su-codes", async f => { try { const up = await upload("codes", f), c = await post("/api/check", {kind: "codes", path: up.path}); if (!c.ok) throw new Error(petroWords(c.problem)); s.codes = {path: up.path, file: c.file}; s.lithValue = $("#su-curve").value; setupRender(); } catch (e) { toast(e.message); } });
+  on("#su-curve-ok", "onclick", () => { s.lithKind = "curve"; s.lithValue = $("#su-curve").value; s.lithUI = ""; s.log.push({who: "me", text: `The lithology is the curve ${s.lithValue}${s.codes ? `, with the codebook ${s.codes.file}` : ""}`}, {who: "bot", t: "ask", step: "type"}); setupRender(); threadBottom(); });
+  $$("[data-su-dom]").forEach(b => b.onclick = () => setupType(b.dataset.suDom));
+  on("#su-typeback", "onclick", () => { s.previewErr = ""; s.log.push({who: "bot", t: "ask", step: "type"}); setupRender(); threadBottom(); });
+  $$("[data-su-chg]").forEach(b => b.onclick = () => settingsOpen(s.settings, s.preview && s.preview.used, st => { if (!st.lithology_domain && s.settings.lithology_domain) st.lithology_domain = s.settings.lithology_domain; s.settings = st; setupPreview(); }, "Done", b.dataset.suChg));
+  on("#su-go", "onclick", setupFinish);
+}
+async function setupLas(file, sample) {           // a LAS file uploaded, or an example well chosen
+  const s = S.conv.setup;
+  s.log.push({who: "me", text: sample ? `The example well ${sample.name}` : file.name, file: !sample});
+  s.busy = "Reading the LAS file…"; setupRender(); threadBottom();
+  try {
+    const up = sample ? {path: sample.las} : await upload("las", file);
+    const c = await post("/api/check", {kind: "las", path: up.path});
+    if (!c.ok) throw new Error(c.problem);
+    s.las = c.info; s.lithLog = c.lithology_log || null; s.busy = "";
+    s.log.push({who: "bot", t: "note", ok: true, html: lasNote(c)});
+    if (sample && sample.tops) return setupTable("tops", null, {path: sample.tops, file: baseName(sample.tops)});
+    if (sample) return setupNoTops("");
+    s.log.push({who: "bot", t: "ask", step: "tops"});
+  } catch (e) { s.busy = ""; s.log.push({who: "bot", t: "note", ok: false, html: badNote("That file cannot be used as a log file.", e.message)}, {who: "bot", t: "ask", step: "las", again: true}); }
+  setupRender(); threadBottom();
+}
+function setupNoTops(said) {                      // no formation tops: the whole logged interval is the unit to ask about
+  const s = S.conv.setup;
+  s.tops = null;
+  if (said) s.log.push({who: "me", text: said});
+  s.log.push({who: "bot", t: "note", ok: null, html: `<span>${said ? "Then the" : "This example comes without formation tops, so its"} whole logged interval, ${fmtD(s.las.top)} to ${fmtD(s.las.base)} ${esc(s.las.unit)}, is one unit to ask about.</span>`}, {who: "bot", t: "ask", step: "lith"});
+  setupRender(); threadBottom();
+}
+async function setupTable(kind, file, given) {    // a tops or lithology table: uploaded, then checked against the LAS file
+  const s = S.conv.setup, tops = kind === "tops";
+  s.log.push({who: "me", text: given ? `${given.file}, which comes with the example` : file.name, file: true});
+  s.busy = tops ? "Checking the formation tops against the LAS file…" : "Checking the lithology intervals against the LAS file…"; setupRender(); threadBottom();
+  const again = {who: "bot", t: "ask", step: tops ? "tops" : "lith", again: true};
+  try {
+    const up = given || await upload(kind, file);
+    const c = await post("/api/check", {kind, path: up.path, las: s.las.path});
+    s.busy = "";
+    if (!c.ok) s.log.push({who: "bot", t: "note", ok: false, html: badNote(tops ? "This tops table cannot be used." : "This lithology table cannot be used.", c.problem), format: kind}, again);
+    else if (tops) { s.tops = {path: up.path, file: c.file}; s.log.push({who: "bot", t: "note", ok: c.inside === c.rows ? true : "warn", html: topsNote(c)}, {who: "bot", t: "ask", step: "lith"}); }
+    else { s.lithKind = "intervals"; s.lithFile = {path: up.path, file: c.file}; s.lithUI = ""; s.log.push({who: "bot", t: "note", ok: true, html: lithTableNote(c)}, {who: "bot", t: "ask", step: "type"}); }
+  } catch (e) { s.busy = ""; s.log.push({who: "bot", t: "note", ok: false, html: badNote("The table could not be checked.", e.message), format: kind}, again); }
+  setupRender(); threadBottom();
+}
+function setupLith(choice) {
+  const s = S.conv.setup;
+  if (choice === "intervals" || choice === "curve") { s.lithUI = choice; setupRender(); threadBottom(); return; }
+  s.lithKind = "auto"; s.lithFile = null;
+  if (choice === "log") s.log.push({who: "me", text: `Use the lithology log ${s.lithLog}`});
+  else s.log.push({who: "me", text: "I have none"}, {who: "bot", t: "note", ok: null, html: `<span>Then Petrophys works the lithology out from the logs with its mineral solver. The well's card will say so.</span>`});
+  s.log.push({who: "bot", t: "ask", step: "type"}); setupRender(); threadBottom();
+}
+function setupType(k) {
+  const s = S.conv.setup;
+  s.settings = {...s.settings, lithology_domain: k};
+  s.log.push({who: "me", text: DOMAINS.find(d => d[0] === k)[1]}, {who: "bot", t: "ask", step: "settings"});
+  setupPreview();
+}
+async function setupPreview() {                   // Petrophys interprets the well with the choices so far: the values it will use
+  const s = S.conv.setup, seq = ++s.seq;
+  s.preview = null; s.previewErr = ""; s.busy = "Petrophys is interpreting the well with your choices…"; setupRender(); threadBottom();
+  try { await schema(); const r = await post("/api/preview", setupInputs(s)); if (seq !== s.seq) return; s.preview = r; }
+  catch (e) { if (seq !== s.seq) return; s.previewErr = e.message; }
+  s.busy = ""; setupRender(); threadBottom();
+}
+async function setupFinish() {                    // the well joins the conversation
+  const s = S.conv.setup;
+  s.log.push({who: "me", text: "These are right: interpret the well"}); s.busy = "Petrophys is interpreting the well…"; setupRender(); threadBottom();
+  try { await wellJoin(await wellAdd(setupInputs(s), {name: s.las.well})); }
+  catch (e) { s.busy = ""; s.previewErr = e.message; setupRender(); }
+}
+async function setupReuse(w) {
+  const s = S.conv.setup;
+  s.log.push({who: "me", text: `The well ${w.name}, as I set it up before`}); s.busy = "Petrophys is interpreting the well…"; setupRender(); threadBottom();
+  try { await wellJoin(await wellAdd(w.inputs, {name: w.name})); }
+  catch (e) { s.busy = ""; s.log.push({who: "bot", t: "note", ok: false, html: badNote("That well could not be loaded again.", e.message)}, {who: "bot", t: "ask", step: "las", again: true}); setupRender(); }
+}
+
 
 // ---------- wells ----------
-function wellsSave() { store.set("welllogllm.wells", S.order.map(k => S.wells.get(k).inputs)); store.set("welllogllm.sel", S.sel); }
-async function wellAdd(inputs, select, replace) {
-  const {key} = await post("/api/well", inputs);
-  if (!S.wells.has(key)) { S.wells.set(key, {key, inputs, view: null, sig: ""}); if (replace && S.order.includes(replace)) S.order[S.order.indexOf(replace)] = key; else S.order.push(key); }
-  if (replace && replace !== key) { S.wells.delete(replace); S.order = S.order.filter(k => k !== replace); if (!S.order.includes(key)) S.order.push(key); }
-  if (select || !S.sel) S.sel = key;
-  wellsSave(); railRender(); wellPoll(key); mainRender();
+async function wellAdd(inputs, opt = {}) {        // have the server interpret a well; in a conversation unless opt.conv is false
+  const body = {...inputs};
+  if (opt.conv !== false) {
+    if (!S.conv.id) { S.conv.id = (await post("/api/conversation", {})).id; store.set("welllogllm.conv", S.conv.id); }
+    body.conversation = S.conv.id; body.name = opt.name || "";
+  }
+  const {key} = await post("/api/well", body);
+  if (!S.wells.has(key)) S.wells.set(key, {key, inputs, view: null, sig: "", name: opt.name || ""});
+  wellPoll(key);
   return key;
+}
+async function wellJoin(key) {                    // a well newly set up: into the thread, opened, and into the question
+  const had = convWells();
+  if (!had.includes(key)) S.conv.items.push({kind: "well", key});
+  S.conv.setup = null; S.sel = key;
+  S.ask.wells = had.length ? [...new Set([...S.ask.wells, key])] : [key]; S.ask.formations = []; S.ask.auto = true;
+  threadBuild(); askRender(); convsLoad();
+  const el = $(`[data-wk="${key}"]`); if (el) el.scrollIntoView({behavior: "smooth", block: "start"});
+}
+async function wellReplace(old, inputs) {         // the same well interpreted again with other settings
+  const name = wellName(S.wells.get(old)), key = await wellAdd(inputs, {name});
+  if (key === old) return;
+  try { await post(`/api/conversation/${S.conv.id}`, {remove_well: old}); } catch (e) { /* the list keeps both */ }
+  S.conv.items = S.conv.items.map(i => i.kind === "well" && i.key === old ? {kind: "well", key} : i).filter((i, k, a) => i.kind !== "well" || a.findIndex(x => x.kind === "well" && x.key === i.key) === k);
+  S.ask.wells = S.ask.wells.map(k => k === old ? key : k); S.sel = key;
+  threadBuild(); askRender(); convsLoad();
 }
 async function wellPoll(key) {
   const w = S.wells.get(key); if (!w || w.polling) return;
   w.polling = true;
   try {
     for (;;) {
-      if (!S.wells.has(key)) return;
-      const v = await api(`/api/well/${key}`);
-      const sig = `${v.state}|${v.contexts.state}`;
+      const v = await api(`/api/well/${key}`), sig = `${v.state}|${v.contexts.state}`;
       w.view = v;
-      if (sig !== w.sig) { w.sig = sig; railRender(); if (S.sel === key) wellRender(); askRender(); }
-      else railTick(key);
+      if (sig !== w.sig) { w.sig = sig; wellChanged(key); }
       if (v.state === "error" || v.contexts.state === "ready" || v.contexts.state === "error") return;
       await new Promise(r => setTimeout(r, 700));
     }
-  } catch (e) { w.view = {key, state: "error", error: e.message, contexts: {state: "error"}, summary: null}; railRender(); if (S.sel === key) wellRender(); }
+  } catch (e) { w.view = {key, state: "error", error: e.message, contexts: {state: "error"}, summary: null}; wellChanged(key); }
   finally { w.polling = false; }
 }
+function wellChanged(key) { if (!convWells().includes(key)) return; if (key === S.sel) wellRender(); else wellRow(key); askRender(); }
 function wellState(w) {
   const v = w.view;
-  if (!v || v.state === "interpreting") return [`<span class="spin"></span>`, "Petrophys is interpreting"];
-  if (v.state === "error") return [`<span class="dot bad"></span>`, "Could not be interpreted"];
-  if (v.contexts.state === "error") return [`<span class="dot bad"></span>`, "The contexts could not be written"];
-  if (v.contexts.state !== "ready") return [`<span class="spin"></span>`, "Writing the contexts"];
-  return [`<span class="dot ok"></span>`, `${plural(v.contexts.formations.length, "formation")} · ready`];
+  if (!v || v.state === "interpreting") return [`<span class="spin"></span>`, "Petrophys is interpreting it"];
+  if (v.state === "error") return [`<span class="dot bad"></span>`, "could not be interpreted"];
+  if (v.contexts.state === "error") return [`<span class="dot bad"></span>`, "the contexts could not be written"];
+  if (v.contexts.state !== "ready") return [`<span class="spin"></span>`, "Petrophys is writing its contexts"];
+  return [`<span class="dot ok"></span>`, v.contexts.formations.some(f => f.name === "WHOLE_WELL") ? "one interval, ready" : `${plural(v.contexts.formations.length, "formation")}, ready`];
 }
-const wellName = w => (w.view && w.view.summary && w.view.summary.well.name) || (w.inputs.las || "").split("/").pop();
-function railTick(key) { const w = S.wells.get(key), el = $(`#wells [data-w="${key}"] .sub`); if (w && el) { const [i, t] = wellState(w); el.innerHTML = `${i}<span>${esc(t)}</span>`; } }
-function railRender() {
-  $("#wells").innerHTML = S.order.length ? S.order.map(k => { const w = S.wells.get(k), [i, t] = wellState(w);
-    return `<div class="item${k === S.sel ? " on" : ""}" data-w="${k}" role="button" tabindex="0"><b>${esc(wellName(w))}</b><span class="sub">${i}<span>${esc(t)}</span></span><button class="x" data-rm="${k}" title="Remove from the list" aria-label="Remove">×</button></div>`; }).join("")
-    : `<p class="empty">No well yet. Upload a LAS file to start.</p>`;
-  $$("#wells [data-w]").forEach(el => { el.onclick = e => { if (e.target.dataset.rm) return; S.sel = el.dataset.w; wellsSave(); railRender(); mainRender(); }; });
-  $$("#wells [data-rm]").forEach(b => b.onclick = () => { const k = b.dataset.rm; S.wells.delete(k); S.order = S.order.filter(x => x !== k); if (S.sel === k) S.sel = S.order[0] || null; wellsSave(); railRender(); mainRender(); });
-  $("#questions").innerHTML = S.questions.length ? S.questions.map(q => `<button class="item${S.run && S.run.id === q.id ? " on" : ""}" data-q="${q.id}"><span class="q">${esc(q.question)}</span><span class="sub">${q.status === "running" || q.status === "queued" ? `<span class="spin"></span>` : `<span class="dot ${q.status === "done" ? "ok" : "bad"}"></span>`}<span>${esc(TYPES[q.type][1])} · ${esc(q.category)}${q.status === "done" ? ` · ${fmtS(q.elapsed)}` : q.status === "error" ? " · failed" : q.status === "stopped" ? " · stopped" : ""}</span></span></button>`).join("")
-    : `<p class="empty">The questions you ask are listed here.</p>`;
-  $$("#questions [data-q]").forEach(b => b.onclick = () => runOpen(b.dataset.q, true));
+const wellName = w => (w && w.view && w.view.summary && w.view.summary.well.name) || (w && w.name) || baseName(w && w.inputs && w.inputs.las);
+function wellRow(key) {                           // a well of the conversation that is not the open one: a line, to open it
+  const el = $(`[data-wk="${key}"]`), w = S.wells.get(key); if (!el || !w) return;
+  const [i, t] = wellState(w), sm = w.view && w.view.summary;
+  el.innerHTML = `<div class="wellrow" role="button" tabindex="0">${i}<b>${esc(wellName(w))}</b><span class="muted">${sm ? `${fmtD(sm.well.top)} to ${fmtD(sm.well.base)} ${esc(sm.well.unit)} · ${esc(cap(sm.domain))} reservoir · ` : ""}${esc(t)}</span><span class="grow"></span><span class="link">Open the logs and what Petrophys did</span></div>`;
+  el.firstChild.onclick = () => { S.sel = key; wellsRender(); };
 }
-async function questionsLoad() { try { S.questions = await api("/api/questions"); } catch (e) { /* the list stays as it is */ } railRender(); }
+function wellsRender() {                          // one well is open (its card, with the viewer); the others are lines
+  $$("#thread-in [data-wk]").forEach(el => { const key = el.dataset.wk; if (key === S.sel) { el.innerHTML = `<div class="card" id="well"></div>`; wellRender(); } else wellRow(key); });
+}
 
-// ---------- the page's column ----------
-function mainRender() {
-  const col = $("#col");
-  if (!S.order.length) {
-    col.innerHTML = `<div class="card welcome"><h2>Ask WellLogLLM about a well</h2>
-      <p class="lead">Upload a LAS file and its formation tops, or try an example well. You see what Petrophys computes from the logs, then every stage of the answer.</p>
-      <div class="pipe"><span class="p">Petrophys<small>interprets the well</small></span><span class="p">Contexts<small>per formation and lithology</small></span><span class="l">Feature selection<small>the keys the question needs</small></span><span class="l">Prompt<small>post-trained prompt builder</small></span><span class="l">Answer<small>WellLogLLM</small></span></div>
-      <button class="btn primary" id="welcome-add">Upload LAS file</button></div><div id="run"></div>`;
-    $("#welcome-add").onclick = wellOpen; runRender();
-    return;
+// ---------- conversations ----------
+const convWells = () => S.conv ? S.conv.items.filter(i => i.kind === "well").map(i => i.key) : [];
+const convTitle = c => c.title || ((c.wells || []).length ? c.wells.map(w => w.name).join(", ") : "New conversation");
+async function convsLoad() { try { S.convs = await api("/api/conversations"); } catch (e) { /* the list stays as it is */ } sideRender(); }
+function sideRender() {
+  $("#convs").innerHTML = S.convs.length ? S.convs.map(c => `<div class="item${S.conv && S.conv.id === c.id ? " on" : ""}" data-c="${c.id}" role="button" tabindex="0"><span class="q">${esc(convTitle(c))}</span><span class="sub"><span>${esc(c.title ? [(c.wells || []).map(w => w.name).join(", "), plural(c.questions, "question")].filter(Boolean).join(" · ") : "no question yet")}</span></span><button class="x" data-crm="${c.id}" title="Delete this conversation" aria-label="Delete">×</button></div>`).join("")
+    : `<p class="empty">Your conversations are listed here.</p>`;
+  $$("#convs [data-c]").forEach(el => el.onclick = e => { if (e.target.dataset.crm) return; if (!S.conv || S.conv.id !== el.dataset.c) convOpen(el.dataset.c); });
+  $$("#convs [data-crm]").forEach(b => b.onclick = async () => {
+    if (!window.confirm("Delete this conversation? Its questions and answers leave the list.")) return;
+    try { await post(`/api/conversation/${b.dataset.crm}`, {deleted: true}); } catch (e) { toast(e.message); }
+    if (S.conv && S.conv.id === b.dataset.crm) convFresh();
+    convsLoad();
+  });
+}
+function convFresh() {                            // a new conversation: it reaches the server with its first well
+  S.conv = {id: null, title: "", items: [], setup: setupNew()}; S.runs = new Map(); S.sel = null;
+  S.ask = {category: S.ask.category, wells: [], formations: [], question: ""}; S.askErr = "";
+  store.set("welllogllm.conv", null);
+  threadBuild(); askRender(); sideRender();
+}
+async function convOpen(id) {
+  let c; try { c = await api(`/api/conversation/${id}`); } catch (e) { toast(e.message); return convFresh(); }
+  S.conv = {id: c.id, title: c.title, items: [], setup: null}; S.runs = new Map(); S.sel = null; S.askErr = "";
+  S.ask = {category: S.ask.category, wells: [], formations: [], question: ""};
+  store.set("welllogllm.conv", id);
+  for (const it of c.items || []) {
+    if (it.kind === "question") { S.conv.items.push({kind: "question", id: it.id}); continue; }
+    try { const key = await wellAdd(it.inputs, {conv: false, name: it.name}); if (!convWells().includes(key)) S.conv.items.push({kind: "well", key}); }
+    catch (e) { S.conv.items.push({kind: "lost", name: it.name, error: e.message}); }
   }
-  col.innerHTML = `<div class="card" id="well"></div><div class="card" id="ask"></div><div id="run"></div>`;
-  wellRender(); askRender(); runRender();
+  S.sel = convWells().slice(-1)[0] || null;
+  threadBuild(); askRender(); sideRender(); threadBottom();
+}
+$("#newconv").onclick = convFresh;
+
+// ---------- the thread ----------
+function threadBottom() { const t = $("#thread"); requestAnimationFrame(() => { t.scrollTop = t.scrollHeight; }); }
+const threadNear = () => { const t = $("#thread"); return t.scrollTop + t.clientHeight >= t.scrollHeight - 140; };
+function threadBuild() {
+  const box = $("#thread-in"); box.innerHTML = "";
+  if (!S.conv.items.length && !S.conv.setup) S.conv.setup = setupNew();
+  for (const it of S.conv.items) {
+    const el = document.createElement("div");
+    if (it.kind === "well") el.dataset.wk = it.key;
+    else if (it.kind === "question") { el.className = "qa"; el.innerHTML = `<div class="bub" id="bub-${it.id}"></div><div class="run" id="run-${it.id}"></div>`; }
+    else el.innerHTML = `<div class="say"><div class="okline"><i class="no">!</i><div><span><b>The well ${esc(it.name || "")} could not be loaded again.</b></span><span>${esc(it.error)}</span></div></div></div>`;
+    box.appendChild(el);
+  }
+  const su = document.createElement("div"); su.id = "setup"; box.appendChild(su);
+  wellsRender(); setupRender();
+  for (const it of S.conv.items) if (it.kind === "question") { const run = S.runs.get(it.id); if (run) { bubRender(run); runRender(run); } else runStart(it.id, false); }
 }
 
 // ---------- the well: what Petrophys made of it ----------
 function wellTop(w) {                             // the card's head and facts (redrawn when the contexts arrive)
   const v = w.view, sm = v.summary, well = sm.well, c = v.contexts, n = Object.keys(w.inputs.settings || {}).length;
-  $("#well-top").innerHTML = `<div class="head"><span class="num">1</span><h3>${esc(well.name)}</h3><span class="tag pp">Interpreted by Petrophys ${esc(sm.petrophys)} in ${fmtS(sm.seconds)}</span><span class="tag">${esc(cap(sm.domain))} reservoir</span><span class="grow"></span>
-      <button class="btn small" id="well-set">Interpretation settings${n ? ` (${n} set by you)` : ""}</button></div>
+  $("#well-top").innerHTML = `<div class="head"><h3>${esc(well.name)}</h3><span class="tag pp">Interpreted by Petrophys ${esc(sm.petrophys)} in ${fmtS(sm.seconds)}</span><span class="tag">${esc(cap(sm.domain))} reservoir</span><span class="grow"></span>
+      <button class="btn small" id="well-set">Interpretation settings${n ? ` (${n} set by you)` : ""}</button><button class="btn small" id="well-rm" title="Take this well out of the conversation">Remove</button></div>
     <div class="body" style="padding-bottom:12px;display:grid;gap:10px"><div class="facts"><span><b>${fmtD(well.top)} to ${fmtD(well.base)} ${esc(well.unit)}</b></span><span>step <b>${fmtV(well.step, 4)} ${esc(well.unit)}</b></span><span><b>${fmtN(well.samples)}</b> samples</span><span><b>${well.curves}</b> curves, <b>${well.computed.length}</b> computed</span>
       <span>${c.state === "ready" ? `contexts for <b>${plural(c.formations.length, "formation")}</b>${c.seconds >= 1 ? `, written in ${fmtS(c.seconds)}` : ""}` : c.state === "error" ? `<span class="err">the contexts could not be written</span>` : `<span class="spin"></span> writing the contexts`}</span></div>
-      ${lithNoteHtml(sm)}${c.state === "error" ? `<div class="banner bad">${esc(c.error)}</div>` : ""}</div>`;
+      ${lithNoteHtml(sm)}${c.state === "error" ? `<div class="banner bad"><span><b>The contexts could not be written, so no question can be asked about this well.</b> ${esc(petroWords(plain(c.error)).replace(/^the contexts could not be written:\s*/i, "").replace(/\s*check the tops and lithology inputs\.?$/i, "").replace(/^Context export failed:\s*/i, ""))} The logs and what Petrophys did are still shown below.</span></div>` : ""}</div>`;
   $("#well-set").onclick = () => settingsOpen(w.inputs.settings || {}, sm.used, async st => {
     if (JSON.stringify(st) === JSON.stringify(w.inputs.settings || {})) return;
-    try { delete S.win[w.key]; delete L.kept[w.key]; await wellAdd({...w.inputs, settings: st}, true, w.key); } catch (e) { toast(e.message); }
+    try { delete S.win[w.key]; delete L.kept[w.key]; await wellReplace(w.key, {...w.inputs, settings: st}); } catch (e) { toast(e.message); }
   }, "Interpret again");
+  $("#well-rm").onclick = async () => {
+    try { await post(`/api/conversation/${S.conv.id}`, {remove_well: w.key}); } catch (e) { /* it leaves the page all the same */ }
+    S.conv.items = S.conv.items.filter(i => !(i.kind === "well" && i.key === w.key)); S.sel = convWells().slice(-1)[0] || null;
+    threadBuild(); askRender(); convsLoad();
+  };
 }
 function wellRender() {
   const box = $("#well"); if (!box) return;
   const w = S.wells.get(S.sel); if (!w) { box.innerHTML = ""; return; }
   const v = w.view, sm = v && v.summary;
-  if (!v || v.state === "interpreting") { box.innerHTML = `<div class="head"><span class="num">1</span><h3>${esc(wellName(w))}</h3></div><div class="body"><span class="muted"><span class="spin"></span> Petrophys is interpreting the well…</span></div>`; return; }
-  if (v.state === "error") { box.innerHTML = `<div class="head"><span class="num">1</span><h3>${esc(wellName(w))}</h3></div><div class="body"><div class="banner bad">${esc(v.error)}</div></div>`; return; }
+  if (!v || v.state === "interpreting") { box.innerHTML = `<div class="head"><h3>${esc(wellName(w))}</h3></div><div class="body"><span class="muted"><span class="spin"></span> Petrophys is interpreting the well…</span></div>`; return; }
+  if (v.state === "error") { box.innerHTML = `<div class="head"><h3>${esc(wellName(w))}</h3></div><div class="body"><div class="banner bad">${esc(v.error)}</div></div>`; return; }
   if (S.tab === "logs" && L.key === w.key && $("#lv-c") && $("#well-top")) { wellTop(w); lvFormations(); return; }      // the viewer stays as it is
   box.innerHTML = `<div id="well-top"></div>
     <div class="tabs" role="tablist">${[["logs", "Logs"], ["petro", "What Petrophys did"], ["formations", "Formations"], ["context", "Contexts"]].map(([k, t]) => `<button role="tab" data-tab="${k}" class="${S.tab === k ? "on" : ""}">${t}</button>`).join("")}</div>
@@ -825,6 +1013,7 @@ async function lvOpen(w) {
   Object.assign(L, {key: w.key, meta: m, data: null, cur: null, lanes: lvLanes(m.formations)});
   L.tracks = kept ? kept.tracks : m.tracks.filter(t => !t.optional).map(t => ({title: t.title, log: t.log, stack: t.stack, curves: t.curves.map(c => ({...c, scale: [...c.scale]}))}));
   L.flags = kept ? kept.flags : m.flags.map(f => ({...f}));
+  if (!L.tracks.length) L.panel = true;              // nothing has a place on the display: the curve list, to add from
   let top = m.top, base = m.base;
   if (jump && jump.top !== "" && jump.top != null) { top = +jump.top; base = +jump.base; delete S.win[w.key]; } else if (kept) { top = kept.top; base = kept.base; }
   L.top = top; L.base = base;
@@ -837,7 +1026,7 @@ function lvFrame() {                              // the viewer's fixed parts; t
   const m = L.meta, el = $("#lv"), fms = L.lanes.rows;
   el.className = `lv${L.full ? " full" : ""}`;
   el.innerHTML = `<div class="lv-bar">
-      <label class="f">Go to<select id="lv-fm" style="min-width:230px"><option value="">The whole well</option>${fms.map((f, i) => `<option value="${i}">${esc(f.name)} · ${fmtD(f.top)} to ${fmtD(f.base)} ${esc(m.unit)}</option>`).join("")}</select></label>
+      <label class="f">Go to<select id="lv-fm" style="min-width:230px"><option value="">The whole well</option>${fms.map((f, i) => `<option value="${i}">${esc(cap(fmName(f.name)))} · ${fmtD(f.top)} to ${fmtD(f.base)} ${esc(m.unit)}</option>`).join("")}</select></label>
       <div class="seg"><button data-lvz="out" title="Zoom out">−</button><button data-lvz="fit" title="The whole well">Fit</button><button data-lvz="in" title="Zoom in">+</button></div>
       <span class="hint" id="lv-title"></span>
       <button class="btn small" id="lv-panel" title="Add or remove curves and tracks, change a scale">${L.panel ? "Hide the curves" : "Curves"}</button>
@@ -854,7 +1043,7 @@ function lvFrame() {                              // the viewer's fixed parts; t
   $$("#lv [data-lvz]").forEach(b => b.onclick = () => b.dataset.lvz === "fit" ? lvWindow(m.top, m.base) : lvZoom(b.dataset.lvz === "in" ? 0.5 : 2));
   lvWire(); lvSide(); lvHeads(); lvDraw();
 }
-function lvIdle() { const r = $("#lv-read"); if (r) r.innerHTML = `<span>Point at a track to read its values. Drag to move along depth. Double-click, or + and −, to zoom. Click a formation to go to it.</span>`; }
+function lvIdle() { const r = $("#lv-read"); if (r) r.innerHTML = L.tracks.length ? `<span>Point at a track to read its values. Drag to move along depth. Double-click, or + and −, to zoom. Click a formation to go to it.</span>` : `<span>None of this file's curves has a place on Petrophys's display. Add the ones you want to see from the list on the right.</span>`; }
 function lvWindow(top, base) {                    // set the depth window, kept inside the well and no thinner than a few samples
   const m = L.meta, least = Math.max(5 * (m.step || 0.1), (m.base - m.top) / 5000);
   const span = Math.min(m.base - m.top, Math.max(least, base - top)), t = Math.max(m.top, Math.min(m.base - span, top));
@@ -910,12 +1099,12 @@ function lvDraw() {
     if (f.base < L.top || f.top > L.base) continue;
     const x0 = g.dep + g.LW + f.lane * g.lane, y0 = y(f.top), y1 = y(f.base);
     c.fillStyle = cssv("--wash"); c.strokeStyle = edge; c.beginPath(); c.rect(x0 + 2, y0, g.lane - 4, Math.max(1, y1 - y0)); c.fill(); c.stroke();
-    const v0 = Math.max(0, y0), v1 = Math.min(H, y1), mid = (v0 + v1) / 2, wide = c.measureText(f.name).width;
+    const label = f.name === "WHOLE_WELL" ? "Whole logged interval" : f.name, v0 = Math.max(0, y0), v1 = Math.min(H, y1), mid = (v0 + v1) / 2, wide = c.measureText(label).width;
     if (y1 - y0 <= 13) continue;
     c.fillStyle = ink;
-    if (wide <= g.lane - 8) c.fillText(f.name, x0 + g.lane / 2, Math.max(8, Math.min(H - 8, mid)));
-    else if (v1 - v0 >= Math.min(wide, 60) + 10) { c.save(); c.translate(x0 + g.lane / 2, mid); c.rotate(-Math.PI / 2); c.fillText(fitText(f.name, Math.floor((v1 - v0 - 10) / 5.8)), 0, 0); c.restore(); }
-    else c.fillText(fitText(f.name, Math.floor((g.lane - 8) / 5.8)), x0 + g.lane / 2, Math.max(8, Math.min(H - 8, mid)));
+    if (wide <= g.lane - 8) c.fillText(label, x0 + g.lane / 2, Math.max(8, Math.min(H - 8, mid)));
+    else if (v1 - v0 >= Math.min(wide, 60) + 10) { c.save(); c.translate(x0 + g.lane / 2, mid); c.rotate(-Math.PI / 2); c.fillText(fitText(label, Math.floor((v1 - v0 - 10) / 5.8)), 0, 0); c.restore(); }
+    else c.fillText(fitText(label, Math.floor((g.lane - 8) / 5.8)), x0 + g.lane / 2, Math.max(8, Math.min(H - 8, mid)));
   }
   const D = L.data, dep = D ? D.depth : [];
   g.ts.forEach((t, i) => {
@@ -986,7 +1175,7 @@ function lvRead(d, x) {                           // depth, formation and lithol
   const D = L.data, m = L.meta; if (!D || !D.depth.length) return;
   let lo = 0, hi = D.depth.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (D.depth[mid] < d) lo = mid; else hi = mid; }
   const k = Math.abs(D.depth[lo] - d) <= Math.abs(D.depth[hi] - d) ? lo : hi, dd = D.depth[k], g = lvLayout();
-  const lith = m.lithology.find(r => dd >= r.top && dd <= r.base), fms = L.lanes.rows.filter(f => dd >= f.top && dd <= f.base).map(f => f.name);
+  const lith = m.lithology.find(r => dd >= r.top && dd <= r.base), fms = L.lanes.rows.filter(f => dd >= f.top && dd <= f.base && f.name !== "WHOLE_WELL").map(f => f.name);
   const ti = g.tracks.findIndex(x0 => x >= x0 && x < x0 + g.tw), t = ti < 0 ? null : g.ts[ti];
   const vals = (t ? t.curves : []).map(cu => { const v = (D.values[cu.name] || [])[k], u = lvCurve(cu.name).unit; return `<span class="rv">${esc(cu.label || cu.name)} <b>${v == null ? "no value" : fmtX(v)}</b>${v != null && u ? ` <small>${esc(u)}</small>` : ""}</span>`; });
   const fl = L.flags.filter(f => (D.values[f.name] || [])[k] > 0).map(f => esc(f.label || f.name));
@@ -1072,11 +1261,11 @@ function paneFormations(w, pane) {
   const fms = fmList(w), u = w.view.summary.well.unit, ready = w.view.contexts.state === "ready";
   if (!fms.length) { pane.innerHTML = `<p class="muted">The well has no formation tops, so there is no formation to ask about. Add it again with a tops table.</p>`; return; }
   pane.innerHTML = `<div class="tblwrap"><table class="t"><thead><tr><th>Formation</th><th class="r">Top, ${esc(u)}</th><th class="r">Base, ${esc(u)}</th><th class="r">Thickness, ${esc(u)}</th>${ready ? `<th class="r">Lithology groups</th>` : ""}<th class="r">Net pay, ${esc(u)}</th><th class="r">PHIE</th><th class="r">Sw</th><th class="r">VCL</th><th></th></tr></thead><tbody>
-    ${fms.map(f => `<tr><td><b>${esc(f.name)}</b></td><td class="r">${fmtD(f.top)}</td><td class="r">${fmtD(f.base)}</td><td class="r">${fmtD(f.thickness)}</td>${ready ? `<td class="r">${f.groups}</td>` : ""}<td class="r">${fmtD(f.net_pay)}</td><td class="r">${fmtV(f.phie)}</td><td class="r">${fmtV(f.sw)}</td><td class="r">${fmtV(f.vcl)}</td>
+    ${fms.map(f => `<tr><td><b>${esc(cap(fmName(f.name)))}</b></td><td class="r">${fmtD(f.top)}</td><td class="r">${fmtD(f.base)}</td><td class="r">${fmtD(f.thickness)}</td>${ready ? `<td class="r">${f.groups}</td>` : ""}<td class="r">${fmtD(f.net_pay)}</td><td class="r">${fmtV(f.phie)}</td><td class="r">${fmtV(f.sw)}</td><td class="r">${fmtV(f.vcl)}</td>
       <td class="nw"><button class="link" data-show="${esc(f.name)}">Logs</button>${ready ? ` · <button class="link" data-ask="${esc(f.name)}">Ask</button>` : ""}</td></tr>`).join("")}</tbody></table></div>
     <p class="hint" style="margin-top:8px">Net pay, PHIE, Sw and VCL are Petrophys's formation summary (averages over net pay); a formation the summary does not list has none.</p>`;
   $$("[data-show]", pane).forEach(b => b.onclick = () => { const f = fms.find(x => x.name === b.dataset.show), pad = (f.base - f.top) * 0.04; S.win[w.key] = {name: f.name, top: f.top - pad, base: f.base + pad}; S.tab = "logs"; wellRender(); });
-  $$("[data-ask]", pane).forEach(b => b.onclick = () => { const a = S.ask; if (a.type === "multi") a.type = "single"; a.wells = [w.key]; a.formations = a.type === "cross" ? [...new Set([...a.formations, b.dataset.ask])] : [b.dataset.ask]; a.auto = false; askRender(); $("#ask").scrollIntoView({behavior: "smooth", block: "center"}); });
+  $$("[data-ask]", pane).forEach(b => b.onclick = () => { const a = S.ask; a.wells = [w.key]; a.formations = [b.dataset.ask]; a.auto = false; askRender(); const q = $("#a-q"); if (q) q.focus(); });
 }
 function paneContext(w, pane) {
   const c = w.view.contexts;
@@ -1108,78 +1297,86 @@ async function docOpen(key, formation, category, file) {
   } catch (e) { $("#doc", d.el).innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; }
 }
 
-// ---------- the question ----------
-const readyWells = () => S.order.map(k => S.wells.get(k)).filter(w => w.view && w.view.contexts && w.view.contexts.state === "ready");
+// ---------- the question box ----------
+const readyWells = () => convWells().map(k => S.wells.get(k)).filter(w => w && w.view && w.view.contexts && w.view.contexts.state === "ready");
 const fmsOf = key => { const w = S.wells.get(key); return (w && w.view && w.view.contexts && w.view.contexts.formations) || []; };
-function askFix() {
-  const a = S.ask, ready = readyWells().map(w => w.key);
-  a.wells = a.wells.filter(k => ready.includes(k));
-  if (a.type !== "multi" && a.wells.length !== 1) a.wells = ready.includes(S.sel) ? [S.sel] : ready.slice(0, 1);
+const askMode = () => S.ask.wells.length > 1 ? "multi" : S.ask.formations.length > 1 ? "cross" : "single";
+function askFix() {                               // keep the question's wells and formations to what the conversation has
+  const a = S.ask, all = convWells(), ready = readyWells().map(w => w.key);
+  a.wells = a.wells.filter(k => all.includes(k));
+  if (!a.wells.length) a.wells = all.includes(S.sel) ? [S.sel] : all.slice(-1);
   const common = a.wells.length ? fmsOf(a.wells[0]).map(f => f.name).filter(n => a.wells.every(k => fmsOf(k).some(f => f.name === n))) : [];
   a.formations = a.formations.filter(n => common.includes(n));
-  if (a.type !== "cross") a.formations = a.formations.slice(0, 1);
-  if (a.type !== "cross" && !a.formations.length && common.length) {
+  if (a.wells.length > 1) a.formations = a.formations.slice(0, 1);
+  if (!a.formations.length && a.auto !== false && common.length && a.wells.every(k => ready.includes(k))) {
     const pay = fmsOf(a.wells[0]).filter(f => common.includes(f.name) && f.net_pay > 0).sort((x, y) => y.net_pay - x.net_pay)[0];
     a.formations = [pay ? pay.name : common[0]]; a.auto = true;
   }
   return common;
 }
 async function catsLoad() {
-  const a = S.ask, k = `${a.type}/${a.category}`;
-  if (!S.cats[k]) { try { S.cats[k] = await api(`/api/categories?type=${a.type}&category=${a.category}`); } catch (e) { S.cats[k] = []; } askRender(); }
+  const a = S.ask, k = `${askMode()}/${a.category}`;
+  if (!S.cats[k]) { try { S.cats[k] = await api(`/api/categories?type=${askMode()}&category=${a.category}`); } catch (e) { S.cats[k] = []; } askRender(); }
 }
 function askProblem() {
-  const a = S.ask, ready = readyWells();
-  if (!ready.length) return S.order.length ? "The well's contexts are still being written." : "Add a well first.";
-  if (!S.cfg.model.endpoint) return "Connect a model first (Model, top right).";
-  if (a.type === "multi" && a.wells.length < 2) return ready.length < 2 ? "Comparing wells needs two wells: add another one." : "Choose two or more wells.";
-  if (a.type === "multi" && !a.formations.length) return "The chosen wells share no formation name.";
-  if (a.type === "cross" && a.formations.length < 2) return "Choose two or more formations to compare.";
+  const a = S.ask, ready = readyWells().map(w => w.key), waiting = a.wells.filter(k => !ready.includes(k)).map(k => S.wells.get(k));
+  if (waiting.length) { const bad = waiting.find(w => w && w.view && (w.view.state === "error" || w.view.contexts.state === "error")); return bad ? `${wellName(bad)} has no contexts to ask about.` : `Petrophys is still writing the contexts of ${waiting.map(wellName).join(" and ")}.`; }
+  if (!S.cfg.model.endpoint) return "Connect a model first (Model, bottom left).";
+  if (a.wells.length > 1 && !a.formations.length) return "These wells share no formation name, so there is nothing to compare.";
   if (!a.formations.length) return "Choose a formation.";
-  if (!a.question.trim()) return "Write the question.";
+  if (!a.category) return "Choose a category.";
   return "";
 }
 function askRender() {
-  const box = $("#ask"); if (!box) return;
-  const a = S.ask, common = askFix(), ready = readyWells(), cats = S.cats[`${a.type}/${a.category}`];
-  if (!cats) catsLoad();
-  const fill = t => (a.formations[0] ? String(t).replace(/\{FORMATION_NAME\}/g, a.formations[0]) : String(t).replace(/(the\s+)?\{FORMATION_NAME\}(\s+formation)?/g, "the formation")).replace(/\{([A-Z_0-9]+)\}/g, (_, k) => words(k));
-  const wellPick = a.type === "multi"
-    ? `<div class="fgroup"><span class="hint" style="font-weight:500">Wells</span><div class="checks">${ready.map(w => `<button class="chip${a.wells.includes(w.key) ? " on" : ""}" data-aw="${w.key}">${esc(wellName(w))}</button>`).join("") || `<span class="hint">No well is ready yet.</span>`}</div></div>`
-    : `<label class="f">Well<select id="a-well" style="min-width:180px">${ready.map(w => `<option value="${w.key}"${a.wells[0] === w.key ? " selected" : ""}>${esc(wellName(w))}</option>`).join("") || `<option value="">No well is ready yet</option>`}</select></label>`;
-  const fmPick = a.type === "cross"
-    ? `<div class="fgroup grow"><span class="hint" style="font-weight:500">Formations to compare</span><div class="checks">${common.map(n => `<button class="chip${a.formations.includes(n) ? " on" : ""}" data-af="${esc(n)}">${esc(n)}</button>`).join("") || `<span class="hint">Choose a well.</span>`}</div></div>`
-    : `<label class="f">Formation${a.type === "multi" ? " the wells share" : ""}<select id="a-fm" style="min-width:220px">${common.map(n => `<option${a.formations[0] === n ? " selected" : ""}>${esc(n)}</option>`).join("") || `<option value="">None</option>`}</select></label>`;
-  const problem = askProblem(), busy = S.run && (S.run.status === "running" || S.run.status === "queued");
-  const examples = [0, 1].flatMap(k => (cats || []).map(c => c.examples[k]).filter(Boolean)).slice(0, 8).map(fill);
-  box.innerHTML = `<div class="head"><span class="num">2</span><h3>Ask a question</h3><span class="grow"></span><div class="seg" role="tablist">${Object.entries(TYPES).map(([k, [t]]) => `<button data-type="${k}" class="${a.type === k ? "on" : ""}">${t}</button>`).join("")}</div></div>
-    <div class="body ask">
-      <p class="hint">${a.type === "single" ? "A question about one formation of one well, answered in one pass." : a.type === "cross" ? "Each formation is analysed on its own, in parallel (stage 1), then one synthesis compares them (stage 2)." : "The formation is analysed in each well on its own, in parallel (stage 1), then one synthesis compares the wells (stage 2)."}</p>
-      <div class="row" style="align-items:flex-start">${wellPick}${fmPick}</div>
-      <div class="fgroup"><span class="hint" style="font-weight:500">Category</span><div class="chips">${S.cfg.categories.map(c => `<button class="chip${a.category === c ? " on" : ""}" data-cat="${c}">${cap(c)}</button>`).join("")}</div></div>
-      <div><textarea id="a-q" rows="3" placeholder="Your question, for example: ${esc(fill((cats && cats[0] && cats[0].examples[0]) || "What is the porosity of {FORMATION_NAME} and how does it vary by lithology?"))}">${esc(a.question)}</textarea>
-        ${examples.length ? `<details ${S.open.has("ex") ? "open" : ""} data-open="ex" style="margin-top:6px"><summary>Example questions for ${esc(a.category)}</summary><div class="ex">${examples.map(e => `<button data-ex="${esc(e)}">${esc(e)}</button>`).join("")}</div></details>` : ""}</div>
-      <div class="row"><span class="grow"></span><span class="${S.askErr ? "err" : "hint"}" id="a-msg">${esc(S.askErr || problem)}</span>
-        <button class="btn primary" id="a-go" ${problem || busy ? "disabled" : ""}>${busy ? "Answering…" : "Ask"}</button></div>
-    </div>`;
-  $$("#ask [data-type]").forEach(b => b.onclick = () => { a.type = b.dataset.type; S.askErr = ""; if (a.type === "cross" && a.auto) a.formations = []; askRender(); });
-  $$("#ask [data-cat]").forEach(b => b.onclick = () => { a.category = b.dataset.cat; S.askErr = ""; askRender(); });
-  $$("#ask [data-aw]").forEach(b => b.onclick = () => { const k = b.dataset.aw; a.wells = a.wells.includes(k) ? a.wells.filter(x => x !== k) : [...a.wells, k]; askRender(); });
-  $$("#ask [data-af]").forEach(b => b.onclick = () => { const n = b.dataset.af; a.auto = false; a.formations = a.formations.includes(n) ? a.formations.filter(x => x !== n) : [...a.formations, n]; askRender(); });
-  if ($("#a-well")) $("#a-well").onchange = e => { a.wells = e.target.value ? [e.target.value] : []; askRender(); };
-  if ($("#a-fm")) $("#a-fm").onchange = e => { a.formations = e.target.value ? [e.target.value] : []; a.auto = false; askRender(); };
+  const box = $("#composer"); if (!box || !S.conv) return;
+  const keys = convWells();
+  box.hidden = !keys.length;
+  if (!keys.length) return;
+  const a = S.ask, common = askFix(), mode = askMode(), cats = a.category ? S.cats[`${mode}/${a.category}`] : null;
+  if (a.category && !cats) catsLoad();
+  const names = a.wells.map(k => wellName(S.wells.get(k))), list = x => x.length > 2 ? `${x.slice(0, -1).join(", ")} and ${x[x.length - 1]}` : x.join(" and ");
+  const whole = a.formations[0] === "WHOLE_WELL";
+  const given = {FORMATION_NAME: a.formations[0], FORMATION: a.formations[0], FORMATION_LIST: a.formations.length > 1 ? list(a.formations) : "", FORMATION_1: a.formations[0], FORMATION_2: a.formations[1],
+                 WELL_1: names[0], WELL_2: names[1], WELL_LIST: names.length > 1 ? list(names) : ""};
+  const fill = t => (whole ? String(t).replace(/(the\s+)?\{FORMATION(_NAME)?\}(\s+formation)?/g, "the whole logged interval") : String(t)).replace(/\{([A-Z_0-9]+)\}/g, (m, k) => given[k] || m);       // an example with the question's own formations and wells
+  const examples = [0, 1, 2].flatMap(k => (cats || []).map(c => c.examples[k]).filter(Boolean)).map(fill).filter(e => !e.includes("{")).slice(0, 8);
+  const problem = askProblem(), busy = [...S.runs.values()].some(r => r.status === "running" || r.status === "queued");
+  const sentence = mode === "single" ? `${whole ? "The whole logged interval" : "One formation"} of ${names[0] || "the well"}, answered in one pass.`
+    : mode === "cross" ? `Comparing ${a.formations.length} formations of ${names[0]}: each is analysed on its own, in parallel, then one synthesis compares them.`
+    : `Comparing ${a.wells.length} wells: ${fmName(a.formations[0] || "the formation")} is analysed in each well, in parallel, then one synthesis compares them.`;
+  const fmLabel = a.formations.length ? a.formations.map(fmName).join(", ") : "choose";
+  box.innerHTML = `<div class="composer-in">
+    <div class="crow"><span class="clab">${keys.length > 1 ? "Wells" : "Well"}</span>${keys.map(k => `<button class="chip${a.wells.includes(k) ? " on" : ""}" data-aw="${k}" title="${keys.length > 1 ? "In or out of the question: two or more wells are compared" : ""}">${esc(wellName(S.wells.get(k)))}</button>`).join("")}<button class="chip" id="c-addwell" title="Upload another LAS file into this conversation, to compare wells">+ Add a well</button>
+      <span class="clab" style="margin-left:8px">${a.wells.length > 1 ? "Formation they share" : "Formation"}</span>
+      <details class="pop" ${S.open.has("fmpop") ? "open" : ""} data-open="fmpop"><summary class="chip${a.formations.length ? " on" : ""}">${esc(fitText(fmLabel, 48))} ▾</summary><div class="popbox"><span class="hint">${a.wells.length > 1 ? "One formation the wells share." : "One formation, or two or more to compare them."}</span><div class="chips">${common.map(n => `<button class="chip${a.formations.includes(n) ? " on" : ""}" data-af="${esc(n)}">${esc(fmName(n))}</button>`).join("") || `<span class="hint">${a.wells.length > 1 ? "The wells share no formation name." : "The formations appear when the contexts are written."}</span>`}</div></div></details>
+      <span class="clab" style="margin-left:8px">Category</span>${S.cfg.categories.map(c => `<button class="chip${a.category === c ? " on" : ""}" data-cat="${c}">${cap(c)}</button>`).join("")}</div>
+    <div class="cbox"><textarea id="a-q" rows="2" placeholder="${esc(a.formations.length && a.category ? `Ask about ${a.formations.map(fmName).join(" and ")}: ${examples[0] || `its ${a.category}`}` : "Choose a formation and a category, then ask your question")}">${esc(a.question)}</textarea><button class="btn primary" id="a-go" ${problem || busy || !a.question.trim() ? "disabled" : ""}>${busy ? "Answering…" : "Ask"}</button></div>
+    <div class="crow"><span class="${S.askErr ? "err" : "hint"}" id="a-msg">${esc(S.askErr || problem || sentence)}</span><span class="grow" style="flex:1"></span>${examples.length ? `<details class="pop right" ${S.open.has("expop") ? "open" : ""} data-open="expop"><summary class="link">Example questions</summary><div class="popbox"><div class="ex">${examples.map(e => `<button data-ex="${esc(e)}">${esc(e)}</button>`).join("")}</div></div></details>` : ""}</div></div>`;
+  $$("#composer [data-aw]").forEach(b => b.onclick = () => { const k = b.dataset.aw; a.wells = a.wells.includes(k) ? (a.wells.length > 1 ? a.wells.filter(x => x !== k) : a.wells) : [...a.wells, k]; a.formations = a.wells.length > 1 ? a.formations.slice(0, 1) : a.formations; a.auto = true; S.askErr = ""; askRender(); });
+  $$("#composer [data-af]").forEach(b => b.onclick = () => { const n = b.dataset.af; a.auto = false; S.askErr = "";
+    if (a.wells.length > 1) { a.formations = [n]; S.open.delete("fmpop"); } else a.formations = a.formations.includes(n) ? a.formations.filter(x => x !== n) : [...a.formations, n];
+    askRender(); });
+  $$("#composer [data-cat]").forEach(b => b.onclick = () => { a.category = b.dataset.cat; store.set("welllogllm.category", a.category); S.askErr = ""; askRender(); });
+  $$("#composer [data-ex]").forEach(b => b.onclick = () => { a.question = b.dataset.ex; S.open.delete("expop"); askRender(); $("#a-q").focus(); });
+  $$("#composer details[data-open]").forEach(dl => dl.ontoggle = () => { if (dl.open) S.open.add(dl.dataset.open); else S.open.delete(dl.dataset.open); });
+  $("#c-addwell").onclick = () => { if (!S.conv.setup) { S.conv.setup = setupNew(); setupRender(); } threadBottom(); };
   const q = $("#a-q");
-  q.oninput = () => { a.question = q.value; S.askErr = ""; const p = askProblem(); $("#a-msg").className = "hint"; $("#a-msg").textContent = p; $("#a-go").disabled = !!p || busy; };
-  q.onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !$("#a-go").disabled) askGo(); };
-  $$("#ask [data-ex]").forEach(b => b.onclick = () => { a.question = b.dataset.ex; askRender(); $("#a-q").focus(); });
-  $$("#ask details[data-open]").forEach(dl => dl.ontoggle = () => { dl.open ? S.open.add(dl.dataset.open) : S.open.delete(dl.dataset.open); });
+  q.oninput = () => { a.question = q.value; S.askErr = ""; const p = askProblem(); $("#a-msg").className = "hint"; $("#a-msg").textContent = p || sentence; $("#a-go").disabled = !!p || busy || !q.value.trim(); };
+  q.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !$("#a-go").disabled) { e.preventDefault(); askGo(); } };
   $("#a-go").onclick = askGo;
 }
+document.addEventListener("click", e => {          // a click outside an open list closes it (a click on one of its chips redraws the box: the list stays)
+  if (e.target.closest && e.target.closest("details.pop")) return;
+  for (const dl of $$("details.pop[open]")) { S.open.delete(dl.dataset.open); dl.removeAttribute("open"); }
+});
 async function askGo() {
-  const a = S.ask;
+  const a = S.ask, mode = askMode();
   try {
-    const {id} = await post("/api/ask", {type: a.type, category: a.category, wells: a.wells, formations: a.formations, question: a.question});
-    S.askErr = ""; await runOpen(id, true); questionsLoad();
+    const {id} = await post("/api/ask", {type: mode, category: a.category, wells: a.wells, formations: a.formations, question: a.question, conversation: S.conv.id});
+    S.askErr = ""; a.question = ""; S.conv.items.push({kind: "question", id});
+    const el = document.createElement("div"); el.className = "qa"; el.innerHTML = `<div class="bub" id="bub-${id}"></div><div class="run" id="run-${id}"></div>`;
+    $("#thread-in").insertBefore(el, $("#setup"));
+    runStart(id, true); askRender(); threadBottom(); convsLoad();
   } catch (e) { S.askErr = e.message; askRender(); }
 }
 
@@ -1197,20 +1394,6 @@ function runFeed(run, j) {
   }
   run.n = j.n_events;
   return {structural, touched};
-}
-async function runOpen(id, scroll) {
-  const run = S.run = runNew(id); S.open.delete("think-live");
-  railRender(); runRender(); askRender();
-  if (scroll) setTimeout(() => { const el = $("#run"); if (el) el.scrollIntoView({behavior: "smooth", block: "start"}); }, 60);
-  for (;;) {
-    if (S.run !== run) return;
-    let j; try { j = await api(`/api/job/${id}?since=${run.n}`); } catch (e) { run.status = "error"; run.error = e.message; runRender(); return; }
-    if (S.run !== run) return;
-    const was = run.status, {structural, touched} = runFeed(run, j);
-    if (structural || was !== run.status) runRender(); else { touched.forEach(c => streamUpdate(run, c)); clockTick(run); }
-    if (["done", "error", "stopped"].includes(run.status)) { askRender(); questionsLoad(); return; }
-    await new Promise(r => setTimeout(r, 500));
-  }
 }
 const wellOf = i => { const w = i && i.wells && S.wells.get(i.wells[0]); return w && w.view && w.view.summary; };   // the summary of a question's (first) well, when it is loaded
 const callsOf = (run, stage) => [...run.calls.values()].filter(c => c.stage === stage);
@@ -1250,21 +1433,39 @@ function selectionHtml(run) {
         ${c.done ? `<div><div class="meta" style="margin-bottom:5px"><span><b style="color:var(--ink)">${kept.size} of ${c.available.length}</b> keys kept</span></div><div class="meter"><i style="width:${c.available.length ? 100 * Math.min(kept.size, c.available.length) / c.available.length : 0}%"></i></div></div>
           <div class="chips">${used.map(k => `<span class="chip key kept" title="${esc(k)}">${esc(keyShort(k, c.section))}</span>`).join("") || `<span class="hint">No key was kept.</span>`}</div>
           ${run.status === "done" && (dropped.length || added.length) ? `<p class="hint">${dropped.length ? `${plural(dropped.length, "name")} the model gave ${dropped.length === 1 ? "is" : "are"} not a key of the contexts and ${dropped.length === 1 ? "was" : "were"} dropped. ` : ""}${added.length ? `The prompt builder added ${plural(added.length, "key")} the question's guidance asks for.` : ""}</p>` : ""}
-          ${left.length ? `<details ${S.open.has(id + "-left") ? "open" : ""} data-open="${id}-left"><summary>${plural(left.length, "key")} left out</summary><div class="chips" style="margin-top:8px">${left.map(k => `<span class="chip key out" title="${esc(k)}">${esc(keyShort(k, c.section))}</span>`).join("")}</div></details>` : ""}
-          ${c.reasoning ? `<details ${S.open.has(id + "-why") ? "open" : ""} data-open="${id}-why"><summary>The model's reasoning</summary><div class="think tall" style="margin-top:8px">${esc(c.reasoning.trim())}</div></details>` : ""}`
-        : `<div class="hint">Choosing among ${c.available.length} keys.</div><div class="think" id="think-${c.call}">${esc(c.reasoning)}</div>`}
-        ${c.error ? `<div class="err">${esc(c.error)}</div>` : ""}<div class="meta" id="meta-${c.call}">${callMeta(c)}</div></div>`; }).join("")}</div></div></div>`;
+          ${left.length ? `<details ${run.open.has(id + "-left") ? "open" : ""} data-open="${id}-left"><summary>${plural(left.length, "key")} left out</summary><div class="chips" style="margin-top:8px">${left.map(k => `<span class="chip key out" title="${esc(k)}">${esc(keyShort(k, c.section))}</span>`).join("")}</div></details>` : ""}
+          ${c.reasoning ? `<details ${run.open.has(id + "-why") ? "open" : ""} data-open="${id}-why"><summary>The model's reasoning</summary><div class="think tall" style="margin-top:8px">${esc(c.reasoning.trim())}</div></details>` : ""}`
+        : `<div class="hint">Choosing among ${c.available.length} keys.</div><div class="think" data-think="${c.call}">${esc(c.reasoning)}</div>`}
+        ${c.error ? `<div class="err">${esc(c.error)}</div>` : ""}<div class="meta" data-meta="${c.call}">${callMeta(c)}</div></div>`; }).join("")}</div></div></div>`;
 }
-function writingHtml(c, cls, openKey) {      // a call that writes text: its reasoning (live, then folded) and what it wrote
+function writingHtml(run, c, cls, openKey) {      // a call that writes text: its reasoning (live, then folded) and what it wrote
   const live = !c.done && !c.content;
-  return `${c.reasoning ? (live ? `<div class="think" id="think-${c.call}">${esc(c.reasoning)}</div>` : `<details ${S.open.has(openKey) ? "open" : ""} data-open="${openKey}"><summary>The model's reasoning before it wrote</summary><div class="think tall" style="margin-top:8px">${esc(c.reasoning.trim())}</div></details>`) : live ? `<div class="think" id="think-${c.call}"></div>` : ""}
-    ${c.error ? `<div class="banner bad">${esc(c.error)}</div>` : ""}<div class="md ${cls}" id="out-${c.call}">${md(c.content)}</div>`;
+  return `${c.reasoning ? (live ? `<div class="think" data-think="${c.call}">${esc(c.reasoning)}</div>` : `<details ${run.open.has(openKey) ? "open" : ""} data-open="${openKey}"><summary>The model's reasoning before it wrote</summary><div class="think tall" style="margin-top:8px">${esc(c.reasoning.trim())}</div></details>`) : live ? `<div class="think" data-think="${c.call}"></div>` : ""}
+    ${c.error ? `<div class="banner bad">${esc(c.error)}</div>` : ""}<div class="md ${cls}" data-out="${c.call}">${md(c.content)}</div>`;
 }
-function runRender() {
-  const box = $("#run"); if (!box) return;
-  const run = S.run; if (!run) { box.innerHTML = ""; return; }
+async function runStart(id, live) {               // a question of the thread: its answer followed while it is written
+  const run = runNew(id); run.live = !!live; run.open = new Set(); S.runs.set(id, run);
+  runRender(run);
+  for (;;) {
+    if (S.runs.get(id) !== run) return;
+    let j; try { j = await api(`/api/job/${id}?since=${run.n}`); } catch (e) { run.status = "error"; run.error = e.message; run.inputs = run.inputs || {question: "", type: "single", category: "", well_names: [], formations: [], model: {}}; bubRender(run); runRender(run); return; }
+    if (S.runs.get(id) !== run) return;
+    const was = run.status, first = !run.inputs, near = threadNear(), {structural, touched} = runFeed(run, j);
+    if (first) bubRender(run);
+    if (structural || was !== run.status || first) runRender(run); else { touched.forEach(c => streamUpdate(run, c)); clockTick(run); }
+    if (run.live && near) threadBottom();
+    if (["done", "error", "stopped"].includes(run.status)) { askRender(); return; }
+    await new Promise(r => setTimeout(r, 500));
+  }
+}
+function bubRender(run) {                         // the question as the user asked it
+  const el = $(`#bub-${run.id}`), i = run.inputs; if (!el || !i) return;
+  el.innerHTML = `<div class="q">${esc(i.question)}</div><div class="chips">${i.well_names.length > 1 ? i.well_names.map(n => `<span class="chip">${esc(n)}</span>`).join("") : ""}${i.formations.map(n => `<span class="chip">${esc(fmName(n))}</span>`).join("")}<span class="chip">${esc(i.category)}</span><span class="chip">${esc((TYPES[i.type] || ["", i.type])[1])}</span></div>`;
+}
+function runRender(run) {
+  const box = $(`#run-${run.id}`); if (!box) return;
   const i = run.inputs;
-  if (!i) { box.innerHTML = `<div class="card"><div class="body" style="padding-top:18px"><span class="muted"><span class="spin"></span> Opening the question…</span></div></div>`; return; }
+  if (!i) { box.innerHTML = `<div class="say"><span class="muted"><span class="spin"></span> Opening the question…</span></div>`; return; }
   const two = i.type !== "single", live = run.status === "running" || run.status === "queued", cx = run.context;
   const ans = callsOf(run, "answer"), a = ans[ans.length - 1], syns = callsOf(run, "synthesis"), syn = syns[syns.length - 1];
   const want = cx ? cx.units.map(u => i.type === "multi" ? u.well : u.formation) : [], at = c => { const k = want.indexOf(c.unit); return k < 0 ? want.length : k; };
@@ -1272,43 +1473,41 @@ function runRender() {
   const final = two ? syn : a, text = run.status === "done" && run.answer ? run.answer : final ? final.content : "";
   const st = stages(run);
   const tokens = [...run.calls.values()].reduce((t, c) => { t.i += (c.usage || {}).prompt_tokens || 0; t.o += (c.usage || {}).completion_tokens || 0; return t; }, {i: 0, o: 0});
-  box.innerHTML = `<div style="display:grid;gap:14px">
-    <div class="card"><div class="head"><span class="num">3</span><h3>The answer, stage by stage</h3><span class="grow"></span>
-        <span class="meta"><span id="clock">${fmtS(run.elapsed)}</span>${tokens.i ? `<span>${fmtN(tokens.i)} tokens in · ${fmtN(tokens.o)} out</span>` : ""}<span class="tag ${run.status === "done" ? "ok" : run.status === "error" ? "bad" : live ? "llm" : ""}">${{queued: "starting", running: "running", done: "done", error: "failed", stopped: "stopped"}[run.status]}</span></span>
-        ${live ? `<button class="btn small" id="run-stop">Stop</button>` : ""}</div>
-      <div class="body qhead"><div class="qq">${esc(i.question)}</div>
-        <div class="facts"><span><b>${esc(TYPES[i.type][1])}</b></span><span>category <b>${esc(i.category)}</b></span><span>${i.well_names.length > 1 ? "wells" : "well"} <b>${esc(i.well_names.join(", "))}</b></span><span>${i.formations.length > 1 ? "formations" : "formation"} <b>${esc(i.formations.join(", "))}</b></span><span>model <b>${esc(i.model.served || i.model.profile)}</b></span></div>
-        <div class="strip">${st.map(s => `<div class="stage ${s.s}"><span class="k">${s.s === "done" ? `<span class="ck">✓</span>` : s.s === "run" ? `<span class="spin"></span>` : ""}${esc(s.k)}</span><span class="v">${esc(s.v)}</span></div>`).join("")}</div>
-        ${run.error ? `<div class="banner bad">${esc(run.error)}</div>` : ""}</div></div>
-    ${cx ? `<div class="card"><div class="head"><span class="tag pp">Petrophys contexts</span><h3>What the model can be given</h3></div><div class="body" style="display:grid;gap:14px">
+  const built = `${cx ? `<div class="card"><div class="head"><span class="tag pp">Petrophys contexts</span><h3>What the model can be given</h3></div><div class="body" style="display:grid;gap:14px">
       ${cx.units.map(u => unitStrip(u, cx.unit, i.type === "multi")).join("")}
-      <details ${S.open.has("cx-table") ? "open" : ""} data-open="cx-table"><summary>The ${plural(cx.units.reduce((n, u) => n + u.groups.length, 0), "context document")}, one per lithology group</summary><div class="tblwrap" style="margin-top:8px"><table class="t"><thead><tr>${i.type === "multi" ? "<th>Well</th>" : ""}<th>Formation</th><th>Lithology group</th><th class="r">Top, ${esc(cx.unit)}</th><th class="r">Base, ${esc(cx.unit)}</th><th class="r">Thickness</th><th class="r">Statistics</th><th class="r">Analysis notes</th><th class="r">Size</th></tr></thead><tbody>
+      <details ${run.open.has("cx-table") ? "open" : ""} data-open="cx-table"><summary>The ${plural(cx.units.reduce((n, u) => n + u.groups.length, 0), "context document")}, one per lithology group</summary><div class="tblwrap" style="margin-top:8px"><table class="t"><thead><tr>${i.type === "multi" ? "<th>Well</th>" : ""}<th>Formation</th><th>Lithology group</th><th class="r">Top, ${esc(cx.unit)}</th><th class="r">Base, ${esc(cx.unit)}</th><th class="r">Thickness</th><th class="r">Statistics</th><th class="r">Analysis notes</th><th class="r">Size</th></tr></thead><tbody>
         ${cx.units.map(u => u.groups.map(g => `<tr>${i.type === "multi" ? `<td>${esc(u.well)}</td>` : ""}<td><b>${esc(u.formation)}</b></td><td><span class="sw" style="background:${lithColor(g.lithology)}"></span>${esc(g.lithology)}</td><td class="r">${fmtD(g.top)}</td><td class="r">${fmtD(g.base)}</td><td class="r">${fmtD(g.thickness)}</td><td class="r">${g.statistics}</td><td class="r">${g.analysis}</td><td class="r">${fmtB(g.bytes)}</td></tr>`).join("")).join("")}</tbody></table></div></details>
       ${wellOf(i) ? `<p class="hint">${esc(lithNote(wellOf(i)))}</p>` : ""}
       <p class="hint">The question is read as <b>${esc(words(cx.main_category))}</b>, <b>${esc(words(cx.sub_category))}</b>: this picks the guidance the prompt builder writes into the prompt.</p></div></div>` : ""}
     ${selectionHtml(run)}
     ${!two && a ? `<div class="card"><div class="head"><span class="tag llm">Prompt</span><h3>What the model is sent</h3><span class="grow"></span>${promptBtn(a)}</div><div class="body"><div class="facts"><span>system message <b>${fmtN(a.system_chars)}</b> characters</span><span>question, guidance and the kept keys' values <b>${fmtN(a.user_chars)}</b> characters</span>${a.done && a.usage.prompt_tokens ? `<span><b>${fmtN(a.usage.prompt_tokens)}</b> tokens, as the model server counts them</span>` : ""}</div></div></div>` : ""}
-    ${two && units.length ? `<div class="card"><div class="head"><span class="tag llm">Stage 1</span><h3>One analysis per ${i.type === "multi" ? "well" : "formation"}, written in parallel</h3></div><div class="body"><div class="units">${units.map(c => `<div class="unit"><div class="h"><b>${esc(c.unit)}</b><span class="grow" style="flex:1"></span>${promptBtn(c)}</div><div class="meta" id="meta-${c.call}">${callMeta(c)}<span>prompt ${fmtN(c.user_chars + c.system_chars)} characters</span></div>
-        ${c.done || c.content ? `<div class="out${S.open.has("unit-" + c.unit) ? " open" : ""}" id="box-${c.call}"${c.done ? "" : " data-live"}>${writingHtml(c, "small", "why-" + c.call)}</div>${c.done ? `<button class="link" data-unit="${esc(c.unit)}" style="justify-self:start">${S.open.has("unit-" + c.unit) ? "Show less" : "Show the whole analysis"}</button>` : ""}` : writingHtml(c, "small", "why-" + c.call)}</div>`).join("")}</div></div></div>` : ""}
-    ${final ? `<div class="card"><div class="head"><span class="tag llm">${two ? "Stage 2" : "Answer"}</span><h3>${two ? "The synthesis: the answer" : "The answer"}</h3><span class="grow"></span>${two ? promptBtn(final) : ""}${text ? `<button class="btn small" id="run-copy">Copy</button>` : ""}</div>
-      <div class="body" style="display:grid;gap:10px"><div class="meta" id="meta-${final.call}">${callMeta(final)}${two ? `<span>prompt ${fmtN(final.user_chars + final.system_chars)} characters</span>` : ""}</div>
-      ${run.status === "done" && run.answer ? `${final.reasoning ? `<details ${S.open.has("why-" + final.call) ? "open" : ""} data-open="why-${final.call}"><summary>The model's reasoning before it wrote</summary><div class="think tall" style="margin-top:8px">${esc(final.reasoning.trim())}</div></details>` : ""}<div class="md answer">${md(run.answer)}</div>` : `<div class="answer" style="display:grid;gap:10px">${writingHtml(final, "", "why-" + final.call)}</div>`}</div></div>` : ""}
-  </div>`;
-  $$("#run [data-prompt]").forEach(b => b.onclick = () => promptOpen(run.id, +b.dataset.prompt));
-  $$("#run details[data-open]").forEach(dl => dl.ontoggle = () => { dl.open ? S.open.add(dl.dataset.open) : S.open.delete(dl.dataset.open); });
-  $$("#run [data-unit]").forEach(b => b.onclick = () => { const k = "unit-" + b.dataset.unit; S.open.has(k) ? S.open.delete(k) : S.open.add(k); runRender(); });
-  $$("#run .think").forEach(t => { if (!t.closest("details")) t.scrollTop = t.scrollHeight; });
-  $$("#run .out[data-live]").forEach(b => { b.scrollTop = b.scrollHeight; });
-  if ($("#run-stop")) $("#run-stop").onclick = async () => { try { await post(`/api/stop/${run.id}`); } catch (e) { toast(e.message); } };
-  if ($("#run-copy")) $("#run-copy").onclick = () => { navigator.clipboard.writeText(text).then(() => toast("The answer is copied.", 1800), () => toast("The browser did not allow copying.")); };
+    ${two && units.length ? `<div class="card"><div class="head"><span class="tag llm">Stage 1</span><h3>One analysis per ${i.type === "multi" ? "well" : "formation"}, written in parallel</h3></div><div class="body"><div class="units">${units.map(c => `<div class="unit"><div class="h"><b>${esc(c.unit)}</b><span class="grow" style="flex:1"></span>${promptBtn(c)}</div><div class="meta" data-meta="${c.call}">${callMeta(c)}<span>prompt ${fmtN(c.user_chars + c.system_chars)} characters</span></div>
+        ${c.done || c.content ? `<div class="out${run.open.has("unit-" + c.unit) ? " open" : ""}" data-box="${c.call}"${c.done ? "" : " data-live"}>${writingHtml(run, c, "small", "why-" + c.call)}</div>${c.done ? `<button class="link" data-unit="${esc(c.unit)}" style="justify-self:start">${run.open.has("unit-" + c.unit) ? "Show less" : "Show the whole analysis"}</button>` : ""}` : writingHtml(run, c, "small", "why-" + c.call)}</div>`).join("")}</div></div></div>` : ""}`;
+  const folded = !run.live && run.status === "done";      // an answer of an earlier visit: how it was built is one click away
+  box.innerHTML = `<div class="card"><div class="body qhead" style="padding-top:14px">
+        <div class="meta"><span class="tag ${run.status === "done" ? "ok" : run.status === "error" ? "bad" : live ? "llm" : ""}">${{queued: "starting", running: "answering", done: "answered", error: "failed", stopped: "stopped"}[run.status]}</span><span class="clock">${fmtS(run.elapsed)}</span>${tokens.i ? `<span>${fmtN(tokens.i)} tokens in · ${fmtN(tokens.o)} out</span>` : ""}<span>${esc(i.model.served || i.model.profile || "")}</span><span class="grow" style="flex:1"></span>${live ? `<button class="btn small" data-stop>Stop</button>` : ""}</div>
+        <div class="strip">${st.map(s => `<div class="stage ${s.s}"><span class="k">${s.s === "done" ? `<span class="ck">✓</span>` : s.s === "run" ? `<span class="spin"></span>` : ""}${esc(s.k)}</span><span class="v">${esc(s.v)}</span></div>`).join("")}</div>
+        ${run.error ? `<div class="banner bad">${esc(run.error)}</div>` : ""}</div></div>
+    ${folded ? `<details class="built" ${run.open.has("built") ? "open" : ""} data-open="built"><summary>How this answer was built: the contexts, the keys kept, the prompt${two ? ", the stage-1 analyses" : ""}</summary><div style="display:grid;gap:14px;margin-top:12px">${built}</div></details>` : built}
+    ${final ? `<div class="card"><div class="head"><span class="tag llm">${two ? "Stage 2" : "Answer"}</span><h3>${two ? "The synthesis: the answer" : "The answer"}</h3><span class="grow"></span>${two ? promptBtn(final) : ""}${text ? `<button class="btn small" data-copy>Copy</button>` : ""}</div>
+      <div class="body" style="display:grid;gap:10px"><div class="meta" data-meta="${final.call}">${callMeta(final)}${two ? `<span>prompt ${fmtN(final.user_chars + final.system_chars)} characters</span>` : ""}</div>
+      ${run.status === "done" && run.answer ? `${final.reasoning ? `<details ${run.open.has("why-" + final.call) ? "open" : ""} data-open="why-${final.call}"><summary>The model's reasoning before it wrote</summary><div class="think tall" style="margin-top:8px">${esc(final.reasoning.trim())}</div></details>` : ""}<div class="md answer">${md(run.answer)}</div>` : `<div class="answer" style="display:grid;gap:10px">${writingHtml(run, final, "", "why-" + final.call)}</div>`}</div></div>` : ""}`;
+  $$("[data-prompt]", box).forEach(b => b.onclick = () => promptOpen(run.id, +b.dataset.prompt));
+  $$("details[data-open]", box).forEach(dl => dl.ontoggle = () => { if (dl.open) run.open.add(dl.dataset.open); else run.open.delete(dl.dataset.open); });
+  $$("[data-unit]", box).forEach(b => b.onclick = () => { const k = "unit-" + b.dataset.unit; if (run.open.has(k)) run.open.delete(k); else run.open.add(k); runRender(run); });
+  $$(".think", box).forEach(t => { if (!t.closest("details")) t.scrollTop = t.scrollHeight; });
+  $$(".out[data-live]", box).forEach(b => { b.scrollTop = b.scrollHeight; });
+  const stop = $("[data-stop]", box), copy = $("[data-copy]", box);
+  if (stop) stop.onclick = async () => { try { await post(`/api/stop/${run.id}`); } catch (e) { toast(e.message); } };
+  if (copy) copy.onclick = () => { navigator.clipboard.writeText(text).then(() => toast("The answer is copied.", 1800), () => toast("The browser did not allow copying.")); };
 }
-function streamUpdate(run, n) {              // a call's text as it arrives, without redrawing the page
-  const c = run.calls.get(n); if (!c) return;
-  const t = $(`#think-${n}`); if (t) { const stick = t.scrollTop + t.clientHeight >= t.scrollHeight - 30; t.textContent = c.reasoning; if (stick) t.scrollTop = t.scrollHeight; }
-  const o = $(`#out-${n}`); if (o && c.content) { const b = $(`#box-${n}`), stick = b && b.scrollTop + b.clientHeight >= b.scrollHeight - 60; o.innerHTML = md(c.content); if (stick) b.scrollTop = b.scrollHeight; }
-  const m = $(`#meta-${n}`); if (m && !c.done) { const s = m.querySelector("span:nth-child(2)"); if (s) s.textContent = c.content ? `writing · ${fmtN(c.content.length)} characters` : c.reasoning ? `reasoning · ${fmtN(c.reasoning.length)} characters` : "waiting for the model"; }
+function streamUpdate(run, n) {              // a call's text as it arrives, without redrawing the answer
+  const c = run.calls.get(n), box = $(`#run-${run.id}`); if (!c || !box) return;
+  const t = $(`[data-think="${n}"]`, box); if (t) { const stick = t.scrollTop + t.clientHeight >= t.scrollHeight - 30; t.textContent = c.reasoning; if (stick) t.scrollTop = t.scrollHeight; }
+  const o = $(`[data-out="${n}"]`, box); if (o && c.content) { const b = $(`[data-box="${n}"]`, box), stick = b && b.scrollTop + b.clientHeight >= b.scrollHeight - 60; o.innerHTML = md(c.content); if (stick) b.scrollTop = b.scrollHeight; }
+  const m = $(`[data-meta="${n}"]`, box); if (m && !c.done) { const sp = m.querySelector("span:nth-child(2)"); if (sp) sp.textContent = c.content ? `writing · ${fmtN(c.content.length)} characters` : c.reasoning ? `reasoning · ${fmtN(c.reasoning.length)} characters` : "waiting for the model"; }
 }
-function clockTick(run) { const el = $("#clock"); if (el) el.textContent = fmtS(run.elapsed); }
+function clockTick(run) { const el = $(`#run-${run.id} .clock`); if (el) el.textContent = fmtS(run.elapsed); }
 async function promptOpen(id, call) {
   const d = dialog(`<div class="dh"><div><h2>The prompt</h2><p>Exactly what was sent to the model for this call.</p></div><span class="grow"></span><button class="x" data-close aria-label="Close">×</button></div><div class="db" id="pr"><span class="spin"></span></div><div class="df"><span class="muted" id="pr-n"></span><span class="grow"></span><button class="btn" id="pr-copy">Copy</button><button class="btn" data-close>Close</button></div>`, "wide");
   try {
@@ -1321,12 +1520,15 @@ async function promptOpen(id, call) {
 
 // ---------- start ----------
 (async function start() {
-  try { S.cfg = await api("/api/config"); } catch (e) { $("#col").innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; return; }
-  modelRender(); railRender(); mainRender(); questionsLoad();
+  try { S.cfg = await api("/api/config"); } catch (e) { $("#thread-in").innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; return; }
+  modelRender();
+  S.ask.category = store.get("welllogllm.category", "") || "";
+  const [samples, formats] = await Promise.all([api("/api/samples").catch(() => []), api("/api/formats").catch(() => ({}))]);
+  S.samples = samples; S.formats = formats;
+  await convsLoad();
+  const last = store.get("welllogllm.conv", null);
+  if (last && S.convs.some(c => c.id === last)) await convOpen(last); else convFresh();
   if (S.cfg.petrophys_note) toast(S.cfg.petrophys_note, 9000);
-  const saved = store.get("welllogllm.wells", []), sel = store.get("welllogllm.sel", null);
-  for (const inputs of saved) { try { await wellAdd(inputs, false); } catch (e) { /* a well whose files are gone is left out */ } }
-  if (sel && S.wells.has(sel)) { S.sel = sel; railRender(); mainRender(); }
   if (!S.cfg.model.endpoint) modelOpen();
 })();
 </script>

@@ -6,6 +6,9 @@ Starts `welllogbench ui`'s server in this process and drives its API as the page
 Petrophys (30/6-5, and two COSTA wells that share the Kharaib-2), and checks
   - the uploads (a LAS file and a tops table sent as the page sends them) and the layout of each input table, from
     Petrophys's templates;
+  - the check of each uploaded file against the well: what Petrophys read, or its own words for what is wrong
+    (depths in another unit, a depth that is no number, another well's rows, overlapping intervals);
+  - conversations: a well joins one once, a question names it, they are listed and can be deleted;
   - before a well is added: the preview of its interpretation, that the reservoir type given is the one used, and
     where the lithology comes from (Petrophys's mineral solver when none is uploaded);
   - the log viewer's data: Petrophys's tracks, every curve, the lithology along depth, a depth window thinned for the
@@ -170,6 +173,37 @@ def main():
         code, tpl = call("/api/template?kind=tops", raw=True)
         check("formats: a template to download", code == 200 and tpl.startswith(b"formation_name,top_depth"), str(tpl)[:80])
 
+        # each file is checked as it comes in, with Petrophys's own words when it cannot be used
+        def table(kind, text):
+            path = os.path.join(tmp, f"{kind}_{len(os.listdir(tmp))}.csv")
+            open(path, "w").write(text)
+            return send(kind, path)[1]["path"]
+
+        code, c = call("/api/check", {"kind": "las", "path": up["path"]})
+        check("check: a LAS file, and the lithology log it carries", code == 200 and c["ok"] and c["lithology_log"] == "LITHOLOGY_GEOLINK", str(c)[:300])
+        code, c = call("/api/check", {"kind": "las", "path": by["HW-3"]["las"]})
+        check("check: a LAS file that carries no lithology log", code == 200 and c["ok"] and c["lithology_log"] is None, str(c)[:300])
+        code, c = call("/api/check", {"kind": "tops", "path": tops_up["path"], "las": up["path"]})
+        check("check: a tops table read against the well", code == 200 and c["ok"] and c["rows"] == c["inside"] == len(c["formations"]) > 5, str(c)[:300])
+        for label, text, word in [("depths in feet", "formation_name,top_depth\nBrent,9321\nDunlin,9705\n", "ft"),
+                                  ("a depth that is no number", "formation_name,top_depth\nBrent,abc\nDunlin,2958\n", "finite number"),
+                                  ("another well's rows", "well,formation_name,top_depth\nX-1,Brent,2841\nX-1,Dunlin,2958\n", "X-1"),
+                                  ("no rows", "formation_name,top_depth\n", "no data rows"),
+                                  ("no table in it", "hello world\nthis is not a table\n", "formation_name")]:
+            code, c = call("/api/check", {"kind": "tops", "path": table("tops", text), "las": up["path"]})
+            check(f"check refused: tops with {label}", code == 200 and c["ok"] is False and word in c["problem"], str(c)[:300])
+        code, c = call("/api/check", {"kind": "tops", "path": table("tops", "Surface,MD,depth_unit\nBrent,9321,ft\nDunlin,9705,ft\n"), "las": up["path"]})
+        check("check: other headers are read, and feet are converted when the table says so",
+              code == 200 and c["ok"] and c["mapping"].get("Surface") == "formation_name" and abs(c["formations"][0]["top"] - 2841.04) < 0.1, str(c)[:400])
+        code, c = call("/api/check", {"kind": "tops", "path": table("tops", "formation_name,top_depth\nBrent,2841\nBelow the log,9000\n"), "las": up["path"]})
+        check("check: tops of which only some lie in the log are read, and counted", code == 200 and c["ok"] and (c["rows"], c["inside"]) == (2, 1), str(c)[:300])
+        code, c = call("/api/check", {"kind": "lithology", "path": by["30_6-5"]["lithology"], "las": up["path"]})
+        check("check: a lithology table, and how much of the well it covers", code == 200 and c["ok"] and c["covered"] > 99 and not c["unknown"], str(c)[:300])
+        code, c = call("/api/check", {"kind": "lithology", "path": table("lithology", "top,bottom,lithology\n181,726,blorp\n726,879,sandstone\n"), "las": up["path"]})
+        check("check: a rock name Petrophys does not know is named", code == 200 and c["ok"] and c["unknown"] == ["blorp"], str(c)[:300])
+        code, c = call("/api/check", {"kind": "lithology", "path": table("lithology", "top,bottom,lithology\n181,800,shale\n726,879,sandstone\n"), "las": up["path"]})
+        check("check refused: lithology intervals that overlap", code == 200 and c["ok"] is False and "overlapping" in c["problem"], str(c)[:300])
+
         # before a well is added: what Petrophys makes of it, and what the reservoir type changes
         costa = {"las": by["HW-3"]["las"], "tops": by["HW-3"]["tops"], "lithology_kind": "auto"}
         code, unset = call("/api/preview", {**costa, "settings": {}})
@@ -185,8 +219,12 @@ def main():
         check("refused: a rock domain that is not one", code == 400 and "lithology_domain" in bad.get("error", ""), f"{code} {bad}")
 
         # a well: interpreted, drawn, its contexts written
-        key, v = well({"las": up["path"], "tops": tops_up["path"], "lithology_kind": "intervals",
-                       "lithology_file": by["30_6-5"]["lithology"], "settings": {"rw": 0.07}})
+        code, conv = call("/api/conversation", {})
+        cid = conv.get("id")
+        first = {"las": up["path"], "tops": tops_up["path"], "lithology_kind": "intervals",
+                 "lithology_file": by["30_6-5"]["lithology"], "settings": {"rw": 0.07}, "conversation": cid, "name": "30/6-5"}
+        key, v = well(first)
+        well(first)                                               # the same well again: it is in the conversation once
         ok = bool(key) and v["state"] == "interpreted" and v["contexts"]["state"] == "ready"
         check("well: interpreted, contexts ready", ok, str(v.get("error") or v["contexts"].get("error"))[:600])
         if not ok:
@@ -241,7 +279,14 @@ def main():
         # a single-formation question: two selections, then the answer
         before = len(open(log).read().splitlines()) if os.path.exists(log) else 0
         q1 = "How does effective porosity vary through this interval?"
-        jid, job = ask({"type": "single", "category": "porosity", "wells": [key], "formations": [fm], "question": q1})
+        jid, job = ask({"type": "single", "category": "porosity", "wells": [key], "formations": [fm], "question": q1, "conversation": cid})
+        code, conv = call(f"/api/conversation/{cid}")
+        check("conversation: its well once, then its question, named by the question",
+              code == 200 and [(i["kind"], i.get("key") or i.get("id")) for i in conv["items"]] == [("well", key), ("question", jid)]
+              and conv["title"] == q1 and conv["items"][0]["name"] == "30/6-5", str(conv)[:400])
+        code, convs = call("/api/conversations")
+        check("conversation: listed with its wells and the number of questions",
+              code == 200 and any(c["id"] == cid and c["questions"] == 1 and [w["name"] for w in c["wells"]] == ["30/6-5"] for c in convs), str(convs)[:300])
         check("single: answered", bool(jid) and job["status"] == "done" and len(job["answer"]) > 100, str(job.get("error"))[:800])
         st = stages(job)
         check("single: two feature selections, then the answer",
@@ -314,6 +359,14 @@ def main():
         code, r = call("/api/well", {"las": os.path.join(tmp, "nothing.las")})
         check("refused: a log file that is not there", code == 400 and "no log file" in r.get("error", ""), f"{code} {r}")
 
+        # a well without formation tops: its whole logged interval is the one unit to ask about
+        kw, vw = well({"las": by["HW-3"]["las"], "tops": None, "settings": {"lithology_domain": "carbonate"}})
+        names_w = [f["name"] for f in (vw.get("contexts") or {}).get("formations") or []]
+        check("no tops: the well is one interval", bool(kw) and vw["contexts"]["state"] == "ready" and names_w == ["WHOLE_WELL"], str(vw.get("contexts"))[:300])
+        if names_w == ["WHOLE_WELL"]:
+            jw, job = ask({"type": "single", "category": "porosity", "wells": [kw], "formations": ["WHOLE_WELL"], "question": "Where is the best porosity in this well?"})
+            check("no tops: a question about the whole interval is answered", bool(jw) and job["status"] == "done" and len(job["answer"]) > 100, str(job.get("error"))[:600])
+
         # the questions are kept: a new server over the same folder shows them again
         httpd.shutdown()
         httpd.server_close()
@@ -324,6 +377,12 @@ def main():
         check("kept: a question's stages and answer", code == 200 and len(j["answer"]) > 100 and len(stages(j)) == 3, str(j)[:200])
         code, pr = call(f"/api/job/{jid}/prompt?call={n_answer}")
         check("kept: its prompts", code == 200 and len(pr["messages"]) == 2, str(pr)[:200])
+
+        code, conv = call(f"/api/conversation/{cid}")
+        check("kept: the conversation", code == 200 and len(conv["items"]) == 2, str(conv)[:200])
+        code, gone = call(f"/api/conversation/{cid}", {"deleted": True})
+        code2, _ = call(f"/api/conversation/{cid}")
+        check("conversation: deleted", code == 200 and gone.get("deleted") and code2 == 404, f"{code} {gone} {code2}")
 
         # the trace: a reply is streamed, and a server that does not stream is asked again without it
         check("trace: off without WELLLOGBENCH_TRACE", T.install() is False and "WELLLOGBENCH_TRACE" not in os.environ)

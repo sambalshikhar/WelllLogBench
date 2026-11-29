@@ -1,17 +1,18 @@
 # The WellLogLLM page
 
-`welllogbench ui` starts a page on your own computer for asking WellLogLLM about any well. You upload a LAS file
-with its formation tops, see what [Petrophys](https://welllogbench.com/petrophys/) computed from it, ask a question,
-and watch the answer being built stage by stage.
+`welllogbench ui` starts a page on your own computer for asking WellLogLLM about any well. It works as a
+conversation: you upload a LAS file, the page checks it and asks what it needs, you see what
+[Petrophys](https://welllogbench.com/petrophys/) computed from the logs, and then you ask questions and watch each
+answer being built.
 
-![The page with a well loaded: the log viewer on the Brent Group, a value read under the pointer](images/ui-well.png)
+![A conversation: the well's card with the log viewer, and the question box under it](images/ui-well.png)
 
 WellLogLLM answers in one pass. There is no agent and no loop:
 
 | Stage | What happens | Shown on the page |
 |---|---|---|
 | 1. Interpretation | Petrophys interprets the LAS file (`petrophys.interpret`) | the logs in a viewer, the steps it ran, its warnings, the values it used |
-| 2. Contexts | Petrophys writes one document per category, formation and lithology group | the formations, each document, the command that wrote them |
+| 2. Contexts | Petrophys writes one document per category, formation and lithology group | the formations, each document, the command that writes them |
 | 3. Feature selection | the model reads the question and the names of the contexts' keys, and names the keys to keep (Dynamic Feature Selection) | the keys kept and left out, the model's reasoning |
 | 4. Prompt | the post-trained prompt builder writes the prompt from the question and the kept keys' values | the prompt in full, its size |
 | 5. Answer | the model answers | the reasoning and the answer as they are written |
@@ -36,20 +37,18 @@ example a vLLM server started with [`welllogbench serve`](vllm.md); leave it out
 
 | Option | Meaning |
 |---|---|
-| `--endpoint URL` | the model server (or connect it in the page: **Model**, top right) |
+| `--endpoint URL` | the model server (or connect it in the page: **Model**, bottom left) |
 | `--served-model-name NAME` | the model's name on that server, when the server lists more than one |
 | `--profile NAME` | how the prompt is built: `welllog-llm-grpo` (default), `dfs` or `full-context` |
 | `--tokenizer DIR`, `--max-model-len N` | exact prompt budgeting, as for `welllogbench run` |
-| `--runs DIR` | where uploads, contexts and the questions asked are kept (default `./welllogbench-ui`) |
+| `--runs DIR` | where uploads, contexts, conversations and the questions asked are kept (default `./welllogbench-ui`) |
 | `--port N`, `--host ADDR` | default `7870` on `127.0.0.1`: this computer only |
 | `--allow-host NAME` | another host name the server answers to, behind a tunnel or a proxy |
 
 The server answers only its own page. With `--host 0.0.0.0` anyone who can reach the port can use it, so keep the
 default unless the network is yours.
 
-## Connect a model
-
-**Model** (top right) takes the server's address, lists its models, and lets you choose how the prompt is built:
+**Model** (bottom left) takes the server's address, lists its models, and lets you choose how the prompt is built:
 
 | Profile | Use it for |
 |---|---|
@@ -60,61 +59,68 @@ default unless the network is yours.
 With the WellLogLLM profile your server may list the model under any name: the page sends the name the server
 lists.
 
-## Upload a LAS file
+## A conversation
 
-**Upload LAS file** has two steps.
+The left side lists your conversations. **New conversation** starts one. A conversation holds one or more wells
+and the questions you asked about them; it is kept in the `--runs` folder, so it is there again after a restart.
 
-### Step 1: the files
+![A new conversation: drop a LAS file, or try an example well](images/ui-upload.png)
 
-![Step 1: the LAS file and its formation tops, uploaded; the layout the tops table needs](images/ui-upload.png)
+### Setting up a well
 
-- **The LAS file.** Drop it on the dialog or choose it. DLIS, CSV and TSV logs are read too. The page shows the
-  well's depth range and curves as Petrophys reads them.
-- **Formation tops.** Questions are asked about a formation, so the well needs its tops.
-- **Lithology**, if you have it: a table of lithology intervals, or a lithology-code curve of the LAS file with
-  its codebook. Without either, Petrophys uses the LAS file's lithology log if it has one, else its mineral solver.
+A conversation starts by uploading a LAS file (DLIS, CSV and TSV logs are read too), or by choosing an example
+well or a well you set up before. The page then asks for what it needs, one thing at a time, and checks each file
+as it comes in:
 
-Under each table the page shows the layout it needs, with Petrophys's template to download:
+1. **The LAS file.** The page says what it read: the well, its depth range and its curves, and whether the file
+   carries a lithology log.
+2. **The formation tops**, or **I have no tops**. Without tops the whole logged interval is one unit to ask about.
+3. **The lithology**, if you have it: a table of lithology intervals, or a lithology-code curve of the LAS file
+   with its codebook. When the LAS file carries a lithology log, Petrophys uses it unless you give your own. With
+   none of these, Petrophys works the lithology out from the logs with its mineral solver, and the page says so.
+4. **The reservoir type**: clastic, carbonate or an evaporite section. It selects Petrophys's mineral solver, the
+   matrix and the default cutoffs. Petrophys takes clastic when it is not told, so the page asks and chooses nothing
+   for you.
+5. **The settings.** Petrophys interprets the well with your choices, which takes a second or two, and the page
+   lists by group the values it will use, from the LAS file, the data and its defaults: the clay endpoints, the
+   matrix, Rw and salinity, the saturation model and its exponents, the cutoffs, the temperatures. **Change** opens
+   the settings at that group, and a value you set is marked as yours.
+
+![The lithology, the reservoir type and the settings, asked in turn](images/ui-setup.png)
+
+### When a file is wrong
+
+Each table is read by Petrophys against the well before anything is interpreted. When it cannot be used, the page
+says why in Petrophys's words, shows how the table should look, and asks for it again:
+
+![A tops table whose depths are in feet for a log in metres: refused, with the reason and the layout](images/ui-check.png)
+
+| What is wrong | What the page says |
+|---|---|
+| The depths miss the logged interval, for example feet for a log in metres | none of the rows overlaps the logged interval, and the unit they would fit in; add a `depth_unit` column, which Petrophys converts |
+| Only some rows lie in the logged depths | how many, as a caution; the others cannot be asked about |
+| A column is missing, or the file is no table | the columns missing and the columns expected |
+| A depth is not a number, or a top lies below its base | the row |
+| The table covers several wells and has no rows for this one | the wells it has rows for |
+| Lithology intervals overlap | the row |
+| A rock name Petrophys does not know | the name, kept for display |
+
+The layouts, each with Petrophys's template to download from the page:
 
 | Table | Columns | Notes |
 |---|---|---|
-| Formation tops | `formation_name`, `top_depth` | CSV or Excel. Depths in the LAS file's depth unit. `bottom_depth` is optional; add a `well` column when one table covers several wells |
+| Formation tops | `formation_name`, `top_depth` | CSV or Excel. Depths in the LAS file's depth unit. `bottom_depth` is optional; add a `well` column when one table covers several wells. Other common headers are recognised, and the page says how it read them |
 | Lithology intervals | `top`, `bottom`, `lithology` | CSV or Excel. One row per interval |
 | Lithology codebook | `code`, `lithology` | CSV or Excel. Only when the curve's codes are not Petrophys's own |
 
-The files are uploaded and shown by name. The example wells are open data that comes with Petrophys, each with its
-formation tops: 30/6-5 from the North Sea, COSTA wells that share the Kharaib-2, and others.
+Files are uploaded and shown by name. The example wells are open data that comes with Petrophys: North Sea wells
+(30/6-5 with its formation tops), the COSTA wells, which share the Kharaib-2, and two Taranaki wells.
 
-### Step 2: the reservoir type and the settings
+## The well's card
 
-Two things are yours to settle before Petrophys interprets the well.
-
-![Step 2: the reservoir type, where the lithology comes from, and the values Petrophys will use](images/ui-check.png)
-
-1. **What type of reservoir is this?** Clastic, carbonate or an evaporite section. It selects Petrophys's mineral
-   solver, the matrix and the default cutoffs. Petrophys takes clastic when it is not told, so the page asks and
-   chooses nothing for you.
-2. **Are these the settings for this well?** Once the type is chosen, Petrophys interprets the well, which takes a
-   second or two, and the page lists by group the values it will use, from the LAS file, the data and its defaults:
-   the clay endpoints, the matrix, Rw and salinity, the saturation model and its exponents, the cutoffs, the
-   temperatures. **Change** opens the settings at that group, and a value you set is marked as yours. Petrophys's
-   notes about the well are underneath.
-
-The page also says where the lithology comes from. When no lithology was uploaded and the LAS file has no lithology
-log, it says that Petrophys worked the lithology out from the logs with its mineral solver. The same sentence stays
-on the well's card.
-
-**Interpret the well** is available once the reservoir type is chosen.
-
-The settings are every setting of `petrophys.interpret`, grouped (clay volume, porosity, formation water,
-saturation, permeability, net pay, temperature, mud, lithology). Each shows its default and, for a loaded well, the
-value used; a value you set is used for the logs and for the contexts alike.
-
-![The interpretation settings, grouped, each with its default and the value used for this well](images/ui-settings.png)
-
-## What Petrophys did
-
-A loaded well has four tabs.
+Once interpreted, the well appears in the conversation as a card with four tabs. It says how the well was
+interpreted (the reservoir type) and where the lithology came from. When no lithology was uploaded and the LAS file
+has no lithology log, it says that Petrophys worked the lithology out with its mineral solver.
 
 ### Logs
 
@@ -134,45 +140,51 @@ quality, mineral volumes and the net flags, with core points where the LAS file 
 | Use the whole screen | **Full screen** |
 | Get a picture | **Picture** opens the depth window as drawn by Petrophys (`petrophys.plot`) |
 
-### What Petrophys did
+### What Petrophys did, formations, contexts
 
-The steps it ran, in order. Each step shows its method, the curves it read and wrote, what it decided in its own
-words and its parameters; then Petrophys's warnings, the key results over the well, the steps it did not run with
-the reason, and the values it used. **Interpretation settings** on the well's card opens the settings with the
-values used for this well beside each default; **Interpret again** applies a change.
+**What Petrophys did** lists the steps it ran, in order. Each step shows its method, the curves it read and wrote,
+what it decided in its own words and its parameters; then Petrophys's warnings, the key results over the well, the
+steps it did not run with the reason, and the values it used.
 
 ![What Petrophys did: the steps in order, each with the curves it read and wrote](images/ui-petrophys.png)
-
-### Formations and contexts
 
 **Formations** lists the formations questions can be asked about, with their depths, how many lithology groups each
 has, and Petrophys's formation summary (net pay, PHIE, Sw, VCL). **Contexts** shows, for a formation and a category,
 the documents Petrophys wrote, one per lithology group; **Read** opens a document as it is. The tab also shows the
 command that writes the same contexts from the command line.
 
-## Ask a question
+**Interpretation settings** on the card opens every setting of `petrophys.interpret`, grouped, each with its default
+and the value used for this well; **Interpret again** applies a change. **Remove** takes the well out of the
+conversation.
 
-Choose the question's type, its well and formation, and its category.
+![The interpretation settings, grouped, each with its default and the value used for this well](images/ui-settings.png)
 
-| Type | You choose | How it is answered |
-|---|---|---|
-| One formation (single-formation) | one well, one formation | one pass |
-| Compare formations (cross-formation) | one well, two or more of its formations | one analysis per formation in parallel, then a synthesis |
-| Compare wells (multi-well) | two or more wells, one formation they share | one analysis per well in parallel, then a synthesis |
+## Asking
 
-The six categories are the benchmark's: hydrocarbon, lithology, numerical, permeability, porosity, saturation. Within
-a category the pipeline reads the question's topic from its words, as `welllogbench wells ask` does, and that picks
-the guidance the prompt builder writes into the prompt; the answer's first card says how the question was read.
-**Example questions** lists questions of the category.
+The question box sits at the bottom of the conversation.
 
-![The question form for a cross-formation question: the well, the formations to compare, the category](images/ui-question.png)
+![The question box: the well, the formations to compare, the category](images/ui-question.png)
+
+| You want to | Choose |
+|---|---|
+| Ask about one formation (single-formation) | the formation and a category |
+| Compare formations of a well (cross-formation) | two or more formations in the formation list |
+| Compare wells (multi-well) | **+ Add a well**, set it up as the first, then two or more wells and a formation they share |
+
+The line under the box says how the question will be answered: in one pass, or as one analysis per formation or
+per well in parallel followed by a synthesis.
+
+The six categories are the benchmark's: hydrocarbon, lithology, numerical, permeability, porosity, saturation.
+Within a category the pipeline reads the question's topic from its words, as `welllogbench wells ask` does, and
+that picks the guidance the prompt builder writes into the prompt; the answer's first card says how the question
+was read. **Example questions** lists questions of the category, filled with your formations and wells.
 
 The wells of one question share a depth unit, and a formation compared across wells carries the same name in each
-well's tops.
+well's tops. Each question is answered on its own: the model is not given the earlier questions of the conversation.
 
 ## The answer, stage by stage
 
-![A single-formation question: the contexts, the keys kept, the prompt and the answer](images/ui-answer.png)
+![A question and its answer: the contexts, the keys kept, the prompt and the answer](images/ui-answer.png)
 
 - **Petrophys contexts**: each formation as a strip of its lithology groups along depth, and how much of each rock
   it holds. The documents are listed underneath, and the card says where the lithology came from.
@@ -184,10 +196,10 @@ well's tops.
 - **Answer**: the model's reasoning while it reasons, then the answer as it is written. When the run ends, the
   answer shown is the pipeline's own, cleaned as the benchmark's answers are.
 
-![A cross-formation question: one analysis per formation, written in parallel, before the synthesis](images/ui-stages.png)
+![Two formations compared: one analysis per formation, written in parallel, before the synthesis](images/ui-stages.png)
 
-**Stop** ends a question. The questions asked are listed on the left and are kept in the `--runs` folder, so a
-restarted server shows them again with their stages and prompts.
+**Stop** ends a question. When you come back to a conversation, each earlier answer is shown with how it was
+built folded under one line.
 
 ## What it writes
 
@@ -195,6 +207,7 @@ restarted server shows them again with their stages and prompts.
 welllogbench-ui/
   uploads/                       the files you uploaded
   contexts/w<key>/               a well's data root, as `welllogbench wells context` writes it (kept: a well is interpreted once)
+  conversations/<id>.json        a conversation: its wells (their inputs) and its questions, in order
   questions/<id>/root/           the question's own data root: links to its wells' contexts
   questions/<id>/run/            the run directory of `welllogbench wells ask` (answers.jsonl, logs, the drivers' records)
   questions/<id>/events.jsonl    the trace: every prompt and reply

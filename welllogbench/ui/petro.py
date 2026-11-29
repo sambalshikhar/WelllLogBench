@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -222,7 +223,8 @@ def summary(interp: dict) -> dict:
                      "curves": len(list(w.curves)), "computed": computed},
             "status": str(trace.get("status") or ""), "domain": str(trace.get("lithology_domain") or ""),
             "matrix": str((own.get("resolved") or {}).get("matrix_type") or ""),
-            "lithology": {**{k: context.get("parameters", {}).get(k) for k in ("selected_source", "vendor_curve", "requested_source")},
+            "lithology": {**{k: context.get("parameters", {}).get(k) for k in ("selected_source", "vendor_curve", "requested_source",
+                                                                              "vendor_available", "external_available")},
                           "method": str(solve.get("method") or ""), "note": (solve.get("decisions") or [""])[0],
                           "file": os.path.basename(str(interp["inputs"].get("lithology_file") or ""))},
             "formations": formations, "steps": steps, "results": results, "net": net,
@@ -301,8 +303,9 @@ def contexts(interp: dict, cache_dir: str) -> dict:
         with open(log, "w") as fh:
             done = subprocess.run([sys.executable, "-m", "welllogbench", *cmd[1:]], env=env, stdout=fh, stderr=subprocess.STDOUT)
         if done.returncode or not os.path.exists(meta_path):
-            lines = [x for x in open(log, errors="replace").read().strip().splitlines() if x.strip()]
-            raise InputError(f"WHAT: the contexts could not be written: {' '.join(lines[-2:])[-500:] or 'no output'}. "
+            lines = [x.strip() for x in open(log, errors="replace").read().strip().splitlines() if x.strip()]
+            reason = re.sub(r"^(\w+\.)*\w*(Error|Exception|Exit|Warning)\w*:\s*", "", lines[-1]) if lines else "no output"   # the reason, without its exception's name
+            raise InputError(f"WHAT: the contexts could not be written: {reason[-500:].rstrip('.')}. "
                              "FIX: check the tops and lithology inputs.")
     shown = context_command(interp["inputs"], root, name, shown=True)
     return {"root": root, "name": name, "meta": json.load(open(meta_path)), "command": " ".join(shlex.quote(c) for c in shown)}
@@ -359,4 +362,79 @@ def formats() -> dict:
         except (InputError, OSError):
             continue
         out[kind] = {"file": f"{TEMPLATES[kind]}.csv", "columns": rows[0], "rows": rows[1:4]}
+    return out
+
+
+# ------------------------------------------------------------------ checking what was uploaded
+def _noted(noted) -> list:
+    return list(dict.fromkeys(str(w.message) for w in noted))
+
+
+def check(kind: str, path, las=None) -> dict:
+    """Check an uploaded file with Petrophys before anything is interpreted: {"ok", "kind", "file", "problem" (Petrophys's
+    words when the file cannot be used), "notes", and what was read}.
+
+    las: the log file itself (its header, and the lithology log Petrophys would use, if the file has one).
+    tops, lithology: the table read against the well (`petrophys.read_formations`, `read_lithology_intervals` with
+    `well=`), so another well's rows, a depth that is no number, overlapping intervals and depths that miss the logged
+    interval are all found here. codes: the codebook read."""
+    P = pp()
+    path = _file(path, {"las": "log file", "tops": "tops table", "lithology": "lithology table", "codes": "codebook"}.get(kind, "file"))
+    out = {"kind": kind, "file": os.path.basename(path), "path": path, "ok": True, "problem": "", "notes": []}
+    if kind == "las":
+        out["info"] = las_info(path)
+        try:                                                    # the lithology log Petrophys would take from this file
+            interp = interpret({"las": path, "settings": {}})
+            trace = interp["result"].to_trace_dict()
+            ctx = next((s.get("parameters") or {} for s in trace.get("steps") or [] if s.get("step") == "input_context"), {})
+            out["lithology_log"] = ctx.get("vendor_curve") if ctx.get("vendor_available") else None
+        except InputError as exc:
+            out.update(ok=False, problem=str(exc))
+        return out
+    if kind not in ("tops", "lithology", "codes"):
+        raise InputError(f"WHAT: no check for {kind!r}. FIX: las, tops, lithology or codes.")
+    if kind == "codes":
+        try:
+            table = P.io.read_lithology_codes(path)
+        except Exception as exc:  # noqa: BLE001
+            return {**out, "ok": False, "problem": str(exc)}
+        rows = [[str(k), str(v)] for k, v in list(dict(table).items())]
+        return {**out, "rows": len(rows), "table": {"columns": ["code", "lithology"], "rows": rows[:8]}}
+    las = _file(las, "log file")
+    try:
+        with warnings.catch_warnings(record=True) as noted:
+            warnings.simplefilter("always")
+            well = P.read(las)
+            table = (P.read_formations if kind == "tops" else P.io.read_lithology_intervals)(path, well=well)
+    except Exception as exc:  # noqa: BLE001  (Petrophys says which row or column it cannot use)
+        return {**out, "ok": False, "problem": str(exc)}
+    report = (getattr(table, "attrs", None) or {}).get("import_report") or {}
+    lo, hi, unit = float(well.start_depth), float(well.stop_depth), str(well.depth_unit or "")
+    out.update(rows=int(len(table)), unit=unit, logged=[_num(lo), _num(hi)],
+               mapping={str(k): str(v) for k, v in (report.get("column_mapping") or {}).items() if str(k) != str(v)},
+               notes=[n for n in _noted(noted) + [str(x) for x in report.get("diagnostics") or []]
+                      if "depth_reference" not in n and "datum" not in n])
+    if kind == "tops":
+        rows = [{"name": str(r["formation_name"]), "top": _num(r["top_depth"]), "base": _num(r.get("bottom_depth"))} for _, r in table.iterrows()]
+        inside = [r for r in rows if r["top"] is not None and lo <= r["top"] <= hi]
+        out.update(formations=rows, inside=len(inside))
+        if not inside:
+            miss = next((n for n in out["notes"] if "overlaps the logged interval" in n), "")
+            out.update(ok=False, problem=miss or f"None of the {len(rows)} formation tops lies in the logged interval "
+                                                 f"{lo:g} to {hi:g} {unit}.")
+        return out
+    span = max(hi - lo, 1e-9)
+    rows = [{"lithology": str(r["lithology"]), "top": _num(r["top"]), "base": _num(r["bottom"])} for _, r in table.iterrows()]
+    covered = sum(max(0.0, min(hi, r["base"]) - max(lo, r["top"])) for r in rows if r["top"] is not None and r["base"] is not None)
+    unknown = []
+    try:
+        from petrophys.interpretation.lithology.labels import lithology_group_for_label
+        unknown = sorted({r["lithology"] for r in rows if lithology_group_for_label(r["lithology"]) is None})
+    except Exception:  # noqa: BLE001  (the names are then checked when the well is interpreted)
+        pass
+    out.update(intervals=rows[:400], covered=round(100.0 * covered / span, 1), unknown=unknown,
+               rocks=sorted({r["lithology"] for r in rows}))
+    if covered <= 0:
+        miss = next((n for n in out["notes"] if "overlaps the logged interval" in n), "")
+        out.update(ok=False, problem=miss or f"None of the {len(rows)} intervals lies in the logged interval {lo:g} to {hi:g} {unit}.")
     return out

@@ -15,6 +15,10 @@ Nothing of the pipeline is reimplemented here. A question is answered by the rep
     GET  /api/las?path=             a log file's header
     POST /api/upload?kind=          las | tops | lithology | codes: the file's bytes, header X-Filename -> {path}
     GET  /api/settings              the interpretation settings, grouped, with their defaults and help
+    POST /api/check                 {kind: las | tops | lithology | codes, path, las} -> what Petrophys read of the file, or why it
+                                    cannot be used (its own words)
+    GET  /api/conversations         the conversations, newest first; POST /api/conversation -> {id}: a new one
+    GET  /api/conversation/ID       its wells (their inputs) and questions, in order; POST: {title} or {deleted: true}
     POST /api/preview               the same inputs as /api/well -> what Petrophys makes of the well with them (petro.summary):
                                     the page asks the rock domain and shows the values Petrophys will use before a well is added
     POST /api/well                  {las, tops, lithology_kind (auto | intervals | curve), lithology_value, lithology_file,
@@ -122,7 +126,7 @@ class Job:
 class App:
     def __init__(self, runs: str, model: dict = None, workers: int = 4):
         self.runs = Path(runs).resolve()
-        for sub in ("uploads", "wells", "contexts", "questions"):
+        for sub in ("uploads", "wells", "contexts", "questions", "conversations"):
             (self.runs / sub).mkdir(parents=True, exist_ok=True)
         self.wells, self.jobs = {}, {}
         self.lock = threading.Lock()
@@ -229,10 +233,77 @@ class App:
         nothing again)."""
         return P.summary(P.interpret(self._inputs(inputs)))
 
+    # ---- conversations: the wells and questions of one thread, in order (kept on disk)
+    def _conv_path(self, cid: str) -> Path:
+        if not re.fullmatch(r"[0-9a-f]{12}", str(cid or "")):
+            raise KeyError(cid)
+        return self.runs / "conversations" / f"{cid}.json"
+
+    def conversation(self, cid: str) -> dict:
+        path = self._conv_path(cid)
+        if not path.exists():
+            raise KeyError(cid)
+        return json.load(open(path))
+
+    def _conv_save(self, conv: dict) -> dict:
+        conv["updated"] = time.time()
+        path = self._conv_path(conv["id"])
+        tmp = path.with_suffix(".tmp")
+        with open(tmp, "w") as fh:
+            json.dump(conv, fh, default=str)
+        os.replace(tmp, path)
+        return conv
+
+    def new_conversation(self) -> dict:
+        return self._conv_save({"id": uuid.uuid4().hex[:12], "title": "", "created": time.time(), "items": []})
+
+    def conversations(self) -> list:
+        out = []
+        for path in (self.runs / "conversations").glob("*.json"):
+            try:
+                c = json.load(open(path))
+            except (OSError, ValueError):
+                continue
+            wells = [i for i in c.get("items") or [] if i.get("kind") == "well"]
+            out.append({"id": c["id"], "title": c.get("title") or "", "updated": c.get("updated") or 0,
+                        "wells": [{"name": i.get("name") or "", "inputs": i.get("inputs")} for i in wells],
+                        "questions": sum(i.get("kind") == "question" for i in c.get("items") or [])})
+        return sorted(out, key=lambda c: c["updated"], reverse=True)
+
+    def _conv_add(self, cid, item: dict, title: str = "") -> None:
+        """Append an item to a conversation (a well is kept once, by its inputs' key); the first question names it."""
+        if not cid:
+            return
+        with self.lock:
+            try:
+                conv = self.conversation(cid)
+            except KeyError:
+                return
+            if item["kind"] == "well" and any(i.get("kind") == "well" and i.get("key") == item["key"] for i in conv["items"]):
+                return
+            conv["items"].append(item)
+            if title and not conv.get("title"):
+                conv["title"] = title[:120]
+            self._conv_save(conv)
+
+    def conversation_update(self, cid: str, body: dict) -> dict:
+        with self.lock:
+            conv = self.conversation(cid)
+            if body.get("deleted"):
+                self._conv_path(cid).unlink()
+                return {"id": cid, "deleted": True}
+            if "title" in body:
+                conv["title"] = str(body["title"] or "")[:120]
+            if body.get("remove_well"):
+                conv["items"] = [i for i in conv["items"] if not (i.get("kind") == "well" and i.get("key") == body["remove_well"])]
+            return self._conv_save(conv)
+
     def add_well(self, inputs: dict) -> dict:
         """Start a well: Petrophys interprets it, then writes its contexts (in the background). Returns its key."""
         clean = self._inputs(inputs)
         key = P.key_of(clean)
+        self._conv_add(inputs.get("conversation"), {"kind": "well", "key": key, "inputs": clean,
+                                                    "name": str(inputs.get("name") or os.path.basename(clean["las"]))})
         with self.lock:
             well = self.wells.get(key)
             if well and well["state"] != "error":
@@ -347,6 +418,7 @@ class App:
                   self.runs / "questions")
         with self.lock:
             self.jobs[job.id] = job
+        self._conv_add(body.get("conversation"), {"kind": "question", "id": job.id}, title=question)
         self.asks.submit(self._run_question, job, wells)
         return {"id": job.id}
 
@@ -701,6 +773,18 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(body)
                 return None
+            if method == "POST" and what == "check":
+                body = self._payload()
+                return self._json(P.check(str(body.get("kind") or ""), body.get("path"), body.get("las")))
+            if method == "GET" and what == "conversations":
+                return self._json(app.conversations())
+            if what == "conversation":
+                if method == "POST" and not arg:
+                    return self._json(app.new_conversation())
+                if method == "GET" and arg:
+                    return self._json(app.conversation(arg))
+                if method == "POST" and arg:
+                    return self._json(app.conversation_update(arg, self._payload()))
             if method == "POST" and what == "preview":
                 return self._json(app.preview(self._payload()))
             if what == "well":
