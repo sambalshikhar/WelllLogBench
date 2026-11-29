@@ -32,3 +32,32 @@ from datasets import load_dataset
 ds = load_dataset("sambal/WellLogBench", split="test")
 public = ds.filter(lambda r: r["split"] == "public60")
 ```
+
+## The derived logs
+
+The contexts are statistics of logs that [Petrophys](https://welllogbench.com/petrophys/) derives from each well's LAS
+file: clay volume, total and effective porosity, mineral volumes, water saturation, permeability, the net-reservoir
+and net-pay flags. To get those derived logs for a benchmark well, interpret its LAS file from the dataset's [`wells/`](https://huggingface.co/datasets/sambal/WellLogBench/tree/main/wells) folder with
+`petrophys.interpret` and the basin's context profile:
+
+```python
+import petrophys as pp                      # pip install "petrophys>=3.0.0"
+
+r = pp.interpret("wells/geolink/las/30_6-5.las", context_profile="geolink")
+r = pp.interpret("wells/costa/las/HW-3.las", context_profile="costa")
+r = pp.interpret("wells/danish/las/elin-1.las", context_profile="danish",
+                 formations="wells/danish/formation_tops.xlsx")
+
+logs = r.well.to_dataframe()                # the measured and the derived curves, one row per depth
+r.well.to_las("elin-1_interpreted.las")     # or as a LAS file
+```
+
+| Basin | `context_profile` | Also pass |
+|---|---|---|
+| GeoLink | `"geolink"` | nothing |
+| COSTA | `"costa"` | nothing |
+| Danish | `"danish"` | `formations=` the Danish tops workbook, `wells/danish/formation_tops.xlsx` |
+
+The profile fixes every setting of the interpretation, so the logs are the ones the contexts were computed from: the
+statistics of `r.well` over a context group's depths are that group's context statistics. A profile takes the LAS file
+as it is in `wells/` and accepts no other setting.

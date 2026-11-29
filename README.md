@@ -76,7 +76,9 @@ used to find hydrocarbon-bearing zones and characterize reservoirs.
   cross-formation questions are answered in two stages: one analysis per well or formation, then a synthesis.
 - **Structured contexts**: [Petrophys](https://welllogbench.com/petrophys/) turns raw LAS logs into compact,
   lithology-aware statistics per well, formation and lithology group; models answer from these contexts. The LAS files
-  of the 40 wells, their formation tables and the lithology codes are in the dataset's [`wells/`](https://huggingface.co/datasets/sambal/WellLogBench/tree/main/wells) folder.
+  of the 40 wells, their formation tables and the lithology codes are in the dataset's [`wells/`](https://huggingface.co/datasets/sambal/WellLogBench/tree/main/wells) folder. To get
+  the derived logs the contexts were computed from, run `petrophys.interpret(las, context_profile=...)` with the basin's
+  profile (`"geolink"`, `"costa"` or `"danish"`): [docs/data.md](docs/data.md#the-derived-logs).
 - **Dynamic Feature Selection (DFS)**: the model first sees only the context's schema with the question, selects the keys
   it needs, and answers from the reduced context (up to 70% fewer input tokens).
 - **Public data**: the well data come from GEOLINK and the Norwegian Offshore Directorate (GeoLink), Heriot-Watt
