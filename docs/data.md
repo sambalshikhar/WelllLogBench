@@ -61,3 +61,35 @@ r.well.to_las("elin-1_interpreted.las")     # or as a LAS file
 The profile fixes every setting of the interpretation, so the logs are the ones the contexts were computed from: the
 statistics of `r.well` over a context group's depths are that group's context statistics. A profile takes the LAS file
 as it is in `wells/` and accepts no other setting.
+
+## The formations
+
+`petrophys.interpret` with a profile attaches no formations: it returns the logs of the whole well. The formations
+come in when the contexts are written, from each basin's formation table:
+
+| Basin | The formations come from | Passed as |
+|---|---|---|
+| GeoLink | the Norwegian Offshore Directorate's stratigraphic picks: `wells/geolink/NPD stratigraphic picks north sea.xlsx`, the workbook of the GeoLink release | `formations=` |
+| COSTA | Petrophys itself: one reservoir interval per well, KHARAIB-2 (the same intervals are in `wells/costa/formations.csv`) | nothing |
+| Danish | `wells/danish/formation_tops.xlsx` | `formations=` |
+
+For a GeoLink well, Petrophys takes the well's picks that name a group, a formation or a member (`GP.`, `FM.`, `MB.`),
+orders them by depth, and lets each run from its own top to the next deeper pick. The formation names of the contexts
+are the names of the picks: in 30/6-5, for example, `BAAT GP. TOP`, `NESS FM. TOP` and `ETIVE FM. TOP`. Inside a
+formation, the lithology groups come from the LAS file's `LITHOLOGY_GEOLINK` curve, named with the codebook
+`wells/lithology_codes.xlsx`. Petrophys does not write GeoLink or Danish contexts without these two tables.
+
+To write a basin's contexts from its files:
+
+```python
+pp.export_context("wells/geolink/las", "contexts/geolink", layout="package", context_profile="geolink",
+                  formations="wells/geolink/NPD stratigraphic picks north sea.xlsx",
+                  lithology_codes="wells/lithology_codes.xlsx")
+pp.export_context("wells/costa/las", "contexts/costa", layout="package", context_profile="costa")
+pp.export_context("wells/danish/las", "contexts/danish", layout="package", context_profile="danish",
+                  formations="wells/danish/formation_tops.xlsx", lithology_codes="wells/lithology_codes.xlsx")
+```
+
+Checked with Petrophys 3.0.0 on GeoLink well 30/6-5: its 1,092 single-formation context files come out as the
+benchmark's, file for file, except the statistics of the `ELECTROFACIES` curve in the 182 files of the numerical
+category.
