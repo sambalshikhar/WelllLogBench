@@ -4,8 +4,8 @@ The repository serves and evaluates the post-trained (GRPO) checkpoints of the t
 
 | Model | Checkpoint | vLLM config (AMD; NVIDIA: `nvidia/<name>`) |
 |---|---|---|
-| K2-Horizon-7B post-trained | [sambal/k2-horizon-7b-grpo-checkpoint-200](https://huggingface.co/sambal/k2-horizon-7b-grpo-checkpoint-200) | `configs/vllm/k2-horizon-7b-grpo.yaml` |
-| K2-Horizon-3.7B post-trained | [sambal/k2-horizon-3.7b-grpo-checkpoint-320](https://huggingface.co/sambal/k2-horizon-3.7b-grpo-checkpoint-320) | `configs/vllm/k2-horizon-3.7b-grpo.yaml` |
+| WellLogLLM-7B (post-trained K2-Horizon-7B) | [sambal/WellLogLLM-7B](https://huggingface.co/sambal/WellLogLLM-7B) | `configs/vllm/k2-horizon-7b-grpo.yaml` |
+| WellLogLLM-3.7B (post-trained K2-Horizon-3.7B) | [sambal/WellLogLLM-3.7B](https://huggingface.co/sambal/WellLogLLM-3.7B) | `configs/vllm/k2-horizon-3.7b-grpo.yaml` |
 
 Paper scores (Overall, 0–100): 7B 65.8 public / 65.6 private, 3.7B 63.9 public / 64.3 private. The paper's WellLogLLM-7B
 and -3.7B rows (66.6 and 64.6 public) add GRCO experience rules at inference time, which this repository does not include.
@@ -15,20 +15,20 @@ and -3.7B rows (66.6 and 64.6 public) add GRCO experience rules at inference tim
 On NVIDIA GPUs (vLLM >= 0.30):
 
 ```bash
-hf download sambal/k2-horizon-7b-grpo-checkpoint-200 --local-dir models/k2-horizon-7b-grpo
-welllogbench serve --vllm-config nvidia/k2-horizon-7b-grpo --model models/k2-horizon-7b-grpo --port 8000 \
+hf download sambal/WellLogLLM-7B --local-dir models/WellLogLLM-7B
+welllogbench serve --vllm-config nvidia/k2-horizon-7b-grpo --model models/WellLogLLM-7B --port 8000 \
     --gpus 0,1,2,3 -- --data-parallel-size 4
 welllogbench serve --vllm-config nvidia/qwen3-next-numerical-judge --port 8001 --gpus 4,5,6,7
-welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/k2-horizon-7b-grpo \
+welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/WellLogLLM-7B \
     --run-dir runs/k2h7b-grpo --numerical-endpoint http://localhost:8001/v1 --cells-per-endpoint 8
 ```
 
 On AMD GPUs (ROCm), the paper's recipe:
 
 ```bash
-welllogbench serve --vllm-config k2-horizon-7b-grpo --model models/k2-horizon-7b-grpo --port 8000 --gpus 0,1
+welllogbench serve --vllm-config k2-horizon-7b-grpo --model models/WellLogLLM-7B --port 8000 --gpus 0,1
 welllogbench serve --vllm-config qwen3-next-numerical-judge --port 8001 --gpus 4,5,6,7
-welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/k2-horizon-7b-grpo \
+welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/WellLogLLM-7B \
     --run-dir runs/k2h7b-grpo --numerical-endpoint http://localhost:8001/v1
 welllogbench submit-file --run-dir runs/k2h7b-grpo            # for a private40 score
 ```

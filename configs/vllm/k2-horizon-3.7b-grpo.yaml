@@ -13,7 +13,7 @@
 # - hf_overrides supplies the standard Llama tensor-parallel plan, which the remote code lacks; it is needed for
 #   tensor_parallel_size > 1 (drop it if you serve with tensor_parallel_size: 1).
 # - VLLM_ROCM_USE_AITER=0 is the ROCm setting of the published runs; it has no effect on CUDA.
-model: sambal/k2-horizon-3.7b-grpo-checkpoint-320
+model: sambal/WellLogLLM-3.7B
 served_model_name: k2think-horizon7b-grpo        # pinned by the welllog-llm-grpo profile (same name for 7B and 3.7B)
 tensor_parallel_size: 2
 max_model_len: 262144

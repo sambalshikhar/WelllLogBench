@@ -16,8 +16,8 @@
   <a href="https://welllogbench.com"><img src="https://img.shields.io/badge/website-welllogbench.com-1f78b4" alt="Website"></a>
   <a href="https://welllogbench.com/leaderboard"><img src="https://img.shields.io/badge/leaderboard-welllogbench.com-1f78b4" alt="Leaderboard"></a>
   <a href="https://huggingface.co/datasets/sambal/WellLogBench"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20dataset-sambal%2FWellLogBench-yellow" alt="Dataset"></a>
-  <a href="https://huggingface.co/sambal/k2-horizon-7b-grpo-checkpoint-200"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20model-K2--Horizon--7B%20post--trained-6a3d9a" alt="K2-Horizon-7B post-trained"></a>
-  <a href="https://huggingface.co/sambal/k2-horizon-3.7b-grpo-checkpoint-320"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20model-K2--Horizon--3.7B%20post--trained-6a3d9a" alt="K2-Horizon-3.7B post-trained"></a>
+  <a href="https://huggingface.co/sambal/WellLogLLM-7B"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20model-WellLogLLM--7B-6a3d9a" alt="WellLogLLM-7B"></a>
+  <a href="https://huggingface.co/sambal/WellLogLLM-3.7B"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20model-WellLogLLM--3.7B-6a3d9a" alt="WellLogLLM-3.7B"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-3776ab" alt="Python 3.10+">
 </p>
 
@@ -32,6 +32,13 @@
 This repository holds the data loader, evaluation harness and WellLogLLM reproduction for the paper *Expert-Reviewed
 Benchmark and Domain-Specialized LLM for Subsurface Well-Log Interpretation* (Shikhar et al., 2026), and the tools to run
 WellLogLLM on wells of your own.
+
+| To | Read |
+|---|---|
+| score a model on the benchmark | [Quickstart](#quickstart) and [Evaluate any model](#evaluate-any-model) |
+| reproduce WellLogLLM's results | [Reproduce WellLogLLM](#reproduce-welllogllm) |
+| ask WellLogLLM about a well of your own | [Your own wells](#your-own-wells): a page in your browser, or the command line |
+| put a model on the leaderboard | [The private split and the leaderboard](#the-private-split-and-the-leaderboard) |
 
 ## The open stack
 
@@ -70,8 +77,9 @@ used to find hydrocarbon-bearing zones and characterize reservoirs.
   lithology-aware statistics per well, formation and lithology group; models answer from these contexts.
 - **Dynamic Feature Selection (DFS)**: the model first sees only the context's schema with the question, selects the keys
   it needs, and answers from the reduced context (up to 70% fewer input tokens).
-- **Splits**: public60 (646 questions, references included) and private40 (429 questions, references held out for the
-  leaderboard).
+- **Splits**: public60 (646 questions, reference answers included) and private40 (429 questions, reference answers
+  held out). You score the public split yourself; the private split is scored through the
+  [leaderboard](#the-private-split-and-the-leaderboard).
 
 ## Install
 
@@ -90,15 +98,16 @@ Serve a model and the numerical judge, then answer, judge and score the public s
 
 ```bash
 # NVIDIA GPUs (vLLM >= 0.30): configs in configs/vllm/nvidia/
-welllogbench serve --vllm-config nvidia/k2-horizon-7b-grpo --model models/k2-horizon-7b-grpo --port 8000 --gpus 0
+hf download sambal/WellLogLLM-7B --local-dir models/WellLogLLM-7B
+welllogbench serve --vllm-config nvidia/k2-horizon-7b-grpo --model models/WellLogLLM-7B --port 8000 --gpus 0
 welllogbench serve --vllm-config nvidia/qwen3-next-numerical-judge --port 8001 --gpus 4,5,6,7
 
 export OPENAI_API_KEY=sk-...       # reference judge (GPT-5)
-welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/k2-horizon-7b-grpo \
-    --split public60 --run-dir runs/k2h7b --numerical-endpoint http://localhost:8001/v1
+welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/WellLogLLM-7B \
+    --split public60 --run-dir runs/welllogllm-7b --numerical-endpoint http://localhost:8001/v1
 ```
 
-Results land in `runs/k2h7b/RESULTS.md` (table), `results.json` and `scores_per_answer.csv`. Every step resumes where it
+Results land in `runs/welllogllm-7b/RESULTS.md` (table), `results.json` and `scores_per_answer.csv`. Every step resumes where it
 stopped when you re-run the same command. Add `--limit 1` for a quick smoke test (one question per basin, type and
 category).
 
@@ -108,10 +117,10 @@ category).
 | `serve` | start a vLLM server from a config in `configs/vllm/` (`--dry-run` prints the command) |
 | `run` | inference (`--mode infer`), judging and scoring (`--mode eval`), or both (default) |
 | `queue`, `worker` | multi-node runs: a work queue on a shared filesystem and one worker per node |
-| `submit-file` | write the leaderboard submission file of a run |
+| `submit-file` | write the leaderboard submission file of a run (see [the private split](#the-private-split-and-the-leaderboard)) |
 | `scores` | recompute the score tables of a run from its judge files |
 | `wells` | your own wells: Petrophys contexts from your logs, your questions, answers (`context`, `add`, `ask`, `list`) |
-| `ui` | the WellLogLLM page on your computer: a conversation in which you upload a LAS file, see what Petrophys computed, and ask |
+| `ui` | your own wells in a page on your computer: a conversation in which you upload a LAS file, see what Petrophys computed, and ask |
 
 ## Evaluate any model
 
@@ -136,19 +145,19 @@ reasoning models and every option, and [docs/vllm.md](docs/vllm.md) for the serv
 ## Reproduce WellLogLLM
 
 The `welllog-llm-grpo` profile builds the prompts of the post-training layout (with DFS) and runs the two-stage multi-well
-and cross-formation pipeline, including the stage-2 synthesis. It serves the post-trained K2-Horizon checkpoints:
+and cross-formation pipeline, including the stage-2 synthesis. The post-trained checkpoints are on Hugging Face:
 
 | Model | Checkpoint | NVIDIA config | AMD (ROCm) config |
 |---|---|---|---|
-| K2-Horizon-7B post-trained | [sambal/k2-horizon-7b-grpo-checkpoint-200](https://huggingface.co/sambal/k2-horizon-7b-grpo-checkpoint-200) | `nvidia/k2-horizon-7b-grpo` | `k2-horizon-7b-grpo` |
-| K2-Horizon-3.7B post-trained | [sambal/k2-horizon-3.7b-grpo-checkpoint-320](https://huggingface.co/sambal/k2-horizon-3.7b-grpo-checkpoint-320) | `nvidia/k2-horizon-3.7b-grpo` | `k2-horizon-3.7b-grpo` |
+| WellLogLLM-7B (post-trained K2-Horizon-7B) | [sambal/WellLogLLM-7B](https://huggingface.co/sambal/WellLogLLM-7B) | `nvidia/k2-horizon-7b-grpo` | `k2-horizon-7b-grpo` |
+| WellLogLLM-3.7B (post-trained K2-Horizon-3.7B) | [sambal/WellLogLLM-3.7B](https://huggingface.co/sambal/WellLogLLM-3.7B) | `nvidia/k2-horizon-3.7b-grpo` | `k2-horizon-3.7b-grpo` |
 
 ```bash
-hf download sambal/k2-horizon-7b-grpo-checkpoint-200 --local-dir models/k2-horizon-7b-grpo
-welllogbench serve --vllm-config nvidia/k2-horizon-7b-grpo --model models/k2-horizon-7b-grpo --port 8000 \
+hf download sambal/WellLogLLM-7B --local-dir models/WellLogLLM-7B
+welllogbench serve --vllm-config nvidia/k2-horizon-7b-grpo --model models/WellLogLLM-7B --port 8000 \
     -- --data-parallel-size 8                                    # one copy per GPU of an 8-GPU node
-welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/k2-horizon-7b-grpo \
-    --run-dir runs/k2h7b --numerical-endpoint http://localhost:8001/v1
+welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/WellLogLLM-7B \
+    --run-dir runs/welllogllm-7b --numerical-endpoint http://localhost:8001/v1
 ```
 
 - **NVIDIA** (`configs/vllm/nvidia/`): vLLM >= 0.30, which has a native K2-Horizon model and its `k2_horizon` reasoning
@@ -164,25 +173,34 @@ welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 
   the paper's runs.
 - COSTA and Danish prompts state depths in ft, GeoLink prompts in m.
 
-The paper's WellLogLLM rows add GRCO experience rules at inference time, which are not part of this repository. Details:
-[docs/reproduce.md](docs/reproduce.md).
+Evaluated with this repository, the two checkpoints give the *post-trained* rows of the
+[results table](#results-reported-in-the-paper). The paper's WellLogLLM rows add GRCO experience rules at inference time,
+which are not part of this repository. Details: [docs/reproduce.md](docs/reproduce.md).
 
 ## Your own wells
 
 WellLogLLM answers questions about any well Petrophys can read, in a page on your own computer or from the command
 line. Either way Petrophys interprets your logs into the benchmark's context layout and the benchmark's own pipeline
-answers: for WellLogLLM, the post-trained prompt builder with Dynamic Feature Selection.
+answers: for WellLogLLM, the post-trained prompt builder with Dynamic Feature Selection. There is no agent and no
+loop: Petrophys interprets the well once, the model selects the context keys the question needs, and it answers in one
+pass.
 
 ### In a page: `welllogbench ui`
 
-```bash
-pip install -e ".[wells]"                                     # Petrophys
-welllogbench ui --endpoint http://localhost:8000/v1 --open    # http://localhost:7870
-```
-
 <p align="center">
-  <img src="docs/images/ui-viewer.png" alt="The WellLogLLM page's log viewer: lithology and formations, the measured logs, Petrophys's results, the mineral volumes and the flags" width="860">
+  <img src="docs/images/ui-well.png" alt="The WellLogLLM page: the conversations on the left, a well's card with the log viewer, and the question box under it" width="860">
 </p>
+
+Serve a model, then start the page:
+
+```bash
+pip install -e ".[wells]"          # Petrophys
+welllogbench download              # the prompt templates come with the benchmark data
+hf download sambal/WellLogLLM-3.7B --local-dir models/WellLogLLM-3.7B
+welllogbench serve --vllm-config nvidia/k2-horizon-3.7b-grpo --model models/WellLogLLM-3.7B \
+    --port 8000 --gpus 0
+welllogbench ui --endpoint http://localhost:8000/v1 --open     # http://localhost:7870
+```
 
 The page works as a conversation, with your conversations listed on the left:
 
@@ -199,11 +217,23 @@ The page works as a conversation, with your conversations listed on the left:
    across them. Each answer shows its stages: the keys Dynamic Feature Selection keeps, the prompt as it is sent,
    and the answer as it is written.
 
-<p align="center">
-  <img src="docs/images/ui-answer.png" alt="A question answered in the WellLogLLM page: the Petrophys contexts, the keys kept, the prompt and the answer" width="820">
-</p>
+<table>
+<tr>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/ui-setup.png" alt="Setting up a well in the conversation: the formation tops read and checked, the lithology, the reservoir type, and the values Petrophys will use"><br>
+Setting up a well: every upload is checked, then the reservoir type and the values Petrophys will use.
+</td>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/ui-answer.png" alt="A question answered in the WellLogLLM page: the Petrophys contexts, the keys kept, the prompt and the answer"><br>
+An answer with its stages: the contexts, the keys kept, the prompt, the answer.
+</td>
+</tr>
+</table>
 
-See [docs/ui.md](docs/ui.md).
+The page is served to your own computer only (`127.0.0.1`) unless you pass `--host`. The files you upload, the contexts
+and your conversations stay in the folder given by `--runs` (default `./welllogbench-ui`). Any model behind an
+OpenAI-compatible endpoint can answer: for a model other than WellLogLLM, choose `dfs` or `full-context` under
+**Model**. See [docs/ui.md](docs/ui.md) for the table layouts, the viewer and every option.
 
 ### From the command line: `welllogbench wells`
 
@@ -212,7 +242,7 @@ welllogbench wells context my_logs/ --out my_wells --name myfield --formations f
     --setting rw=0.07 --setting rw_meas_temp="230 degF"
 welllogbench wells ask --data my_wells --category porosity --well 30_6-5 --formation "BRENT GP" \
     --question "How does effective porosity vary through the Brent Group, and which intervals have the best porosity?" \
-    --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/k2-horizon-7b-grpo \
+    --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/WellLogLLM-7B \
     --run-dir runs/my_wells
 ```
 
@@ -235,28 +265,79 @@ sub-metrics are grouped into four rubrics:
 
 **Overall (W) = 0.4·RA + 0.2·(Trust + Style + RQ)**, per answer, averaged over a split, on a 0–100 scale. The reference
 judge runs as concurrent calls (`--judge-mode sync`) or through the OpenAI Batch API (`--judge-mode batch`, then
-`batch-collect`). Only public60 questions are judged locally. See [docs/scoring.md](docs/scoring.md).
+`batch-collect`). Only public60 questions are judged locally: the private split's reference answers are
+[held out](#the-private-split-and-the-leaderboard). See [docs/scoring.md](docs/scoring.md).
 
-## Leaderboard
+## The private split and the leaderboard
 
-| Split | Questions | References | Scored by |
+| Split | Questions | Reference answers | Scored by |
 |---|---|---|---|
 | public60 | 646 | included | you, with this repository |
-| private40 | 429 | held out | the leaderboard on [welllogbench.com](https://welllogbench.com/leaderboard) |
+| private40 | 429 | held out | the WellLogBench team, for the leaderboard on [welllogbench.com](https://welllogbench.com/leaderboard) |
 
-To appear on the leaderboard, answer all 1,075 questions, write the submission file and upload it:
+The private split holds 429 of the 1,075 questions: about 40% of every basin, reasoning level and category.
 
-```bash
-welllogbench run --profile full-context ... --mode infer --run-dir runs/my-model       # all questions, both splits
-welllogbench submit-file --run-dir runs/my-model --model-name my-model                 # -> runs/my-model/submission.jsonl
-```
+| | GeoLink | COSTA | Danish | Single-formation | Multi-well | Cross-formation |
+|---|---|---|---|---|---|---|
+| public60 | 400 | 167 | 79 | 205 | 257 | 184 |
+| private40 | 267 | 104 | 58 | 142 | 167 | 120 |
 
-Then sign in on [welllogbench.com](https://welllogbench.com), open **Submit**, choose the split, and upload
-`submission.jsonl`. Submissions are reviewed and scored on the held-out references; their status shows on the site. See
-[docs/leaderboard.md](docs/leaderboard.md).
+Its questions and Petrophys contexts come with the dataset, like the public ones. Only the expert reference answers are
+kept back, so a model can answer the private questions but its answers cannot be judged locally. The private score is
+the same Overall, from the same judges, on references nobody outside the team has seen: it shows whether a public score
+holds on unseen references. For the models in the paper the two scores differ by 1.3 points at most.
 
-Overall scores (0–100) reported in the paper (public: Table 2; private: Table 27; K2-Horizon base models: Table 18).
-External models and base models use the full context; post-trained models use DFS.
+### Submit a model
+
+1. **Answer the questions.** Any profile works. `--mode infer` only answers, so no judge is needed:
+
+   ```bash
+   welllogbench run --profile full-context --served-model-name my-model \
+       --endpoint http://localhost:8000/v1 --mode infer --run-dir runs/my-model \
+       --split private40             # leave --split out to answer both splits
+   ```
+
+2. **Write the submission file.**
+
+   ```bash
+   welllogbench submit-file --run-dir runs/my-model --model-name my-model
+   ```
+
+   `runs/my-model/submission.jsonl` holds one line per answered question (`qa_id`, `question`, `answer`, `type`,
+   `basin`, `category`, `split`). `submission_summary.json` counts the answers per split and lists the questions left
+   without a usable answer (empty, shorter than 200 characters, or unfinished). On the leaderboard these count as
+   missing, so check that private40 shows 429 of 429 before you upload.
+
+3. **Upload it.** On [welllogbench.com](https://welllogbench.com), create an account, confirm your email and sign in,
+   then open **Submit** and give:
+
+   | Field | What to enter |
+   |---|---|
+   | Model Name | the name of your model |
+   | Model Type | open-source or closed-source |
+   | Leaderboard Split | **Private split** for the held-out score, or **Public split** |
+   | Description / Notes | optional: the architecture, the training, the settings |
+   | Results File | `submission.jsonl` (`.jsonl`, `.json` or `.zip`; up to 50 MB, a full file is about 20 MB) |
+
+### After you submit
+
+- **Scoring.** The team scores the file against the held-out references with the judges of this repository, typically
+  within two weeks.
+- **Where you see it.** [My Submissions](https://welllogbench.com/submissions) shows each submission as *Submitted*,
+  then *Evaluated* with its five scores (Overall, RA, Trust, Style, RQ) and any note from the team, or *Not accepted*
+  with the reason. The site sends no emails: the result appears on that page.
+- **On the leaderboard.** When the team lists a scored submission, it appears in the table of its split with a
+  *Community* mark, under a random name given at upload (for example *Amber Shale 41*). Your name, the model's name and
+  your notes are not shown; My Submissions tells you which name is yours.
+- **Limits.** Each account can submit twice in 30 days; the Submit page shows how many submissions you have left.
+  Submissions are open until 31 December 2026.
+
+More in [docs/leaderboard.md](docs/leaderboard.md).
+
+### Results reported in the paper
+
+Overall scores (0–100): public from Table 2, private from Table 27, the K2-Horizon base models from Table 18. External
+models and base models use the full context; post-trained models use DFS.
 
 | Model | Params | Public | Private |
 |---|---|---|---|
@@ -277,8 +358,11 @@ External models and base models use the full context; post-trained models use DF
 | K2-Horizon-7B base | 7B | 57.9 | 56.6 |
 | K2-Horizon-3.7B base | 3.7B | 54.4 | 54.0 |
 
-The post-trained rows are the checkpoints this repository serves and evaluates (`welllog-llm-grpo`). All rows:
-[docs/leaderboard.md](docs/leaderboard.md).
+The post-trained rows are the published checkpoints as this repository runs them (`welllog-llm-grpo`):
+[sambal/WellLogLLM-7B](https://huggingface.co/sambal/WellLogLLM-7B) and
+[sambal/WellLogLLM-3.7B](https://huggingface.co/sambal/WellLogLLM-3.7B). The WellLogLLM rows are the same checkpoints
+with GRCO experience rules added at inference time, which are not part of this repository. All rows, with the four
+rubric scores: [docs/leaderboard.md](docs/leaderboard.md).
 
 ## Cluster runs
 
@@ -286,11 +370,11 @@ For large runs, build a work queue on a shared filesystem and start one `worker`
 locally and drains the queue (any scheduler; a Slurm array example is included):
 
 ```bash
-welllogbench queue build --profile welllog-llm-grpo --run-dir /shared/runs/k2h7b --tokenizer /models/k2-horizon-7b-grpo
-welllogbench worker --run-dir /shared/runs/k2h7b --vllm-config nvidia/k2-horizon-7b-grpo --model /models/k2-horizon-7b-grpo \
+welllogbench queue build --profile welllog-llm-grpo --run-dir /shared/runs/welllogllm-7b --tokenizer /models/WellLogLLM-7B
+welllogbench worker --run-dir /shared/runs/welllogllm-7b --vllm-config nvidia/k2-horizon-7b-grpo --model /models/WellLogLLM-7B \
     --replicas 8                                                 # on each node: 8 servers, one per GPU
-welllogbench queue status --run-dir /shared/runs/k2h7b
-welllogbench run --run-dir /shared/runs/k2h7b --mode eval --judge-mode batch --numerical-endpoint http://judge:8001/v1
+welllogbench queue status --run-dir /shared/runs/welllogllm-7b
+welllogbench run --run-dir /shared/runs/welllogllm-7b --mode eval --judge-mode batch --numerical-endpoint http://judge:8001/v1
 ```
 
 See [docs/cluster.md](docs/cluster.md).

@@ -1,4 +1,4 @@
-# WellLog-LLM post-trained K2-Horizon-7B (GRPO checkpoint 200) (sambal/k2-horizon-7b-grpo-checkpoint-200) on NVIDIA GPUs (CUDA), with vLLM >= 0.30's native K2-Horizon model.
+# WellLog-LLM post-trained K2-Horizon-7B (GRPO checkpoint 200) (sambal/WellLogLLM-7B) on NVIDIA GPUs (CUDA), with vLLM >= 0.30's native K2-Horizon model.
 #   welllogbench serve --vllm-config nvidia/k2-horizon-7b-grpo [--model /path/to/local/checkpoint] [--port 8000]
 #   welllogbench serve --vllm-config nvidia/k2-horizon-7b-grpo -- --data-parallel-size 8      # all 8 GPUs of a node, one port
 # Evaluate with --profile welllog-llm-grpo and pass --tokenizer <local checkpoint dir> for exact prompt budgeting.
@@ -6,7 +6,7 @@
 # The same model and sampling as configs/vllm/k2-horizon-7b-grpo.yaml (the ROCm recipe of the published runs), served by vLLM's
 # native class instead of the Transformers backend: the native class matches the Hugging Face reference to bf16
 # precision. A K2-Horizon-7B (GRPO checkpoint 200) copy fits on one 80 GB GPU with the full 262,144-token context.
-model: sambal/k2-horizon-7b-grpo-checkpoint-200
+model: sambal/WellLogLLM-7B
 served_model_name: k2think-horizon7b-grpo        # pinned by the welllog-llm-grpo profile (same name for 7B and 3.7B)
 tensor_parallel_size: 1                           # one model copy per GPU
 data_parallel_size: 1                             # copies in this server: 8 uses a whole 8-GPU node behind one port

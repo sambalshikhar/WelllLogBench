@@ -4,7 +4,7 @@
 starts one such server per replica on a cluster node. vLLM itself is installed separately.
 
 ```bash
-welllogbench serve --vllm-config k2-horizon-7b-grpo --model /models/k2-horizon-7b-grpo --port 8000 --gpus 0,1
+welllogbench serve --vllm-config k2-horizon-7b-grpo --model /models/WellLogLLM-7B --port 8000 --gpus 0,1
 welllogbench serve --vllm-config my-model.yaml --dry-run          # print the command and its environment
 welllogbench serve --vllm-config my-model.yaml -- --seed 0        # arguments after -- are appended
 ```
@@ -19,14 +19,14 @@ welllogbench serve --vllm-config my-model.yaml -- --seed 0        # arguments af
 
 | Config | Model | Served name | GPUs per copy |
 |---|---|---|---|
-| `nvidia/k2-horizon-7b-grpo.yaml` | sambal/k2-horizon-7b-grpo-checkpoint-200 | `k2think-horizon7b-grpo` | 1 |
-| `nvidia/k2-horizon-3.7b-grpo.yaml` | sambal/k2-horizon-3.7b-grpo-checkpoint-320 | `k2think-horizon7b-grpo` | 1 |
+| `nvidia/k2-horizon-7b-grpo.yaml` | sambal/WellLogLLM-7B | `k2think-horizon7b-grpo` | 1 |
+| `nvidia/k2-horizon-3.7b-grpo.yaml` | sambal/WellLogLLM-3.7B | `k2think-horizon7b-grpo` | 1 |
 | `nvidia/qwen3-next-numerical-judge.yaml` | Qwen/Qwen3-Next-80B-A3B-Instruct | `qwen3next-judge` | 4 (TP4, 80 GB GPUs) |
 
 ```bash
 pip install "vllm>=0.30"                                       # or: pip install -e ".[vllm]"
-welllogbench serve --vllm-config nvidia/k2-horizon-3.7b-grpo --model models/k2-horizon-3.7b-grpo --port 8000 --gpus 0
-welllogbench serve --vllm-config nvidia/k2-horizon-3.7b-grpo --model models/k2-horizon-3.7b-grpo --port 8000 \
+welllogbench serve --vllm-config nvidia/k2-horizon-3.7b-grpo --model models/WellLogLLM-3.7B --port 8000 --gpus 0
+welllogbench serve --vllm-config nvidia/k2-horizon-3.7b-grpo --model models/WellLogLLM-3.7B --port 8000 \
     --gpus 0,1,2,3,4,5,6,7 -- --data-parallel-size 8              # a whole node behind one port
 welllogbench serve --vllm-config nvidia/qwen3-next-numerical-judge --port 8001 --gpus 4,5,6,7
 ```
@@ -46,8 +46,8 @@ The configs in `configs/vllm/` reproduce the serving recipe the paper's numbers 
 
 | Config | Model | Served name | GPUs |
 |---|---|---|---|
-| `k2-horizon-7b-grpo.yaml` | sambal/k2-horizon-7b-grpo-checkpoint-200 | `k2think-horizon7b-grpo` | 2 (TP2) |
-| `k2-horizon-3.7b-grpo.yaml` | sambal/k2-horizon-3.7b-grpo-checkpoint-320 | `k2think-horizon7b-grpo` | 2 (TP2) |
+| `k2-horizon-7b-grpo.yaml` | sambal/WellLogLLM-7B | `k2think-horizon7b-grpo` | 2 (TP2) |
+| `k2-horizon-3.7b-grpo.yaml` | sambal/WellLogLLM-3.7B | `k2think-horizon7b-grpo` | 2 (TP2) |
 | `qwen3-next-numerical-judge.yaml` | Qwen/Qwen3-Next-80B-A3B-Instruct | `qwen3next-judge` | 4 (TP4, expert parallel) |
 | `custom-model.example.yaml` | template for any HF model | your choice | your choice |
 

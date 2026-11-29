@@ -1,5 +1,5 @@
-# WellLog-LLM GRPO checkpoints: K2-Horizon-7B GRPO (sambal/k2-horizon-7b-grpo-checkpoint-200) and
-# K2-Horizon-3.7B GRPO (sambal/k2-horizon-3.7b-grpo-checkpoint-320). Serve either with configs/vllm/k2-horizon-*-grpo.yaml;
+# WellLog-LLM GRPO checkpoints: K2-Horizon-7B GRPO (sambal/WellLogLLM-7B) and
+# K2-Horizon-3.7B GRPO (sambal/WellLogLLM-3.7B). Serve either with configs/vllm/k2-horizon-*-grpo.yaml;
 # both are served as k2think-horizon7b-grpo, the name pinned below.
 # Prompts follow the GRPO training layout (TD3_GS480_ALIGN, frozen templates in data/assets) with Dynamic Feature Selection.
 # Multi/cross: stage-1 per well / formation (union feature menu, singles selection prompt, training-contract prompt,

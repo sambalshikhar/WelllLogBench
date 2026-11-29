@@ -15,7 +15,7 @@ claims work until the queue is empty. Nothing is tied to a particular scheduler.
    with the queue and used by every worker):
 
    ```bash
-   welllogbench queue build --profile welllog-llm-grpo --run-dir /shared/runs/k2h7b --tokenizer /models/k2-horizon-7b-grpo
+   welllogbench queue build --profile welllog-llm-grpo --run-dir /shared/runs/k2h7b --tokenizer /models/WellLogLLM-7B
    ```
 
    One cell is one driver invocation; `--questions-per-cell 1` (default) balances load best.
@@ -25,10 +25,10 @@ claims work until the queue is empty. Nothing is tied to a particular scheduler.
    ```bash
    # NVIDIA (vLLM >= 0.30): 8 servers, one GPU each, on an 8-GPU node
    welllogbench worker --run-dir /shared/runs/k2h7b --vllm-config nvidia/k2-horizon-7b-grpo \
-       --model /models/k2-horizon-7b-grpo --replicas 8 --slots-per-server 4
+       --model /models/WellLogLLM-7B --replicas 8 --slots-per-server 4
    # AMD (ROCm), the paper's recipe: 4 servers x TP2 on an 8-GPU node
    welllogbench worker --run-dir /shared/runs/k2h7b --vllm-config configs/vllm/k2-horizon-7b-grpo.yaml \
-       --model /models/k2-horizon-7b-grpo --replicas 4 --visible-devices-env HIP_VISIBLE_DEVICES
+       --model /models/WellLogLLM-7B --replicas 4 --visible-devices-env HIP_VISIBLE_DEVICES
    # servers already running on the node (e.g. one data-parallel server per node)
    welllogbench worker --run-dir /shared/runs/k2h7b --endpoint http://localhost:8000/v1 --slots-per-server 32
    ```
@@ -39,7 +39,7 @@ claims work until the queue is empty. Nothing is tied to a particular scheduler.
    - Slurm: `scripts/cluster/slurm_workers.sbatch` (array job; edit the `#SBATCH` header):
 
      ```bash
-     RUN=/shared/runs/k2h7b VLLM_CONFIG=configs/vllm/k2-horizon-7b-grpo.yaml MODEL=/models/k2-horizon-7b-grpo \
+     RUN=/shared/runs/k2h7b VLLM_CONFIG=configs/vllm/k2-horizon-7b-grpo.yaml MODEL=/models/WellLogLLM-7B \
          sbatch --array=0-15 scripts/cluster/slurm_workers.sbatch
      ```
 

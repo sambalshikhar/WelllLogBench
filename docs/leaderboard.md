@@ -6,7 +6,17 @@
 | private40 | 429 | held out | the leaderboard on [welllogbench.com](https://welllogbench.com) |
 
 The private40 questions and contexts are released; only their reference answers are held out, so the private score
-measures the same task on unseen references.
+measures the same task on unseen references. The split holds about 40% of every basin, reasoning level and category:
+
+| | GeoLink | COSTA | Danish | Single-formation | Multi-well | Cross-formation |
+|---|---|---|---|---|---|---|
+| public60 | 400 | 167 | 79 | 205 | 257 | 184 |
+| private40 | 267 | 104 | 58 | 142 | 167 | 120 |
+
+| | Porosity | Permeability | Saturation | Lithology | Hydrocarbon | Numerical |
+|---|---|---|---|---|---|---|
+| public60 | 107 | 121 | 111 | 112 | 107 | 88 |
+| private40 | 71 | 77 | 77 | 77 | 71 | 56 |
 
 ## Submitting
 
@@ -30,15 +40,27 @@ measures the same task on unseen references.
 
 3. Upload it on [welllogbench.com](https://welllogbench.com):
 
-   - Sign in (create an account and confirm your email first), then open **Submit**.
-   - Give the model name, whether it is open-source or closed, the split to score (**Private split** for the
+   - Create an account, confirm your email and sign in, then open **Submit**.
+   - Give the model name, whether it is open-source or closed-source, the split to score (**Private split** for the
      leaderboard's held-out score, **Public split** for the public one) and, optionally, notes on the model and settings.
-   - Attach `submission.jsonl` (`.jsonl`, `.json` or `.zip`; at most 100 MB by default). Each account can submit twice in
-     30 days by default; the page shows your remaining submissions and whether submissions are open.
+   - Attach `submission.jsonl` (`.jsonl`, `.json` or `.zip`; up to 50 MB, a full file is about 20 MB). The page counts
+     the answers per split before it uploads.
 
-   The submission is stored privately with the status *pending*. The maintainers score it against the held-out references
-   with the judges in this repository and publish the scores; the **Status** page shows its progress and, once scored,
-   its rubric scores.
+## After you submit
+
+| On [My Submissions](https://welllogbench.com/submissions) | Meaning |
+|---|---|
+| *Submitted* | the file is stored privately and waits to be scored |
+| *Evaluated* | scored: the page shows Overall, RA, Trust, Style and RQ, and any note from the team |
+| *Not accepted* | not scored, with the reason (for example a file without private40 answers) |
+
+- The team scores the file against the held-out references with the judges in this repository, typically within two
+  weeks. The site sends no emails: the result appears on My Submissions.
+- When the team lists a scored submission on the leaderboard, it appears in the table of the split it was scored on,
+  ranked by Overall with a *Community* mark, under a random name given at upload (for example *Amber Shale 41*). Your
+  name, the model's name and your notes are not shown; My Submissions tells you which name is yours.
+- Each account can submit twice in 30 days. The Submit page shows how many submissions you have left, when the next
+  one opens, and whether submissions are open. They are open until 31 December 2026.
 
 ## Results reported in the paper
 

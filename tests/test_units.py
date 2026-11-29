@@ -49,8 +49,8 @@ def k2h_expected(model, plugin, port="8000"):
 
 def test_vllm_configs():
     plugin = os.path.join(ROOT, "configs", "vllm", "ifm_think_reasoning_parser.py")
-    for name, model in (("k2-horizon-7b-grpo", "sambal/k2-horizon-7b-grpo-checkpoint-200"),
-                        ("k2-horizon-3.7b-grpo", "sambal/k2-horizon-3.7b-grpo-checkpoint-320")):
+    for name, model in (("k2-horizon-7b-grpo", "sambal/WellLogLLM-7B"),
+                        ("k2-horizon-3.7b-grpo", "sambal/WellLogLLM-3.7B")):
         cfg = serve.load_config(name)
         assert serve.build_argv(cfg) == k2h_expected(model, plugin), name
         assert serve.build_argv(cfg, port=8123, model="/ckpt") == k2h_expected("/ckpt", plugin, "8123")
@@ -70,7 +70,7 @@ def test_serve_dry_run():
     env = dict(t.split("=", 1) for t in toks[:2])
     assert env == {"VLLM_ROCM_USE_AITER": "0", "CUDA_VISIBLE_DEVICES": "0,1"}, env
     plugin = os.path.join(ROOT, "configs", "vllm", "ifm_think_reasoning_parser.py")
-    assert toks[2:] == k2h_expected("sambal/k2-horizon-7b-grpo-checkpoint-200", plugin, "8005") + ["--seed", "1"], toks
+    assert toks[2:] == k2h_expected("sambal/WellLogLLM-7B", plugin, "8005") + ["--seed", "1"], toks
 
 
 def test_serve_cmd_template_braces():
@@ -100,8 +100,8 @@ def test_vllm_guard():
 
 def test_nvidia_configs():
     """configs/vllm/nvidia: vLLM >= 0.30 native K2-Horizon, one GPU per copy, data parallel behind one port."""
-    for name, model in (("nvidia/k2-horizon-7b-grpo", "sambal/k2-horizon-7b-grpo-checkpoint-200"),
-                        ("nvidia/k2-horizon-3.7b-grpo", "sambal/k2-horizon-3.7b-grpo-checkpoint-320")):
+    for name, model in (("nvidia/k2-horizon-7b-grpo", "sambal/WellLogLLM-7B"),
+                        ("nvidia/k2-horizon-3.7b-grpo", "sambal/WellLogLLM-3.7B")):
         cfg = serve.load_config(name)
         argv = serve.build_argv(cfg)
         assert argv[:5] == ["vllm", "serve", model, "--served-model-name", "k2think-horizon7b-grpo"], argv
