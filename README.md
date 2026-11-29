@@ -19,6 +19,7 @@
   <a href="https://huggingface.co/sambal/WellLogLLM-7B"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20model-WellLogLLM--7B-6a3d9a" alt="WellLogLLM-7B"></a>
   <a href="https://huggingface.co/sambal/WellLogLLM-3.7B"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20model-WellLogLLM--3.7B-6a3d9a" alt="WellLogLLM-3.7B"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-3776ab" alt="Python 3.10+">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-CC%20BY%204.0-lightgrey" alt="License: CC BY 4.0"></a>
 </p>
 
 <p align="center">
@@ -410,4 +411,6 @@ Tests (after `welllogbench download`): `python tests/test_units.py`, `python tes
 }
 ```
 
-License: TBD.
+## License
+
+This repository is released under the [Creative Commons Attribution 4.0 International license](LICENSE) (CC BY 4.0).

@@ -7,6 +7,7 @@ name = "welllogbench"
 version = "1.0.0"
 description = "WellLogBench: expert-reviewed benchmark for subsurface well-log interpretation - evaluation harness and WellLog-LLM GRPO reproduction"
 readme = "README.md"
+license = {text = "CC-BY-4.0"}
 requires-python = ">=3.10"
 dependencies = [
     "openai>=1.40",
