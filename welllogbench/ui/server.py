@@ -20,7 +20,11 @@ Nothing of the pipeline is reimplemented here. A question is answered by the rep
     POST /api/well                  {las, tops, lithology_kind (auto | intervals | curve), lithology_value, lithology_file,
                                     lithology_codes, settings} -> {key}: Petrophys interprets the well, then writes its contexts
     GET  /api/well/KEY              its state, and once interpreted what Petrophys did (petro.summary)
+    GET  /api/well/KEY/logview      what the log viewer can show: every curve, Petrophys's tracks, the lithology, the formations
+    GET  /api/well/KEY/logdata?top=&base=&points=&curves=A,B   those curves over a depth window, thinned for the screen
     GET  /api/well/KEY/figure?top=&base=     Petrophys's own log display of that window (PNG)
+    GET  /api/formats               the layouts of the tops, lithology and codebook tables (Petrophys's input templates)
+    GET  /api/template?kind=        one of those templates, as a file to fill in
     GET  /api/well/KEY/groups?formation=&category=   the lithology groups of a formation's context
     GET  /api/well/KEY/context?formation=&category=&file=   one context document, as Petrophys wrote it
     GET  /api/categories?type=&category=     the sub-categories of a question type and category, with example questions
@@ -286,6 +290,23 @@ class App:
                 "inputs": {k: (os.path.basename(v) if k != "settings" and isinstance(v, str) and os.sep in v else v)
                            for k, v in w["inputs"].items()},
                 "elapsed": round(time.time() - w["started"], 1)}
+
+    def logview(self, key: str) -> dict:
+        """The log viewer's index of a well, with the formations to mark on it (the contexts' once they are written)."""
+        from . import logview as LV
+        w = self.well(key)
+        if not w.get("interp"):
+            raise P.InputError("WHAT: the well is not interpreted yet. FIX: wait for Petrophys to finish.")
+        fms = w["contexts"].get("formations") or [{"name": f["name"], "top": f["top"], "base": f["base"]}
+                                                  for f in (w.get("summary") or {}).get("formations") or []]
+        return {**LV.index(w["interp"]), "formations": [{k: f.get(k) for k in ("name", "top", "base")} for f in fms]}
+
+    def logdata(self, key: str, top: float, base: float, curves: list, points: int) -> dict:
+        from . import logview as LV
+        w = self.well(key)
+        if not w.get("interp"):
+            raise P.InputError("WHAT: the well is not interpreted yet. FIX: wait for Petrophys to finish.")
+        return LV.window(w["interp"], top, base, curves, points)
 
     def figure(self, key: str, top, base) -> tuple:
         w = self.well(key)
@@ -667,6 +688,19 @@ class Handler(BaseHTTPRequestHandler):
                     raise P.InputError(f"WHAT: upload kind {kind!r}. FIX: one of {', '.join(UPLOAD_KINDS)}.")
                 path = app.upload(kind, self.headers.get("X-Filename") or "", self._body(MAX_UPLOAD))
                 return self._json(P.las_info(path) if kind == "las" else {"path": path, "file": os.path.basename(path)})
+            if method == "GET" and what == "formats":
+                return self._json(P.formats())
+            if method == "GET" and what == "template":
+                path = P.template(q.get("kind") or "")
+                name = os.path.basename(path)
+                self.send_response(200)
+                body = Path(path).read_bytes()
+                for k, v in (("Content-Type", "text/csv; charset=utf-8"), ("Content-Length", str(len(body))),
+                             ("Content-Disposition", f'attachment; filename="{name}"'), ("Cache-Control", "no-store")):
+                    self.send_header(k, v)
+                self.end_headers()
+                self.wfile.write(body)
+                return None
             if method == "POST" and what == "preview":
                 return self._json(app.preview(self._payload()))
             if what == "well":
@@ -674,6 +708,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(app.add_well(self._payload()))
                 if method == "GET" and arg and not sub:
                     return self._json(app.well_view(arg))
+                if method == "GET" and sub == "logview":
+                    return self._json(app.logview(arg))
+                if method == "GET" and sub == "logdata":
+                    if num("top") is None or num("base") is None:
+                        raise P.InputError("WHAT: no depth window. FIX: give top and base.")
+                    names = [c for c in (q.get("curves") or "").split(",") if c]
+                    return self._json(app.logdata(arg, num("top"), num("base"), names, int(float(q.get("points") or 1500))))
                 if method == "GET" and sub == "figure":
                     path, _ = app.figure(arg, num("top"), num("base"))
                     return self._send(200, Path(path).read_bytes(), "image/png")

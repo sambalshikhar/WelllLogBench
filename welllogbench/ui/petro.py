@@ -215,13 +215,16 @@ def summary(interp: dict) -> dict:
     measured = set(next((s["reads"] for s in steps if s["step"] == "normalization"), []))
     computed = sorted({c for s in steps for c in s["writes"]} - measured)
     context = next((s for s in steps if s["step"] == "input_context"), {})
+    solve = next((s for s in steps if s["step"] == "lithology"), {})     # the mineral solve: it infers the lithology when none is given
     return {"key": interp["key"], "seconds": interp["seconds"], "petrophys": getattr(P, "__version__", ""),
             "well": {"name": str(w.name or ""), "unit": str(w.depth_unit or ""), "top": _num(w.start_depth),
                      "base": _num(w.stop_depth), "step": _num(w.step), "samples": int(w.n_samples),
                      "curves": len(list(w.curves)), "computed": computed},
             "status": str(trace.get("status") or ""), "domain": str(trace.get("lithology_domain") or ""),
             "matrix": str((own.get("resolved") or {}).get("matrix_type") or ""),
-            "lithology": {k: context.get("parameters", {}).get(k) for k in ("selected_source", "vendor_curve", "requested_source")},
+            "lithology": {**{k: context.get("parameters", {}).get(k) for k in ("selected_source", "vendor_curve", "requested_source")},
+                          "method": str(solve.get("method") or ""), "note": (solve.get("decisions") or [""])[0],
+                          "file": os.path.basename(str(interp["inputs"].get("lithology_file") or ""))},
             "formations": formations, "steps": steps, "results": results, "net": net,
             "skipped": {str(k): str(v) for k, v in (trace.get("specific_steps_skipped") or {}).items()},
             "warnings": [str(x) for x in (trace.get("warnings") or [])][:30], "noted": interp["noted"],
@@ -260,15 +263,19 @@ def figure(interp: dict, out_path: str, top=None, base=None) -> dict:
 
 
 # ------------------------------------------------------------------ the contexts
-def context_command(inputs: dict, root: str, name: str) -> list:
-    """`welllogbench wells context` for these inputs: the command that writes the well's context package."""
+def context_command(inputs: dict, root: str, name: str, shown: bool = False) -> list:
+    """`welllogbench wells context` for these inputs: the command that writes the well's context package. `shown`: the
+    command as the page shows it, its files by name (a path on this computer is not the reader's)."""
     opts = options(inputs)
-    cmd = ["welllogbench", "wells", "context", inputs["las"], "--out", root, "--name", name]
+    file = os.path.basename if shown else str
+    cmd = ["welllogbench", "wells", "context", file(inputs["las"]), "--out", "my_wells" if shown else root]
+    if not shown:
+        cmd += ["--name", name]
     for flag, key in (("--formations", "formations"), ("--lithology", "lithology")):
         if opts.get(key):
-            cmd += [flag, str(opts[key])]
+            cmd += [flag, file(str(opts[key]))]
     for k, v in sorted(opts["settings"].items()):
-        cmd += ["--setting", f"{k}={json.dumps(v)}"]
+        cmd += ["--setting", f"{k}={json.dumps(file(v) if shown and k == 'lithology_codes' else v)}"]
     return cmd
 
 
@@ -297,7 +304,8 @@ def contexts(interp: dict, cache_dir: str) -> dict:
             lines = [x for x in open(log, errors="replace").read().strip().splitlines() if x.strip()]
             raise InputError(f"WHAT: the contexts could not be written: {' '.join(lines[-2:])[-500:] or 'no output'}. "
                              "FIX: check the tops and lithology inputs.")
-    return {"root": root, "name": name, "meta": json.load(open(meta_path)), "command": " ".join(shlex.quote(c) for c in cmd)}
+    shown = context_command(interp["inputs"], root, name, shown=True)
+    return {"root": root, "name": name, "meta": json.load(open(meta_path)), "command": " ".join(shlex.quote(c) for c in shown)}
 
 
 def groups(ctx: dict, well: str, formation: str, category: str) -> list:
@@ -324,3 +332,31 @@ def document(ctx: dict, well: str, formation: str, category: str, file: str) -> 
     if os.path.dirname(path) != folder or not os.path.isfile(path):
         raise InputError("WHAT: no such context document. FIX: choose one of the formation's lithology groups.")
     return json.load(open(path))
+
+
+# ------------------------------------------------------------------ the input tables' layouts
+TEMPLATES = {"tops": "formation_tops_template", "lithology": "lithology_intervals_template", "codes": "lithology_codes_template"}
+
+
+def template(kind: str) -> str:
+    """The path of Petrophys's input template for a table (tops, lithology, codes)."""
+    if kind not in TEMPLATES:
+        raise InputError(f"WHAT: no template {kind!r}. FIX: one of {', '.join(TEMPLATES)}.")
+    try:
+        return str(pp().sample(TEMPLATES[kind]))
+    except Exception as exc:  # noqa: BLE001
+        raise InputError(f"WHAT: Petrophys has no {kind} template here ({exc}). FIX: update Petrophys.") from None
+
+
+def formats() -> dict:
+    """The layout of each input table, read from Petrophys's templates: {kind: {"file", "columns", "rows"}}."""
+    import csv
+    out = {}
+    for kind in TEMPLATES:
+        try:
+            with open(template(kind), newline="") as fh:
+                rows = [r for r in csv.reader(fh) if r]
+        except (InputError, OSError):
+            continue
+        out[kind] = {"file": f"{TEMPLATES[kind]}.csv", "columns": rows[0], "rows": rows[1:4]}
+    return out

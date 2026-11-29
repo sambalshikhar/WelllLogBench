@@ -66,7 +66,7 @@ LABELS = {
     "bht": "Bottom-hole temperature", "td": "Total depth for BHT", "mud_type": "Mud type", "mud_water": "Mud water",
     "mud_has_clay_or_kcl": "Mud has clay or KCl", "rmf_at_meas_temp": "Rmf", "rmf_meas_temp": "Rmf temperature",
     "rmf_salinity_ppm": "Filtrate salinity", "rmf_chlorides_mg_l": "Filtrate chlorides", "rm": "Rm",
-    "rm_meas_temp": "Rm temperature", "lithology_domain": "Interpretation domain", "lithology_source": "Lithology source",
+    "rm_meas_temp": "Rm temperature", "lithology_domain": "Reservoir type", "lithology_source": "Lithology source",
     "carbonate_calibration": "Carbonate calibration",
     "standardize_input": "Standardize curves and units", "rename_input_curves": "Rename vendor mnemonics",
     "calculation_profile": "Calculation profile",

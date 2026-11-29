@@ -111,7 +111,7 @@ category).
 | `submit-file` | write the leaderboard submission file of a run |
 | `scores` | recompute the score tables of a run from its judge files |
 | `wells` | your own wells: Petrophys contexts from your logs, your questions, answers (`context`, `add`, `ask`, `list`) |
-| `ui` | the WellLogLLM page on your computer: load a well, see what Petrophys computed, ask, watch the answer being built |
+| `ui` | the WellLogLLM page on your computer: upload a LAS file, see what Petrophys computed, ask, watch the answer being built |
 
 ## Evaluate any model
 
@@ -169,9 +169,39 @@ The paper's WellLogLLM rows add GRCO experience rules at inference time, which a
 
 ## Your own wells
 
-WellLogLLM answers questions about any well Petrophys can read. Petrophys interprets your logs into the benchmark's context
-layout, your questions are written in the benchmark's record format, and the same profiles answer them: for WellLogLLM, the
-post-trained prompt builder; everything else is the benchmark's pipeline.
+WellLogLLM answers questions about any well Petrophys can read, in a page on your own computer or from the command
+line. Either way Petrophys interprets your logs into the benchmark's context layout and the benchmark's own pipeline
+answers: for WellLogLLM, the post-trained prompt builder with Dynamic Feature Selection.
+
+### In a page: `welllogbench ui`
+
+```bash
+pip install -e ".[wells]"                                     # Petrophys
+welllogbench ui --endpoint http://localhost:8000/v1 --open    # http://localhost:7870
+```
+
+<p align="center">
+  <img src="docs/images/ui-viewer.png" alt="The WellLogLLM page's log viewer: lithology and formations, the measured logs, Petrophys's results, the mineral volumes and the flags" width="860">
+</p>
+
+1. **Upload a LAS file** and its formation tops, or pick an example well. The page shows the layout each table
+   needs, with a template to download.
+2. **Say the reservoir type and check the settings.** Before Petrophys interprets the well, the page asks whether the
+   reservoir is clastic or carbonate and lists the values Petrophys will use (clay endpoints, matrix, Rw, saturation
+   exponents, cutoffs), each one yours to change.
+3. **See what Petrophys did**: the logs in a viewer you can move through, zoom and read values from, the steps it
+   ran, its warnings, the formations and the context documents. When no lithology is uploaded, the page says that
+   Petrophys's mineral solver worked it out.
+4. **Ask** a single-formation, cross-formation or multi-well question and watch each stage: the keys Dynamic Feature
+   Selection keeps, the prompt as it is sent, and the answer as it is written.
+
+<p align="center">
+  <img src="docs/images/ui-answer.png" alt="A question answered in the WellLogLLM page: the Petrophys contexts, the keys kept, the prompt and the answer" width="820">
+</p>
+
+See [docs/ui.md](docs/ui.md).
+
+### From the command line: `welllogbench wells`
 
 ```bash
 welllogbench wells context my_logs/ --out my_wells --name myfield --formations formation_tops.csv \
@@ -182,26 +212,9 @@ welllogbench wells ask --data my_wells --category porosity --well 30_6-5 --forma
     --run-dir runs/my_wells
 ```
 
-Multi-well (`--type multi --wells ...`) and cross-formation (`--type cross --formations ...`) questions work the same way,
-and `--questions FILE.jsonl` adds many at once. See [docs/wells.md](docs/wells.md).
-
-### The WellLogLLM page
-
-`welllogbench ui` runs the same pipeline behind a page on your own computer. Load a log file with its formation tops (or
-an example well). Before Petrophys interprets it, the page asks the rock domain and shows the values Petrophys will use,
-for you to check and change. Then read what Petrophys did: its log display, the steps it ran, its warnings and the
-contexts it wrote. Then ask a single-formation, cross-formation or multi-well question and watch each
-stage: the keys Dynamic Feature Selection keeps, the prompt as it is sent, and the answer as it is written.
-
-```bash
-welllogbench ui --endpoint http://localhost:8000/v1 --open        # http://localhost:7870
-```
-
-<p align="center">
-  <img src="docs/images/ui-answer.png" alt="A question answered in the WellLogLLM page: the Petrophys contexts, the keys kept, the prompt and the answer" width="820">
-</p>
-
-See [docs/ui.md](docs/ui.md).
+Your questions are written in the benchmark's record format and the same profiles answer them. Multi-well
+(`--type multi --wells ...`) and cross-formation (`--type cross --formations ...`) questions work the same way, and
+`--questions FILE.jsonl` adds many at once. See [docs/wells.md](docs/wells.md).
 
 ## Scoring
 
@@ -282,7 +295,7 @@ See [docs/cluster.md](docs/cluster.md).
 
 ```
 welllogbench/            harness: cli, infer, stage2, answers, judges, score, submit, serve, fleet, benchmark, profiles, wells, trace
-welllogbench/ui/         the WellLogLLM page: its server, the Petrophys side, the interpretation settings, the page itself
+welllogbench/ui/         the WellLogLLM page: its server, the Petrophys side, the settings, the log viewer's data, the page itself
 welllogbench/engines/    prompt engines that produced the paper's results (see engines/README.md)
 welllogbench/judge/      judge prompts (system prompt + user template per judge) and judge internals
 configs/profiles/        full-context, dfs, welllog-llm-grpo

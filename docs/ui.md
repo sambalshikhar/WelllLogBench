@@ -1,16 +1,16 @@
 # The WellLogLLM page
 
-`welllogbench ui` starts a page on your own computer for asking WellLogLLM about any well. You load a log file with
-its formation tops, see what [Petrophys](https://welllogbench.com/petrophys/) computed from it, ask a question, and
-watch the answer being built stage by stage.
+`welllogbench ui` starts a page on your own computer for asking WellLogLLM about any well. You upload a LAS file
+with its formation tops, see what [Petrophys](https://welllogbench.com/petrophys/) computed from it, ask a question,
+and watch the answer being built stage by stage.
 
-![The page with a well loaded: Petrophys's log display of the Brent Group, and the question form](images/ui-well.png)
+![The page with a well loaded: the log viewer on the Brent Group, a value read under the pointer](images/ui-well.png)
 
 WellLogLLM answers in one pass. There is no agent and no loop:
 
 | Stage | What happens | Shown on the page |
 |---|---|---|
-| 1. Interpretation | Petrophys interprets the log file (`petrophys.interpret`) | its log display, the steps it ran, its warnings, the values it used |
+| 1. Interpretation | Petrophys interprets the LAS file (`petrophys.interpret`) | the logs in a viewer, the steps it ran, its warnings, the values it used |
 | 2. Contexts | Petrophys writes one document per category, formation and lithology group | the formations, each document, the command that wrote them |
 | 3. Feature selection | the model reads the question and the names of the contexts' keys, and names the keys to keep (Dynamic Feature Selection) | the keys kept and left out, the model's reasoning |
 | 4. Prompt | the post-trained prompt builder writes the prompt from the question and the kept keys' values | the prompt in full, its size |
@@ -44,8 +44,8 @@ example a vLLM server started with [`welllogbench serve`](vllm.md); leave it out
 | `--port N`, `--host ADDR` | default `7870` on `127.0.0.1`: this computer only |
 | `--allow-host NAME` | another host name the server answers to, behind a tunnel or a proxy |
 
-The server reads the files whose paths you give it and answers only its own page. With `--host 0.0.0.0` anyone who
-can reach the port can use it, so keep the default unless the network is yours.
+The server answers only its own page. With `--host 0.0.0.0` anyone who can reach the port can use it, so keep the
+default unless the network is yours.
 
 ## Connect a model
 
@@ -60,59 +60,95 @@ can reach the port can use it, so keep the default unless the network is yours.
 With the WellLogLLM profile your server may list the model under any name: the page sends the name the server
 lists.
 
-## Add a well
+## Upload a LAS file
 
-**Add a well** has two steps. The first takes the files:
+**Upload LAS file** has two steps.
 
-- **A log file**: LAS, or DLIS, CSV or TSV. Give its path on this computer or upload it. The page shows its depth
-  range and curves as Petrophys reads them.
-- **Formation tops**: a CSV or Excel table (formation, top depth). Questions are asked about a formation, so the
-  well needs its tops. The layouts are Petrophys's
-  [input templates](https://welllogbench.com/petrophys/docs/input_templates.html).
-- **Lithology data**, if you have any: a table of lithology intervals, or a lithology-code curve of the file with its
-  codebook. Without either, Petrophys uses the file's lithology log if it has one, else the lithology it solves from
-  the logs.
+### Step 1: the files
 
-The example wells are open data that comes with Petrophys, each with its formation tops: 30/6-5 from the North Sea,
-COSTA wells that share the Kharaib-2, and others.
+![Step 1: the LAS file and its formation tops, uploaded; the layout the tops table needs](images/ui-upload.png)
 
-The second step is a check before Petrophys interprets the well. Two things are yours to settle:
+- **The LAS file.** Drop it on the dialog or choose it. DLIS, CSV and TSV logs are read too. The page shows the
+  well's depth range and curves as Petrophys reads them.
+- **Formation tops.** Questions are asked about a formation, so the well needs its tops.
+- **Lithology**, if you have it: a table of lithology intervals, or a lithology-code curve of the LAS file with
+  its codebook. Without either, Petrophys uses the LAS file's lithology log if it has one, else its mineral solver.
 
-1. **The rock domain**: clastic, carbonate or evaporite. It selects Petrophys's mineral solve, the matrix and the
-   default cutoffs. Petrophys takes clastic when it is not told, so the page asks and chooses nothing for you.
-2. **The values Petrophys will use**. Once the domain is chosen, Petrophys interprets the well, which takes a second
-   or two, and the page lists by group the values it will use, from the file, the data and its defaults: the clay
-   endpoints, the matrix, Rw and salinity, the saturation model and its exponents, the cutoffs, the temperatures.
-   **Change** opens the settings at that group, and a value you set is marked as yours. Petrophys's notes about the
-   well are underneath.
+Under each table the page shows the layout it needs, with Petrophys's template to download:
 
-**Interpret the well** is available once the domain is chosen.
+| Table | Columns | Notes |
+|---|---|---|
+| Formation tops | `formation_name`, `top_depth` | CSV or Excel. Depths in the LAS file's depth unit. `bottom_depth` is optional; add a `well` column when one table covers several wells |
+| Lithology intervals | `top`, `bottom`, `lithology` | CSV or Excel. One row per interval |
+| Lithology codebook | `code`, `lithology` | CSV or Excel. Only when the curve's codes are not Petrophys's own |
 
-![The check before a well is interpreted: the rock domain, and the values Petrophys will use](images/ui-check.png)
+The files are uploaded and shown by name. The example wells are open data that comes with Petrophys, each with its
+formation tops: 30/6-5 from the North Sea, COSTA wells that share the Kharaib-2, and others.
 
-The settings are every setting of `petrophys.interpret`, grouped (clay volume, porosity, formation water, saturation,
-permeability, net pay, temperature, mud, lithology). Each shows its default; a value you set is used for the logs and
-for the contexts alike.
+### Step 2: the reservoir type and the settings
 
-![The interpretation settings, grouped, each with its default](images/ui-settings.png)
+Two things are yours to settle before Petrophys interprets the well.
+
+![Step 2: the reservoir type, where the lithology comes from, and the values Petrophys will use](images/ui-check.png)
+
+1. **What type of reservoir is this?** Clastic, carbonate or an evaporite section. It selects Petrophys's mineral
+   solver, the matrix and the default cutoffs. Petrophys takes clastic when it is not told, so the page asks and
+   chooses nothing for you.
+2. **Are these the settings for this well?** Once the type is chosen, Petrophys interprets the well, which takes a
+   second or two, and the page lists by group the values it will use, from the LAS file, the data and its defaults:
+   the clay endpoints, the matrix, Rw and salinity, the saturation model and its exponents, the cutoffs, the
+   temperatures. **Change** opens the settings at that group, and a value you set is marked as yours. Petrophys's
+   notes about the well are underneath.
+
+The page also says where the lithology comes from. When no lithology was uploaded and the LAS file has no lithology
+log, it says that Petrophys worked the lithology out from the logs with its mineral solver. The same sentence stays
+on the well's card.
+
+**Interpret the well** is available once the reservoir type is chosen.
+
+The settings are every setting of `petrophys.interpret`, grouped (clay volume, porosity, formation water,
+saturation, permeability, net pay, temperature, mud, lithology). Each shows its default and, for a loaded well, the
+value used; a value you set is used for the logs and for the contexts alike.
+
+![The interpretation settings, grouped, each with its default and the value used for this well](images/ui-settings.png)
 
 ## What Petrophys did
 
 A loaded well has four tabs.
 
-- **Logs**: Petrophys's own log display (`petrophys.plot`) of the whole well, a formation or any depth window:
-  lithology, gamma ray and hole, resistivity, density and neutron, sonic, porosity, saturation, permeability, rock
-  quality, mineral volumes and flags.
-- **What Petrophys did**: the steps it ran, in order. Each step shows its method, the curves it read and wrote,
-  what it decided in its own words and its parameters; then Petrophys's warnings, the key results over the well, the
-  steps it did not run with the reason, and the values it used. **Interpretation settings** on the well's card
-  opens the settings with the values used for this well beside each default; **Interpret again** applies a change.
-- **Formations**: the formations questions can be asked about, with their depths, how many lithology groups each
-  has, and Petrophys's formation summary (net pay, PHIE, Sw, VCL).
-- **Contexts**: for a formation and a category, the documents Petrophys wrote, one per lithology group. **Read**
-  opens a document as it is. The tab also shows the command that wrote the contexts, which you can run yourself.
+### Logs
+
+![The log viewer on the whole screen: lithology and formations, the measured logs, Petrophys's results, the mineral volumes and the flags](images/ui-viewer.png)
+
+The logs are drawn in a viewer you can move through. The tracks are Petrophys's own display layout: lithology and
+formations, gamma ray and hole, resistivity, density and neutron, sonic, porosity, saturation, permeability, rock
+quality, mineral volumes and the net flags, with core points where the LAS file has them.
+
+| To | Do |
+|---|---|
+| Go to a formation | choose it under **Go to**, or click it in the formations column |
+| Move along depth | drag the logs, or click the strip on the left, which shows the whole well |
+| Zoom | **+** and **−**, double-click, or Ctrl + scroll; **Fit** shows the whole well |
+| Read values | point at a track: its curves' values at that depth are shown above, with the formation and the lithology |
+| Add or remove curves | **Curves** lists every curve of the well, measured and computed, and lets you change a scale |
+| Use the whole screen | **Full screen** |
+| Get a picture | **Picture** opens the depth window as drawn by Petrophys (`petrophys.plot`) |
+
+### What Petrophys did
+
+The steps it ran, in order. Each step shows its method, the curves it read and wrote, what it decided in its own
+words and its parameters; then Petrophys's warnings, the key results over the well, the steps it did not run with
+the reason, and the values it used. **Interpretation settings** on the well's card opens the settings with the
+values used for this well beside each default; **Interpret again** applies a change.
 
 ![What Petrophys did: the steps in order, each with the curves it read and wrote](images/ui-petrophys.png)
+
+### Formations and contexts
+
+**Formations** lists the formations questions can be asked about, with their depths, how many lithology groups each
+has, and Petrophys's formation summary (net pay, PHIE, Sw, VCL). **Contexts** shows, for a formation and a category,
+the documents Petrophys wrote, one per lithology group; **Read** opens a document as it is. The tab also shows the
+command that writes the same contexts from the command line.
 
 ## Ask a question
 
@@ -124,10 +160,10 @@ Choose the question's type, its well and formation, and its category.
 | Compare formations (cross-formation) | one well, two or more of its formations | one analysis per formation in parallel, then a synthesis |
 | Compare wells (multi-well) | two or more wells, one formation they share | one analysis per well in parallel, then a synthesis |
 
-The six categories are the benchmark's: hydrocarbon, lithology, numerical, permeability, porosity, saturation. Each
-has sub-categories, which pick the guidance the prompt builder writes into the prompt. The page chooses the
-sub-category from the question's words, as `welllogbench wells ask` does, and says which it chose; you can choose
-it yourself. **Example questions** lists questions of each sub-category.
+The six categories are the benchmark's: hydrocarbon, lithology, numerical, permeability, porosity, saturation. Within
+a category the pipeline reads the question's topic from its words, as `welllogbench wells ask` does, and that picks
+the guidance the prompt builder writes into the prompt; the answer's first card says how the question was read.
+**Example questions** lists questions of the category.
 
 ![The question form for a cross-formation question: the well, the formations to compare, the category](images/ui-question.png)
 
@@ -139,7 +175,7 @@ well's tops.
 ![A single-formation question: the contexts, the keys kept, the prompt and the answer](images/ui-answer.png)
 
 - **Petrophys contexts**: each formation as a strip of its lithology groups along depth, and how much of each rock
-  it holds. The documents are listed underneath.
+  it holds. The documents are listed underneath, and the card says where the lithology came from.
 - **Dynamic Feature Selection**: for the curve statistics and for the analysis notes, the keys kept of those
   offered, the keys left out and the model's reasoning. When the prompt builder drops a name that is not a key of
   the contexts, or adds a key the question's guidance asks for, the card says so.

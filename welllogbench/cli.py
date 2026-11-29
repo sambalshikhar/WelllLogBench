@@ -9,7 +9,7 @@ typical use:
   welllogbench wells context my_logs/ --out my_wells --formations tops.csv     # your own wells (Petrophys contexts)
   welllogbench wells ask --data my_wells --category porosity --well W --formation F --question "..." \
       --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --run-dir runs/my-wells
-  welllogbench ui --endpoint http://localhost:8000/v1 --open  # the WellLogLLM page: a well, what Petrophys did, a question
+  welllogbench ui --endpoint http://localhost:8000/v1 --open  # the WellLogLLM page: upload a LAS file, see what Petrophys did, ask
 
 profiles: full-context (any model, full context) | dfs (any model, Dynamic Feature Selection) |
           welllog-llm-grpo (WellLog-LLM GRPO, K2-Horizon-7B / 3.7B)
@@ -206,8 +206,8 @@ def _parse(argv=None):
     wls.add_argument("--name", help="basin name in the data root (default: all)")
     wls.add_argument("--categories", nargs=2, metavar=("TYPE", "CATEGORY"), help="sub-categories, e.g. single porosity")
 
-    u = sub.add_parser("ui", help="the WellLogLLM page on this computer: load a well, see what Petrophys computed from it, "
-                                  "ask a question and watch the answer being built")
+    u = sub.add_parser("ui", help="the WellLogLLM page on this computer: upload a LAS file, see what Petrophys computed "
+                                  "from it, ask a question and watch the answer being built")
     u.add_argument("--host", default="127.0.0.1", help="address to listen on (default 127.0.0.1: this computer only)")
     u.add_argument("--port", type=int, default=7870)
     u.add_argument("--runs", default="./welllogbench-ui", help="folder for uploads, contexts and the questions asked "

@@ -4,7 +4,12 @@
 
 Starts `welllogbench ui`'s server in this process and drives its API as the page does, on wells bundled with
 Petrophys (30/6-5, and two COSTA wells that share the Kharaib-2), and checks
-  - before a well is added: the preview of its interpretation, and that the rock domain given is the one used;
+  - the uploads (a LAS file and a tops table sent as the page sends them) and the layout of each input table, from
+    Petrophys's templates;
+  - before a well is added: the preview of its interpretation, that the reservoir type given is the one used, and
+    where the lithology comes from (Petrophys's mineral solver when none is uploaded);
+  - the log viewer's data: Petrophys's tracks, every curve, the lithology along depth, a depth window thinned for the
+    screen and whole once zoomed in;
   - a well: Petrophys's interpretation (steps, formations, warnings, key results), its log display (a PNG), its
     context package (written by `welllogbench wells context`) and the formations questions can be asked about;
   - a question of each type through the unchanged pipeline, traced: single-formation (two feature selections, then
@@ -73,6 +78,17 @@ def call(path, body=None, headers=None, raw=False):
         return exc.code, json.loads(exc.read() or b"{}")
 
 
+def send(kind, path):
+    """(status, reply) of a file uploaded as the page uploads it: its bytes, its name in a header."""
+    req = Request(f"http://127.0.0.1:{UI_PORT}/api/upload?kind={kind}", data=open(path, "rb").read(),
+                  headers={"X-Filename": quote(os.path.basename(path)), "Content-Type": "application/octet-stream"})
+    try:
+        with urlopen(req, timeout=600) as r:
+            return r.status, json.loads(r.read())
+    except HTTPError as exc:
+        return exc.code, json.loads(exc.read() or b"{}")
+
+
 def well(inputs, timeout=900):
     code, r = call("/api/well", inputs)
     if code != 200:
@@ -99,6 +115,10 @@ def ask(body, timeout=900):
             return r["id"], {**j, "events": events}
         time.sleep(0.4)
     return r["id"], {"status": "timeout", "events": events, "error": "timed out", "answer": "", "record": {}}
+
+
+def row_top(cx):
+    return next(f["top"] for f in cx["formations"] if f["name"] == "BRENT GP")
 
 
 def stages(job):
@@ -135,7 +155,22 @@ def main():
         code, info = call("/api/las?path=" + quote(by["30_6-5"]["las"]))
         check("log file: header read", code == 200 and info["unit"] == "m" and len(info["curves"]) > 5, str(info)[:300])
 
-        # before a well is added: what Petrophys makes of it, and what the rock domain changes
+        # the uploads and the tables' layouts
+        code, up = send("las", by["30_6-5"]["las"])
+        check("upload: a LAS file, read at once", code == 200 and up["file"] == "30_6-5.las" and up["unit"] == "m"
+              and os.path.isfile(up["path"]) and os.path.realpath(up["path"]).startswith(os.path.realpath(runs)), str(up)[:300])
+        code, tops_up = send("tops", by["30_6-5"]["tops"])
+        check("upload: a tops table", code == 200 and tops_up["file"] == "formations_30_6-5.csv" and os.path.isfile(tops_up["path"]), str(tops_up)[:300])
+        code, bad = send("tops", by["30_6-5"]["las"])
+        check("refused: a LAS file given as the tops table", code == 400, f"{code} {bad}")
+        code, fm = call("/api/formats")
+        check("formats: the tops, lithology and codebook layouts, from Petrophys's templates",
+              code == 200 and fm["tops"]["columns"][:2] == ["formation_name", "top_depth"] and fm["lithology"]["columns"] == ["top", "bottom", "lithology"]
+              and fm["codes"]["columns"] == ["code", "lithology"] and all(len(v["rows"]) >= 2 for v in fm.values()), str(fm)[:400])
+        code, tpl = call("/api/template?kind=tops", raw=True)
+        check("formats: a template to download", code == 200 and tpl.startswith(b"formation_name,top_depth"), str(tpl)[:80])
+
+        # before a well is added: what Petrophys makes of it, and what the reservoir type changes
         costa = {"las": by["HW-3"]["las"], "tops": by["HW-3"]["tops"], "lithology_kind": "auto"}
         code, unset = call("/api/preview", {**costa, "settings": {}})
         code2, carb = call("/api/preview", {**costa, "settings": {"lithology_domain": "carbonate"}})
@@ -143,11 +178,14 @@ def main():
         check("preview: the domain given is the one used, and the matrix follows it",
               code2 == 200 and carb["domain"] == "carbonate" and carb["matrix"] == "limestone" and carb["used"]["lithology_domain"]["value"] == "carbonate",
               str({k: carb.get(k) for k in ("domain", "matrix")}))
+        lith = carb["lithology"]
+        check("preview: no lithology uploaded, none in the file: Petrophys's mineral solver, in its words",
+              lith["selected_source"] == "computed" and bool(lith["method"]) and "LITHO" in lith["note"], str(lith))
         code, bad = call("/api/preview", {**costa, "settings": {"lithology_domain": "granite"}})
         check("refused: a rock domain that is not one", code == 400 and "lithology_domain" in bad.get("error", ""), f"{code} {bad}")
 
         # a well: interpreted, drawn, its contexts written
-        key, v = well({"las": by["30_6-5"]["las"], "tops": by["30_6-5"]["tops"], "lithology_kind": "intervals",
+        key, v = well({"las": up["path"], "tops": tops_up["path"], "lithology_kind": "intervals",
                        "lithology_file": by["30_6-5"]["lithology"], "settings": {"rw": 0.07}})
         ok = bool(key) and v["state"] == "interpreted" and v["contexts"]["state"] == "ready"
         check("well: interpreted, contexts ready", ok, str(v.get("error") or v["contexts"].get("error"))[:600])
@@ -161,8 +199,30 @@ def main():
         names = [f["name"] for f in cx["formations"]]
         check("well: the formations questions can be asked about, in depth order",
               "BRENT GP" in names and [f["top"] for f in cx["formations"]] == sorted(f["top"] for f in cx["formations"]), str(names))
-        check("well: the command that wrote the contexts", cx["command"].startswith("welllogbench wells context ") and "rw=0.07" in cx["command"],
-              cx["command"])
+        check("well: the command that writes the contexts, its files by name", cx["command"].startswith("welllogbench wells context 30_6-5.las ")
+              and "rw=0.07" in cx["command"] and os.sep not in cx["command"], cx["command"])
+        check("well: the lithology is the intervals uploaded", sm["lithology"]["selected_source"] == "external"
+              and sm["lithology"]["file"] == "lithology_30_6-5.csv", str(sm["lithology"]))
+        check("well: no path among what the page is given", tmp not in json.dumps(v) and os.path.dirname(by["30_6-5"]["las"]) not in json.dumps(v),
+              "a path in the well's view")
+
+        # the log viewer's data
+        code, lv = call(f"/api/well/{key}/logview")
+        titles = [t["title"] for t in lv.get("tracks", [])]
+        check("viewer: Petrophys's tracks, each curve with its colour and scale",
+              code == 200 and {"Resistivity", "Porosity", "Saturation"} <= set(titles)
+              and all(c["color"] and len(c["scale"]) == 2 for t in lv["tracks"] for c in t["curves"]), str(titles))
+        check("viewer: a logarithmic track, a stacked one, the flags", any(t["log"] for t in lv["tracks"]) and any(t["stack"] for t in lv["tracks"])
+              and any(f["name"] == "NET_PAY" for f in lv["flags"]), str([(t["title"], t["log"], t["stack"]) for t in lv["tracks"]]))
+        check("viewer: every curve, measured or computed", any(c["name"] == "GR" and c["source"] == "LAS" for c in lv["curves"])
+              and any(c["name"] == "PHIE" and c["source"] == "Petrophys" for c in lv["curves"]), str(len(lv["curves"])))
+        check("viewer: the lithology along depth and the formations", len(lv["lithology"]) > 3 and lv["lithology"][0]["top"] < lv["lithology"][0]["base"]
+              and any(f["name"] == "BRENT GP" for f in lv["formations"]), str(lv["lithology"][:2]))
+        code, whole = call(f"/api/well/{key}/logdata?top={lv['top']}&base={lv['base']}&points=500&curves=GR,PHIE,NET_PAY,NOPE")
+        check("viewer: the whole well thinned for the screen", code == 200 and whole["every"] > 1 and len(whole["depth"]) <= 520
+              and set(whole["values"]) == {"GR", "PHIE", "NET_PAY"} and len(whole["values"]["GR"]) == len(whole["depth"]), str({k: whole[k] for k in ("every", "samples")}))
+        code, zoom = call(f"/api/well/{key}/logdata?top={row_top(cx)}&base={row_top(cx) + 20}&points=1500&curves=GR")
+        check("viewer: a window zoomed in, every sample", code == 200 and zoom["every"] == 1 and 100 < len(zoom["depth"]) < 200, str({k: zoom[k] for k in ("every", "samples")}))
         fm = "BRENT GP" if "BRENT GP" in names else names[0]
         row = next(f for f in cx["formations"] if f["name"] == fm)
         code, png = call(f"/api/well/{key}/figure?top={row['top']}&base={row['base']}", raw=True)

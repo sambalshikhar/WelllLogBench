@@ -94,10 +94,10 @@ button.chip.on { background: var(--ink); border-color: var(--ink); color: #fff; 
 
 /* ---- cards */
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
-.card > .head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; flex-wrap: wrap; }
-.card > .head h3 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
-.card > .head .grow { flex: 1; }
-.card > .body { padding: 0 18px 18px; }
+.card > .head, #well-top > .head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; flex-wrap: wrap; }
+.card > .head h3, #well-top > .head h3 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.card > .head .grow, #well-top > .head .grow { flex: 1; }
+.card > .body, #well-top > .body { padding: 0 18px 18px; }
 .num { width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .lead { color: var(--ink-2); max-width: 86ch; }
 .facts { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 13px; }
@@ -154,7 +154,6 @@ table.t tr.click { cursor: pointer; } table.t tr.click:hover td { background: va
 .ex { display: grid; gap: 4px; margin-top: 8px; }
 .ex button { text-align: left; border: 0; background: none; padding: 5px 8px; border-radius: 6px; cursor: pointer; color: var(--ink-2); font-size: 13px; }
 .ex button:hover { background: var(--wash); }
-.ex .g { font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 8px 8px 0; }
 
 /* ---- a question's run */
 .strip { display: flex; align-items: stretch; gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
@@ -232,6 +231,60 @@ table.t tr.click { cursor: pointer; } table.t tr.click:hover td { background: va
 .samples { display: grid; gap: 10px; }
 .samples .g { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .samples .g > span { width: 92px; color: var(--muted); font-size: 12.5px; font-weight: 600; flex: none; }
+.drop { border: 1.5px dashed var(--line-3); border-radius: 12px; padding: 22px 16px; display: grid; gap: 8px; justify-items: center; text-align: center; background: var(--wash); }
+.drop.over { border-color: var(--llm); background: var(--llm-soft); }
+.drop b { font-size: 16px; font-weight: 700; }
+.filepick { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.fname { font-weight: 600; } .fname.none { color: var(--muted); font-weight: 400; }
+.fmt { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.fmt table.t { width: auto; } .fmt table.t th, .fmt table.t td { padding: 4px 12px; font: 12px var(--mono); }
+.fmt .tblwrap { justify-self: start; }
+.optional { font-weight: 500; color: var(--muted); font-size: 12.5px; margin-left: 6px; }
+.note { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--pp-line); background: var(--pp-soft); color: var(--pp-text); border-radius: 8px; padding: 9px 12px; font-size: 13px; }
+.note img { height: 18px; flex: none; margin-top: 1px; }
+.note.plain { border-color: var(--line); background: var(--wash); color: var(--ink-2); }
+.pane.flush { padding: 0; }
+.pane.flush .lv { border: 0; border-radius: 0 0 12px 12px; }
+.lv { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: 760px; background: var(--card); }
+.lv.full { position: fixed; inset: 0; z-index: 40; height: auto; border-radius: 0; border: 0; }
+.lv-wait { display: grid; place-items: center; height: 100%; color: var(--muted); gap: 10px; grid-row: 1 / -1; }
+.lv-bar { display: flex; align-items: flex-end; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.lv-bar .btn, .lv-bar .seg { flex: none; } .lv-bar #lv-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.lv-bar .grow { flex: 1; } .lv-bar .hint { align-self: center; }
+.lv-read { padding: 0 12px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--muted); display: flex; gap: 16px; height: 34px; align-items: center; overflow: hidden; white-space: nowrap; }
+.lv-read .rv { white-space: nowrap; } .lv-read .rv b { color: var(--ink); font-weight: 600; } .lv-read .rv small { color: var(--muted); }
+.lv-main { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; min-height: 0; }
+.lv-over { border-right: 1px solid var(--line); cursor: pointer; height: 100%; }
+.lv-plot { display: grid; grid-template-rows: auto minmax(0, 1fr); overflow-x: auto; min-width: 0; }
+.lv-heads { display: flex; align-items: flex-end; border-bottom: 1px solid var(--line); }
+.lvh { flex: none; padding: 6px 4px 5px; display: grid; gap: 2px; align-content: end; border-left: 1px solid var(--line-2); min-width: 0; }
+.lvh:first-child { border-left: 0; }
+.lvh > b { font-size: 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lvh > small { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lvcv { display: flex; gap: 4px; align-items: center; font: 9.5px var(--mono); color: var(--muted); white-space: nowrap; min-width: 0; }
+.lvcv b { font: 600 11px var(--sans); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 20px; }
+.lvcv span { flex: 1 1 0; min-width: 0; text-align: right; overflow: hidden; }
+.lvcv i { display: block; width: 12px; height: 0; border-top: 2px solid; flex: none; }
+.lvcv i.sq { height: 9px; width: 9px; border: 0; border-radius: 2px; }
+.lvcv i.mk { border: 0; height: auto; font: 700 10px var(--sans); font-style: normal; text-align: center; line-height: 1; }
+.lvf { writing-mode: vertical-rl; transform: rotate(180deg); padding: 6px 2px; font-size: 10.5px; font-weight: 600; color: var(--ink-2); justify-items: start; }
+.lv-body { min-height: 0; overflow: hidden; }
+.lv-body canvas { display: block; outline: none; }
+.lv-tag { font: 600 8.5px var(--mono); padding: 0 3px; border-radius: 3px; background: var(--wash); color: var(--muted); }
+.lv-tag.pp { background: var(--pp-soft); color: var(--pp-text); }
+.lv-side { width: 290px; border-left: 1px solid var(--line); overflow-y: auto; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; font-size: 13px; }
+.lv-side input[type=search], .lv-side select { width: 100%; }
+.lv-sh { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.lv-track { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; display: grid; gap: 4px; }
+.lv-th { display: flex; gap: 8px; align-items: center; } .lv-th b { flex: 1; font-weight: 700; }
+.lv-cv { display: flex; gap: 5px; align-items: center; } .lv-cv b { flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-cv input { width: 58px; height: 24px; padding: 0 5px; font: 11.5px var(--mono); border-radius: 5px; }
+.lv-cv i { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.lv-list { display: grid; gap: 1px; }
+.lv-item { display: flex; gap: 6px; align-items: baseline; border: 0; background: none; text-align: left; padding: 4px 6px; border-radius: 5px; cursor: pointer; font-size: 12.5px; }
+.lv-item:hover { background: var(--wash); } .lv-item b { font-weight: 600; } .lv-item small { color: var(--muted); } .lv-item span:last-child { margin-left: auto; color: var(--wlb-text); font-size: 12px; }
+.lv-item.on span:last-child { color: var(--muted); }
+.lv-gh { font-weight: 600; margin-top: 6px; display: flex; gap: 6px; align-items: center; }
 .check { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; }
 .check > div { display: grid; gap: 8px; min-width: 0; }
 .check > div > b { font-weight: 700; font-size: 15px; line-height: 24px; }
@@ -283,7 +336,7 @@ table.t tr.click { cursor: pointer; } table.t tr.click:hover td { background: va
 </header>
 <div class="app">
   <aside class="rail">
-    <section><h2>Wells<span class="grow"></span><button class="btn small" id="addwell">Add a well</button></h2><div id="wells"></div></section>
+    <section><h2>Wells<span class="grow"></span><button class="btn small" id="addwell">Upload LAS file</button></h2><div id="wells"></div></section>
     <section><h2>Questions</h2><div id="questions"></div></section>
   </aside>
   <main class="main"><div class="col" id="col"></div></main>
@@ -369,7 +422,7 @@ function md(text) {
 const S = {
   cfg: null, samples: null, schema: null,
   wells: new Map(), order: [], sel: null, tab: "logs", win: {}, ctx: {},
-  ask: {type: "single", category: "porosity", wells: [], formations: [], sub: "", question: ""}, cats: {},
+  ask: {type: "single", category: "porosity", wells: [], formations: [], question: ""}, cats: {},
   run: null, questions: [], open: new Set(), form: null, askErr: "",
 };
 const TYPES = {single: ["One formation", "single-formation"], cross: ["Compare formations", "cross-formation"], multi: ["Compare wells", "multi-well"]};
@@ -378,6 +431,14 @@ const STEP_NAMES = {normalization: "Curve names and units", input_context: "Form
   rw: "Formation-water resistivity", invasion: "Invasion", saturation: "Water saturation", permeability: "Permeability", rock_quality: "Rock quality",
   bvw: "Bulk volume water", mhi: "Moveable hydrocarbon index", net_pay: "Net reservoir and pay"};
 const stepName = s => STEP_NAMES[s] || cap(words(s));
+function lithNote(sm) {                        // where the lithology came from, in a sentence
+  const l = (sm && sm.lithology) || {}, src = l.selected_source;
+  if (src === "computed") return `No lithology was uploaded and the LAS file has no lithology log, so Petrophys worked the lithology out from the logs with its mineral solver${l.method ? ` (${words(l.method)})` : ""}.`;
+  if (src === "vendor") return `The lithology is the LAS file's own lithology log${l.vendor_curve ? `, ${l.vendor_curve}` : ""}.`;
+  if (src === "external") return `The lithology is the table of intervals you uploaded${l.file ? `, ${l.file}` : ""}.`;
+  return "";
+}
+const lithNoteHtml = sm => { const t = lithNote(sm); return t ? `<div class="note${(sm.lithology || {}).selected_source === "computed" ? "" : " plain"}">${(sm.lithology || {}).selected_source === "computed" ? `<img src="/img/petrophys.png" alt="">` : ""}<span>${esc(t)}</span></div>` : ""; };
 const LITH_FROM = {vendor: "the file's lithology log", external: "your lithology intervals", computed: "Petrophys's solved lithology", solved: "Petrophys's solved lithology", none: "no lithology"};
 function lithColor(name) {                 // a flat fill per rock family, for the strips
   const n = String(name).toLowerCase();
@@ -520,67 +581,85 @@ async function upload(kind, file) {
   if (!r.ok || j.error) throw new Error(j.error || `The server answered ${r.status}.`);
   return j;
 }
-const DOMAINS = [["clastic", "Clastic", "sandstone, siltstone, shale"], ["carbonate", "Carbonate", "limestone, dolomite, chalk"], ["evaporite", "Evaporite", "anhydrite, salt"]];
+const DOMAINS = [["clastic", "Clastic reservoir", "sandstone, siltstone, shale"], ["carbonate", "Carbonate reservoir", "limestone, dolomite, chalk"], ["evaporite", "Evaporite section", "anhydrite, salt"]];
+const FORMAT_LEADS = {
+  tops: "A CSV or Excel table with one row per formation: its name and its top depth, in the LAS file's depth unit. A <code>bottom_depth</code> column is optional; add a <code>well</code> column when one table covers several wells.",
+  lithology: "A CSV or Excel table with one row per interval: its top and bottom depth, in the LAS file's depth unit, and the rock's name.",
+  codes: "A CSV or Excel table with one row per code: the code in the curve, and the rock's name."};
+function formatHtml(kind) {                       // what a table must look like, with Petrophys's template to download
+  const f = (S.formats || {})[kind];
+  return `<div class="fmt"><span>${FORMAT_LEADS[kind]}</span>${f ? `<div class="tblwrap"><table class="t"><thead><tr>${f.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${f.rows.slice(0, 2).map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><a class="link" href="/api/template?kind=${kind}" download>Download the template (CSV)</a>` : ""}</div>`;
+}
 async function wellOpen() {
   if (!S.samples) { try { S.samples = await api("/api/samples"); } catch (e) { S.samples = []; S.samplesErr = e.message; } }
-  const F = S.form = {las: null, lithKind: "auto", lithValue: "", lithFile: "", codes: "", settings: {}, preview: null, previewErr: "", seq: 0};
-  const groups = {};
+  if (!S.formats) { try { S.formats = await api("/api/formats"); } catch (e) { S.formats = {}; } }
+  const F = S.form = {las: null, tops: null, lithKind: "auto", lithValue: "", lithFile: null, codes: null, settings: {}, preview: null, previewErr: "", seq: 0};
+  const groups = {}, base = p => String(p || "").split(/[\\/]/).pop();
   for (const s of S.samples) (groups[s.group] = groups[s.group] || []).push(s);
   const order = Object.keys(groups).sort((a, b) => (b === "geolink") - (a === "geolink") || groups[b].filter(s => s.tops).length - groups[a].filter(s => s.tops).length);
-  const d = dialog(`<div class="dh"><div><h2>Add a well</h2><p id="w-sub"></p></div><span class="grow"></span><button class="x" data-close aria-label="Close">×</button></div>
+  const d = dialog(`<div class="dh"><div><h2>Upload LAS file</h2><p id="w-sub"></p></div><span class="grow"></span><button class="x" data-close aria-label="Close">×</button></div>
     <div class="db" id="w-one">
-      ${S.samples.length ? `<div class="fgroup"><b>Example wells</b><div class="samples">${order.filter(g => groups[g].some(s => s.tops)).map(g => `<div class="g"><span>${esc(SAMPLE_GROUPS[g] || cap(g))}</span>${groups[g].filter(s => s.tops).map(s => `<button class="chip" data-s="${esc(s.name)}">${esc(s.name)}</button>`).join("")}</div>`).join("")}</div><div class="hint">Open data that comes with Petrophys, each with its formation tops.</div></div>` : S.samplesErr ? `<div class="banner bad">${esc(S.samplesErr)}</div>` : ""}
-      <div class="fgroup"><b>Log file</b><div class="pick"><input type="text" id="w-las" spellcheck="false" placeholder="Path of a LAS file on this computer (also DLIS, CSV, TSV)"><button class="btn" id="w-lasload">Read</button><button class="btn" id="w-lasup">Upload</button><input type="file" id="w-lasfile" accept=".las,.dlis,.csv,.tsv" hidden></div><div id="w-lasinfo"></div></div>
-      <div class="fgroup"><b>Formation tops</b><div class="pick"><input type="text" id="w-tops" spellcheck="false" placeholder="Path of a tops table (CSV or Excel): formation, top depth"><button class="btn" id="w-topsup">Upload</button><input type="file" id="w-topsfile" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden></div><div class="hint">Questions are asked about a formation, so the well needs its tops.</div></div>
-      <div class="fgroup"><b>Lithology data</b>
-        <select id="w-lith"><option value="auto">None of my own: the file's lithology log if it has one, else the lithology Petrophys solves from the logs</option><option value="intervals">A table of lithology intervals (top, bottom, lithology)</option><option value="curve">A lithology-code curve of the log file</option></select>
+      <div class="drop" id="w-drop"><b>Drop a LAS file here</b><button class="btn primary" id="w-lasup">Choose a LAS file</button><span class="hint">LAS; DLIS, CSV and TSV logs are read too</span><input type="file" id="w-lasfile" accept=".las,.dlis,.csv,.tsv" hidden></div>
+      <div id="w-lasinfo"></div>
+      ${S.samples.length ? `<div class="fgroup"><b>No file at hand? Try an example well</b><div class="samples">${order.filter(g => groups[g].some(s => s.tops)).map(g => `<div class="g"><span>${esc(SAMPLE_GROUPS[g] || cap(g))}</span>${groups[g].filter(s => s.tops).map(s => `<button class="chip" data-s="${esc(s.name)}">${esc(s.name)}</button>`).join("")}</div>`).join("")}</div><div class="hint">Open data that comes with Petrophys, each with its formation tops.</div></div>` : S.samplesErr ? `<div class="banner bad">${esc(S.samplesErr)}</div>` : ""}
+      <div class="fgroup"><b>Formation tops</b><div class="filepick"><button class="btn" id="w-topsup">Choose a file</button><span class="fname none" id="w-topsname">No file chosen</span><input type="file" id="w-topsfile" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden></div>
+        <div class="hint">Questions are asked about a formation, so the well needs its tops.</div>${formatHtml("tops")}</div>
+      <div class="fgroup"><b>Lithology<span class="optional">optional</span></b>
+        <select id="w-lith"><option value="auto">I have none: Petrophys uses the LAS file's lithology log if it has one, else its mineral solver</option><option value="intervals">Upload a table of lithology intervals</option><option value="curve">Use a lithology-code curve of the LAS file</option></select>
         <div id="w-lithmore"></div></div>
       <div class="err" id="w-err"></div>
     </div>
     <div class="db" id="w-two" hidden></div>
-    <div class="df"><button class="btn" id="w-back" hidden>Back</button><span class="grow"></span><span class="hint" id="w-hint"></span><button class="btn" data-close>Cancel</button><button class="btn primary" id="w-next" disabled>Next: check before it is interpreted</button><button class="btn primary" id="w-go" hidden disabled>Interpret the well</button></div>`);
+    <div class="df"><button class="btn" id="w-back" hidden>Back</button><span class="grow"></span><span class="hint" id="w-hint"></span><button class="btn" data-close>Cancel</button><button class="btn primary" id="w-next" disabled>Next: reservoir type and settings</button><button class="btn primary" id="w-go" hidden disabled>Interpret the well</button></div>`);
   const el = d.el, err = t => { $("#w-err", el).textContent = t || ""; };
+  const named = (id, f, extra) => { const n = $(id, el); if (!n) return; n.textContent = f ? `${f.file}${extra ? ` · ${extra}` : ""}` : "No file chosen"; n.classList.toggle("none", !f); };
   const showLas = info => {
-    F.las = info; $("#w-las", el).value = info.path; $("#w-next", el).disabled = false;
-    $("#w-lasinfo", el).innerHTML = `<div class="lasinfo"><div><b>${esc(info.well)}</b> · ${fmtD(info.top)} to ${fmtD(info.base)} ${esc(info.unit)} · step ${fmtV(info.step, 4)} ${esc(info.unit)} · ${fmtN(info.samples)} samples · ${info.curves.length} curves</div><div class="chips">${info.curves.map(c => `<span class="chip key" title="${esc([c.unit, c.about].filter(Boolean).join(" · "))}">${esc(c.name)}</span>`).join("")}</div></div>`;
+    F.las = info; $("#w-next", el).disabled = false; $("#w-drop", el).hidden = true;
+    $("#w-lasinfo", el).innerHTML = `<div class="lasinfo"><div class="filepick"><span><b>${esc(info.file)}</b> · well ${esc(info.well)} · ${fmtD(info.top)} to ${fmtD(info.base)} ${esc(info.unit)} · step ${fmtV(info.step, 4)} ${esc(info.unit)} · ${info.curves.length} curves</span><span class="grow" style="flex:1"></span><button class="link" id="w-other">Choose another file</button></div><div class="chips">${info.curves.map(c => `<span class="chip key" title="${esc([c.unit, c.about].filter(Boolean).join(" · "))}">${esc(c.name)}</span>`).join("")}</div></div>`;
+    $("#w-other", el).onclick = () => { F.las = null; $("#w-lasinfo", el).innerHTML = ""; $("#w-drop", el).hidden = false; $("#w-next", el).disabled = true; $$("[data-s]", el).forEach(x => x.classList.remove("on")); };
     lithMore();
   };
-  const loadLas = async path => { err(""); if (!path) return; $("#w-lasinfo", el).innerHTML = `<span class="hint"><span class="spin"></span> Reading the file…</span>`; try { showLas(await api(`/api/las?path=${encodeURIComponent(path)}`)); } catch (e) { $("#w-lasinfo", el).innerHTML = ""; F.las = null; $("#w-next", el).disabled = true; err(e.message); } };
+  const busyLas = () => { $("#w-drop", el).hidden = true; $("#w-lasinfo", el).innerHTML = `<span class="hint"><span class="spin"></span> Reading the file…</span>`; };
+  const failLas = e => { $("#w-lasinfo", el).innerHTML = ""; $("#w-drop", el).hidden = false; F.las = null; $("#w-next", el).disabled = true; err(e.message); };
+  const sendLas = async file => { err(""); busyLas(); try { showLas(await upload("las", file)); $$("[data-s]", el).forEach(x => x.classList.remove("on")); } catch (e) { failLas(e); } };
   const lithMore = () => {
     const k = F.lithKind = $("#w-lith", el).value, box = $("#w-lithmore", el);
-    if (k === "intervals") box.innerHTML = `<div class="pick"><input type="text" id="w-lithfile" spellcheck="false" placeholder="Path of the intervals table (CSV or Excel)" value="${esc(F.lithFile)}"><button class="btn" id="w-lithup">Upload</button><input type="file" id="w-lithf" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden></div>`;
-    else if (k === "curve") box.innerHTML = `<div class="row"><label class="f grow">The curve<select id="w-lithcurve">${(F.las ? F.las.curves : []).map(c => `<option${c.name === F.lithValue ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label><label class="f grow">Its codebook, if the codes are not Petrophys's (optional)<div class="pick"><input type="text" id="w-codes" spellcheck="false" placeholder="Path of the codebook" value="${esc(F.codes)}"><button class="btn" id="w-codesup">Upload</button><input type="file" id="w-codesf" accept=".csv,.tsv,.txt,.xlsx,.xls,.json" hidden></div></label></div>`;
+    if (k === "intervals") box.innerHTML = `<div class="filepick" style="margin-bottom:8px"><button class="btn" id="w-lithup">Choose a file</button><span class="fname none" id="w-lithname">No file chosen</span><input type="file" id="w-lithf" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden></div>${formatHtml("lithology")}`;
+    else if (k === "curve") box.innerHTML = `<div class="fgroup"><label class="f">The curve<select id="w-lithcurve">${(F.las ? F.las.curves : []).map(c => `<option${c.name === F.lithValue ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
+        <span class="hint" style="font-weight:500">Its codebook, when the codes are not Petrophys's own<span class="optional">optional</span></span><div class="filepick"><button class="btn" id="w-codesup">Choose a file</button><span class="fname none" id="w-codesname">No file chosen</span><input type="file" id="w-codesf" accept=".csv,.tsv,.txt,.xlsx,.xls,.json" hidden></div>${formatHtml("codes")}</div>`;
     else box.innerHTML = "";
-    const up = (btn, inp, kind, target) => { if ($(btn, el)) { $(btn, el).onclick = () => $(inp, el).click(); $(inp, el).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = await upload(kind, f); $(target, el).value = j.path; } catch (x) { err(x.message); } }; } };
-    up("#w-lithup", "#w-lithf", "lithology", "#w-lithfile"); up("#w-codesup", "#w-codesf", "codes", "#w-codes");
+    named("#w-lithname", F.lithFile, F.lithFile && F.lithFile.example ? "comes with the example" : ""); named("#w-codesname", F.codes);
+    const up = (btn, inp, kind, set, show) => { if ($(btn, el)) { $(btn, el).onclick = () => $(inp, el).click(); $(inp, el).onchange = async e => { const f = e.target.files[0]; if (!f) return; err(""); try { const j = await upload(kind, f); set(j); named(show, j); } catch (x) { err(x.message); } }; } };
+    up("#w-lithup", "#w-lithf", "lithology", j => { F.lithFile = j; }, "#w-lithname"); up("#w-codesup", "#w-codesf", "codes", j => { F.codes = j; }, "#w-codesname");
+    if ($("#w-lithcurve", el)) $("#w-lithcurve", el).onchange = e => { F.lithValue = e.target.value; };
   };
   const inputs = () => {
-    const i = {las: F.las.path, tops: $("#w-tops", el).value.trim() || null, lithology_kind: F.lithKind, settings: F.settings};
-    if (F.lithKind === "intervals") i.lithology_file = ($("#w-lithfile", el).value || "").trim();
-    if (F.lithKind === "curve") { i.lithology_value = $("#w-lithcurve", el).value; i.lithology_codes = ($("#w-codes", el).value || "").trim() || null; }
+    const i = {las: F.las.path, tops: F.tops ? F.tops.path : null, lithology_kind: F.lithKind, settings: F.settings};
+    if (F.lithKind === "intervals") i.lithology_file = F.lithFile ? F.lithFile.path : "";
+    if (F.lithKind === "curve") { i.lithology_value = $("#w-lithcurve", el).value; i.lithology_codes = F.codes ? F.codes.path : null; }
     return i;
   };
-  // step 2: the rock domain is the user's to say, and the values Petrophys will use are shown before it interprets
+  // step 2: the reservoir type is the user's to say, and the values Petrophys will use are shown before it interprets
   const two = () => {
     const dom = F.settings.lithology_domain, p = F.preview, box = $("#w-two", el), mine = k => k in F.settings;
     $("#w-go", el).disabled = !(dom && p && !F.previewErr);
-    $("#w-hint", el).textContent = dom ? "" : "Choose the rock domain.";
+    $("#w-hint", el).textContent = dom ? "" : "Choose the reservoir type.";
     let values;
-    if (!dom) values = `<p class="hint">Choose the rock domain first: the matrix and the cutoffs follow from it.</p>`;
+    if (!dom) values = `<p class="hint">Choose the reservoir type first: the matrix and the cutoffs follow from it.</p>`;
     else if (F.previewErr) values = `<div class="banner bad">${esc(F.previewErr)}</div><p><button class="link" data-chg="lithology">Open the settings</button></p>`;
     else if (!p) values = `<p class="hint"><span class="spin"></span> Petrophys is interpreting the well with your choices…</p>`;
     else {
       const gs = S.schema.groups.filter(g => !["input", "more"].includes(g.key)).map(g => ({g, rows: g.fields.filter(f => p.used[f.key] || mine(f.key))})).filter(x => x.rows.length);
       const notes = [...(p.warnings || []), ...(p.noted || [])];
-      values = `<p class="hint">What Petrophys will use, from the file, the data and its defaults. Change any that is not right for this well. <button class="link" data-chg="">All the settings</button></p>
+      values = `${lithNoteHtml(p)}<p class="hint">What Petrophys will use, from the LAS file, the data and its defaults. Change any that is not right for this well. <button class="link" data-chg="">All the settings</button></p>
         <div class="vgrid">${gs.map(({g, rows}) => `<div class="vg"><div class="vh"><b>${esc(g.title)}</b><button class="link" data-chg="${g.key}">Change</button></div>${rows.map(f => { const u = p.used[f.key]; return `<div class="vr"><span>${esc(f.label)}</span><b>${esc(sShow(u ? {...f, unit: u.unit || f.unit} : f, u ? u.value : F.settings[f.key]))}</b>${mine(f.key) ? `<span class="tag llm">yours</span>` : ""}</div>`; }).join("")}</div>`).join("")}</div>
         ${notes.length ? `<details><summary>${plural(notes.length, "note")} from Petrophys about this well</summary><ul class="plain" style="margin-top:8px">${notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}`;
     }
-    box.innerHTML = `<div class="lasinfo"><div><b>${esc(F.las.well)}</b> · ${fmtD(F.las.top)} to ${fmtD(F.las.base)} ${esc(F.las.unit)} · ${F.las.curves.length} curves${p ? ` · lithology from ${esc(LITH_FROM[p.lithology.selected_source] || words(p.lithology.selected_source) || "none")}` : ""}</div></div>
-      <div class="check"><span class="num">1</span><div><b>Which rocks is this well in?</b>
-        <p class="hint">The rock domain selects Petrophys's mineral solve, the matrix and the default cutoffs. Petrophys takes clastic when it is not told, so say which.</p>
+    box.innerHTML = `<div class="lasinfo"><div><b>${esc(F.las.file)}</b> · well ${esc(F.las.well)} · ${fmtD(F.las.top)} to ${fmtD(F.las.base)} ${esc(F.las.unit)} · ${F.las.curves.length} curves${F.tops ? ` · tops ${esc(F.tops.file)}` : " · no formation tops"}</div></div>
+      <div class="check"><span class="num">1</span><div><b>What type of reservoir is this?</b>
+        <p class="hint">It selects Petrophys's mineral solver, the matrix and the default cutoffs. Petrophys takes clastic when it is not told, so say which.</p>
         <div class="doms">${DOMAINS.map(([k, t, eg]) => `<button class="dom${dom === k ? " on" : ""}" data-dom="${k}"><b>${t}</b><span>${eg}</span></button>`).join("")}</div></div></div>
-      <div class="check"><span class="num">2</span><div><b>Are these the values for this well?</b>${values}</div></div>`;
+      <div class="check"><span class="num">2</span><div><b>Are these the settings for this well?</b>${values}</div></div>`;
     $$("[data-dom]", box).forEach(b => b.onclick = () => { F.settings = {...F.settings, lithology_domain: b.dataset.dom}; preview(); });
     $$("[data-chg]", box).forEach(b => b.onclick = () => settingsOpen(F.settings, p && p.used, st => { F.settings = st; if (st.lithology_domain) preview(); else { F.preview = null; F.previewErr = ""; two(); } }, "Done", b.dataset.chg));
   };
@@ -592,23 +671,27 @@ async function wellOpen() {
   };
   const step = n => {
     $("#w-one", el).hidden = n !== 1; $("#w-two", el).hidden = n !== 2; $("#w-back", el).hidden = n !== 2; $("#w-next", el).hidden = n !== 1; $("#w-go", el).hidden = n !== 2;
-    $("#w-sub", el).textContent = n === 1 ? "A log file, its formation tops, and its lithology data if you have any." : "Two things are yours to settle before Petrophys interprets the well: the rock domain, and the values it will use.";
+    $("#w-sub", el).textContent = n === 1 ? "Step 1 of 2: the LAS file, its formation tops, and its lithology if you have it." : "Step 2 of 2: two things are yours to settle before Petrophys interprets the well.";
     if (n === 1) $("#w-hint", el).textContent = "";
   };
   $("#w-lith", el).onchange = lithMore;
-  $("#w-lasload", el).onclick = () => loadLas($("#w-las", el).value.trim());
-  $("#w-las", el).addEventListener("keydown", e => { if (e.key === "Enter") loadLas($("#w-las", el).value.trim()); });
   $("#w-lasup", el).onclick = () => $("#w-lasfile", el).click();
-  $("#w-lasfile", el).onchange = async e => { const f = e.target.files[0]; if (!f) return; err(""); try { showLas(await upload("las", f)); } catch (x) { err(x.message); } };
+  $("#w-lasfile", el).onchange = e => { const f = e.target.files[0]; if (f) sendLas(f); e.target.value = ""; };
+  const drop = $("#w-drop", el);
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) sendLas(f); };
   $("#w-topsup", el).onclick = () => $("#w-topsfile", el).click();
-  $("#w-topsfile", el).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { $("#w-tops", el).value = (await upload("tops", f)).path; } catch (x) { err(x.message); } };
-  $$("[data-s]", el).forEach(b => b.onclick = () => {
-    const s = S.samples.find(x => x.name === b.dataset.s); $$("[data-s]", el).forEach(x => x.classList.toggle("on", x === b));
-    $("#w-tops", el).value = s.tops || ""; $("#w-lith", el).value = "auto"; F.lithFile = s.lithology || ""; lithMore(); loadLas(s.las);
+  $("#w-topsfile", el).onchange = async e => { const f = e.target.files[0]; if (!f) return; err(""); try { F.tops = await upload("tops", f); named("#w-topsname", F.tops); } catch (x) { err(x.message); } e.target.value = ""; };
+  $$("[data-s]", el).forEach(b => b.onclick = async () => {
+    const sm = S.samples.find(x => x.name === b.dataset.s); $$("[data-s]", el).forEach(x => x.classList.toggle("on", x === b));
+    F.tops = sm.tops ? {path: sm.tops, file: base(sm.tops), example: true} : null; named("#w-topsname", F.tops, "comes with the example");
+    F.lithFile = sm.lithology ? {path: sm.lithology, file: base(sm.lithology), example: true} : null; $("#w-lith", el).value = "auto";
+    err(""); busyLas(); try { showLas(await api(`/api/las?path=${encodeURIComponent(sm.las)}`)); } catch (e) { failLas(e); }
   });
   $("#w-next", el).onclick = () => {
     err("");
-    if (F.lithKind === "intervals" && !($("#w-lithfile", el).value || "").trim()) return err("Give the lithology intervals table, or choose another lithology option.");
+    if (F.lithKind === "intervals" && !F.lithFile) return err("Choose the table of lithology intervals, or another lithology option.");
     F.preview = null; F.previewErr = ""; step(2);
     if (F.settings.lithology_domain) preview(); else two();
   };
@@ -661,7 +744,7 @@ function railTick(key) { const w = S.wells.get(key), el = $(`#wells [data-w="${k
 function railRender() {
   $("#wells").innerHTML = S.order.length ? S.order.map(k => { const w = S.wells.get(k), [i, t] = wellState(w);
     return `<div class="item${k === S.sel ? " on" : ""}" data-w="${k}" role="button" tabindex="0"><b>${esc(wellName(w))}</b><span class="sub">${i}<span>${esc(t)}</span></span><button class="x" data-rm="${k}" title="Remove from the list" aria-label="Remove">×</button></div>`; }).join("")
-    : `<p class="empty">No well yet. Add one to start.</p>`;
+    : `<p class="empty">No well yet. Upload a LAS file to start.</p>`;
   $$("#wells [data-w]").forEach(el => { el.onclick = e => { if (e.target.dataset.rm) return; S.sel = el.dataset.w; wellsSave(); railRender(); mainRender(); }; });
   $$("#wells [data-rm]").forEach(b => b.onclick = () => { const k = b.dataset.rm; S.wells.delete(k); S.order = S.order.filter(x => x !== k); if (S.sel === k) S.sel = S.order[0] || null; wellsSave(); railRender(); mainRender(); });
   $("#questions").innerHTML = S.questions.length ? S.questions.map(q => `<button class="item${S.run && S.run.id === q.id ? " on" : ""}" data-q="${q.id}"><span class="q">${esc(q.question)}</span><span class="sub">${q.status === "running" || q.status === "queued" ? `<span class="spin"></span>` : `<span class="dot ${q.status === "done" ? "ok" : "bad"}"></span>`}<span>${esc(TYPES[q.type][1])} · ${esc(q.category)}${q.status === "done" ? ` · ${fmtS(q.elapsed)}` : q.status === "error" ? " · failed" : q.status === "stopped" ? " · stopped" : ""}</span></span></button>`).join("")
@@ -675,9 +758,9 @@ function mainRender() {
   const col = $("#col");
   if (!S.order.length) {
     col.innerHTML = `<div class="card welcome"><h2>Ask WellLogLLM about a well</h2>
-      <p class="lead">Load a log file with its formation tops. The answer is built in one pass, and every stage is shown.</p>
+      <p class="lead">Upload a LAS file and its formation tops, or try an example well. You see what Petrophys computes from the logs, then every stage of the answer.</p>
       <div class="pipe"><span class="p">Petrophys<small>interprets the well</small></span><span class="p">Contexts<small>per formation and lithology</small></span><span class="l">Feature selection<small>the keys the question needs</small></span><span class="l">Prompt<small>post-trained prompt builder</small></span><span class="l">Answer<small>WellLogLLM</small></span></div>
-      <button class="btn primary" id="welcome-add">Add a well</button></div><div id="run"></div>`;
+      <button class="btn primary" id="welcome-add">Upload LAS file</button></div><div id="run"></div>`;
     $("#welcome-add").onclick = wellOpen; runRender();
     return;
   }
@@ -686,53 +769,281 @@ function mainRender() {
 }
 
 // ---------- the well: what Petrophys made of it ----------
-function winOf(key) { return S.win[key] || (S.win[key] = {top: "", base: "", name: ""}); }
+function wellTop(w) {                             // the card's head and facts (redrawn when the contexts arrive)
+  const v = w.view, sm = v.summary, well = sm.well, c = v.contexts, n = Object.keys(w.inputs.settings || {}).length;
+  $("#well-top").innerHTML = `<div class="head"><span class="num">1</span><h3>${esc(well.name)}</h3><span class="tag pp">Interpreted by Petrophys ${esc(sm.petrophys)} in ${fmtS(sm.seconds)}</span><span class="tag">${esc(cap(sm.domain))} reservoir</span><span class="grow"></span>
+      <button class="btn small" id="well-set">Interpretation settings${n ? ` (${n} set by you)` : ""}</button></div>
+    <div class="body" style="padding-bottom:12px;display:grid;gap:10px"><div class="facts"><span><b>${fmtD(well.top)} to ${fmtD(well.base)} ${esc(well.unit)}</b></span><span>step <b>${fmtV(well.step, 4)} ${esc(well.unit)}</b></span><span><b>${fmtN(well.samples)}</b> samples</span><span><b>${well.curves}</b> curves, <b>${well.computed.length}</b> computed</span>
+      <span>${c.state === "ready" ? `contexts for <b>${plural(c.formations.length, "formation")}</b>${c.seconds >= 1 ? `, written in ${fmtS(c.seconds)}` : ""}` : c.state === "error" ? `<span class="err">the contexts could not be written</span>` : `<span class="spin"></span> writing the contexts`}</span></div>
+      ${lithNoteHtml(sm)}${c.state === "error" ? `<div class="banner bad">${esc(c.error)}</div>` : ""}</div>`;
+  $("#well-set").onclick = () => settingsOpen(w.inputs.settings || {}, sm.used, async st => {
+    if (JSON.stringify(st) === JSON.stringify(w.inputs.settings || {})) return;
+    try { delete S.win[w.key]; delete L.kept[w.key]; await wellAdd({...w.inputs, settings: st}, true, w.key); } catch (e) { toast(e.message); }
+  }, "Interpret again");
+}
 function wellRender() {
   const box = $("#well"); if (!box) return;
   const w = S.wells.get(S.sel); if (!w) { box.innerHTML = ""; return; }
   const v = w.view, sm = v && v.summary;
   if (!v || v.state === "interpreting") { box.innerHTML = `<div class="head"><span class="num">1</span><h3>${esc(wellName(w))}</h3></div><div class="body"><span class="muted"><span class="spin"></span> Petrophys is interpreting the well…</span></div>`; return; }
   if (v.state === "error") { box.innerHTML = `<div class="head"><span class="num">1</span><h3>${esc(wellName(w))}</h3></div><div class="body"><div class="banner bad">${esc(v.error)}</div></div>`; return; }
-  const well = sm.well, c = v.contexts, n = Object.keys(w.inputs.settings || {}).length;
-  box.innerHTML = `<div class="head"><span class="num">1</span><h3>${esc(well.name)}</h3><span class="tag pp">Interpreted by Petrophys ${esc(sm.petrophys)} in ${fmtS(sm.seconds)}</span><span class="grow"></span>
-      <button class="btn small" id="well-set">Interpretation settings${n ? ` (${n} changed)` : ""}</button></div>
-    <div class="body" style="padding-bottom:12px"><div class="facts"><span><b>${fmtD(well.top)} to ${fmtD(well.base)} ${esc(well.unit)}</b></span><span>step <b>${fmtV(well.step, 4)} ${esc(well.unit)}</b></span><span><b>${fmtN(well.samples)}</b> samples</span><span><b>${well.curves}</b> curves, <b>${well.computed.length}</b> computed</span>
-      <span>${c.state === "ready" ? `contexts for <b>${plural(c.formations.length, "formation")}</b>${c.seconds >= 1 ? `, written in ${fmtS(c.seconds)}` : ""}` : c.state === "error" ? `<span class="err">the contexts could not be written</span>` : `<span class="spin"></span> writing the contexts`}</span></div>
-      ${c.state === "error" ? `<div class="banner bad" style="margin-top:10px">${esc(c.error)}</div>` : ""}</div>
+  if (S.tab === "logs" && L.key === w.key && $("#lv-c") && $("#well-top")) { wellTop(w); lvFormations(); return; }      // the viewer stays as it is
+  box.innerHTML = `<div id="well-top"></div>
     <div class="tabs" role="tablist">${[["logs", "Logs"], ["petro", "What Petrophys did"], ["formations", "Formations"], ["context", "Contexts"]].map(([k, t]) => `<button role="tab" data-tab="${k}" class="${S.tab === k ? "on" : ""}">${t}</button>`).join("")}</div>
     <div class="pane" id="pane"></div>`;
+  wellTop(w);
   $$("#well [data-tab]").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; $$("#well [data-tab]").forEach(x => x.classList.toggle("on", x === b)); paneRender(); });
-  $("#well-set").onclick = () => settingsOpen(w.inputs.settings || {}, sm.used, async s => {
-    if (JSON.stringify(s) === JSON.stringify(w.inputs.settings || {})) return;
-    try { delete S.win[w.key]; await wellAdd({...w.inputs, settings: s}, true, w.key); } catch (e) { toast(e.message); }
-  }, "Interpret again");
   paneRender();
 }
 function paneRender() {
   const w = S.wells.get(S.sel), pane = $("#pane"); if (!w || !pane || !w.view || !w.view.summary) return;
+  pane.classList.toggle("flush", S.tab === "logs");
   ({logs: paneLogs, petro: panePetro, formations: paneFormations, context: paneContext}[S.tab])(w, pane);
 }
 function fmList(w) { const c = w.view.contexts; return c.state === "ready" ? c.formations : (w.view.summary.formations || []).map(f => ({...f, thickness: f.gross})); }
+// ---------- the log viewer: Petrophys's tracks, drawn here so they can be moved through, zoomed and read ----------
+const L = {key: null, meta: null, top: 0, base: 1, tracks: [], flags: [], lanes: {rows: [], n: 1}, data: null, cur: null, seq: 0, timer: null, panel: false, query: "", addTo: "new", full: false, drag: null, kept: {}};
+const LV_PALETTE = ["#1f78b4", "#b4441c", "#1a7f4b", "#6a3d9a", "#7a5a1c", "#0b806f", "#5b6472"];
+const lvCurve = n => L.meta.curves.find(c => c.name === n) || {name: n, unit: "", about: "", source: "Petrophys", kind: "curve", scale: [0, 1]};
+const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function niceStep(span, n) { const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))); return [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= raw) || 10 * p; }
+function fmtX(v) { if (v == null) return "–"; const a = Math.abs(v); return a >= 1000 ? v.toFixed(0) : a >= 100 ? v.toFixed(1) : a >= 1 ? v.toFixed(2) : a >= 0.01 ? v.toFixed(3) : a === 0 ? "0" : v.toPrecision(2); }
+const lvNum = v => v == null ? "" : String(+(+v).toPrecision(3));       // a scale's end, short: 0.2, 2000, 1.95
+const fitText = (t, n) => t.length <= n ? t : t.slice(0, Math.max(1, n - 1)) + "…";
 function paneLogs(w, pane) {
-  const win = winOf(w.key), well = w.view.summary.well, fms = fmList(w);
-  pane.innerHTML = `<div class="bar"><label class="f">Depth window<select id="lg-fm"><option value="">The whole well</option>${fms.map(f => `<option value="${esc(f.name)}"${win.name === f.name ? " selected" : ""}>${esc(f.name)} · ${fmtD(f.top)} to ${fmtD(f.base)}</option>`).join("")}</select></label>
-      <label class="f">Top, ${esc(well.unit)}<input type="number" step="any" id="lg-top" style="width:120px" value="${esc(win.top)}" placeholder="${fmtV(well.top, 1)}"></label>
-      <label class="f">Base, ${esc(well.unit)}<input type="number" step="any" id="lg-base" style="width:120px" value="${esc(win.base)}" placeholder="${fmtV(well.base, 1)}"></label>
-      <button class="btn" id="lg-go">Draw</button><span class="grow"></span><span class="hint" id="lg-note"></span></div>
-    <div class="logs" id="lg-box"></div>`;
-  const draw = () => {
-    const q = new URLSearchParams(); if (win.top !== "") q.set("top", win.top); if (win.base !== "") q.set("base", win.base);
-    const url = `/api/well/${w.key}/figure?${q}`, box = $("#lg-box");
-    box.innerHTML = `<div class="wait"><span><span class="spin"></span> Petrophys is drawing the logs…</span></div>`;
-    const img = new Image(); img.alt = `The logs of ${well.name} as Petrophys draws them`;
-    img.onload = () => { if (!box.isConnected) return; box.innerHTML = ""; box.appendChild(img); img.onclick = () => window.open(url, "_blank");
-      api(`/api/well/${w.key}/figure.json?${q}`).then(m => { const n = $("#lg-note"); if (n) n.textContent = `${fmtD(m.top)} to ${fmtD(m.base)} ${m.unit} · ${m.tracks.length} tracks · drawn by Petrophys · click the picture for full size`; }).catch(() => {}); };
-    img.onerror = () => { api(`/api/well/${w.key}/figure.json?${q}`).then(() => { box.innerHTML = `<span class="err">The picture could not be loaded.</span>`; }).catch(e => { box.innerHTML = `<div class="banner bad" style="margin:14px">${esc(e.message)}</div>`; }); };
-    img.src = url;
-  };
-  $("#lg-fm").onchange = e => { const f = fms.find(x => x.name === e.target.value); win.name = f ? f.name : ""; win.top = f ? f.top : ""; win.base = f ? f.base : ""; $("#lg-top").value = win.top; $("#lg-base").value = win.base; draw(); };
-  $("#lg-go").onclick = () => { win.top = $("#lg-top").value.trim(); win.base = $("#lg-base").value.trim(); win.name = ""; $("#lg-fm").value = ""; draw(); };
-  draw();
+  pane.innerHTML = `<div class="lv${L.full ? " full" : ""}" id="lv"><div class="lv-wait"><span><span class="spin"></span> Opening the logs…</span></div></div>`;
+  lvOpen(w).catch(e => { const el = $("#lv"); if (el) el.innerHTML = `<div class="lv-wait"><div class="banner bad">${esc(e.message)}</div></div>`; });
+}
+function lvLanes(fms) {                           // formations side by side where they overlap (a group beside its formations)
+  const rows = [...(fms || [])].filter(f => f.top != null && f.base != null).sort((a, b) => a.top - b.top || (b.base - b.top) - (a.base - a.top)), ends = [];
+  return {rows: rows.map(f => { let k = ends.findIndex(e => e <= f.top + 1e-6); if (k < 0) k = ends.length; ends[k] = f.base; return {...f, lane: Math.min(k, 2)}; }), n: Math.max(1, Math.min(3, ends.length))};
+}
+async function lvOpen(w) {
+  const m = await api(`/api/well/${w.key}/logview`);
+  if (S.sel !== w.key || !$("#lv")) return;
+  const kept = L.kept[w.key], jump = S.win[w.key];
+  Object.assign(L, {key: w.key, meta: m, data: null, cur: null, lanes: lvLanes(m.formations)});
+  L.tracks = kept ? kept.tracks : m.tracks.filter(t => !t.optional).map(t => ({title: t.title, log: t.log, stack: t.stack, curves: t.curves.map(c => ({...c, scale: [...c.scale]}))}));
+  L.flags = kept ? kept.flags : m.flags.map(f => ({...f}));
+  let top = m.top, base = m.base;
+  if (jump && jump.top !== "" && jump.top != null) { top = +jump.top; base = +jump.base; delete S.win[w.key]; } else if (kept) { top = kept.top; base = kept.base; }
+  L.top = top; L.base = base;
+  lvFrame(); lvWindow(top, base);
+}
+async function lvFormations() {                   // the formations again (the contexts' names, once they are written)
+  try { const m = await api(`/api/well/${L.key}/logview`); if (!$("#lv-c") || !L.meta) return; L.meta.formations = m.formations; L.lanes = lvLanes(m.formations); lvFrame(); lvFetch(true); } catch (e) { /* the viewer keeps what it has */ }
+}
+function lvFrame() {                              // the viewer's fixed parts; the canvases are drawn by lvDraw
+  const m = L.meta, el = $("#lv"), fms = L.lanes.rows;
+  el.className = `lv${L.full ? " full" : ""}`;
+  el.innerHTML = `<div class="lv-bar">
+      <label class="f">Go to<select id="lv-fm" style="min-width:230px"><option value="">The whole well</option>${fms.map((f, i) => `<option value="${i}">${esc(f.name)} · ${fmtD(f.top)} to ${fmtD(f.base)} ${esc(m.unit)}</option>`).join("")}</select></label>
+      <div class="seg"><button data-lvz="out" title="Zoom out">−</button><button data-lvz="fit" title="The whole well">Fit</button><button data-lvz="in" title="Zoom in">+</button></div>
+      <span class="hint" id="lv-title"></span>
+      <button class="btn small" id="lv-panel" title="Add or remove curves and tracks, change a scale">${L.panel ? "Hide the curves" : "Curves"}</button>
+      <a class="btn small" id="lv-pic" target="_blank" rel="noopener" title="This depth window as a picture drawn by Petrophys" style="text-decoration:none;color:inherit">Picture</a>
+      <button class="btn small" id="lv-full">${L.full ? "Close full screen" : "Full screen"}</button></div>
+    <div class="lv-read" id="lv-read"></div>
+    <div class="lv-main"><canvas id="lv-over" class="lv-over" width="44"></canvas>
+      <div class="lv-plot" id="lv-plot"><div class="lv-heads" id="lv-heads"></div><div class="lv-body" id="lv-body"><canvas id="lv-c" tabindex="0" aria-label="The logs of ${esc(m.unit ? "the well" : "the well")}: move the pointer over them to read values"></canvas></div></div>
+      <div class="lv-side" id="lv-side"${L.panel ? "" : " hidden"}></div></div>`;
+  lvIdle();
+  $("#lv-panel").onclick = () => { L.panel = !L.panel; $("#lv-side").hidden = !L.panel; $("#lv-panel").textContent = L.panel ? "Hide the curves" : "Curves"; lvHeads(); lvDraw(); };
+  $("#lv-full").onclick = () => { L.full = !L.full; el.className = `lv${L.full ? " full" : ""}`; document.body.style.overflow = L.full ? "hidden" : ""; $("#lv-full").textContent = L.full ? "Close full screen" : "Full screen"; lvHeads(); lvDraw(); lvFetch(true); };
+  $("#lv-fm").onchange = e => { const f = fms[+e.target.value]; if (e.target.value === "" || !f) lvWindow(m.top, m.base); else { const pad = (f.base - f.top) * 0.04; lvWindow(f.top - pad, f.base + pad); } };
+  $$("#lv [data-lvz]").forEach(b => b.onclick = () => b.dataset.lvz === "fit" ? lvWindow(m.top, m.base) : lvZoom(b.dataset.lvz === "in" ? 0.5 : 2));
+  lvWire(); lvSide(); lvHeads(); lvDraw();
+}
+function lvIdle() { const r = $("#lv-read"); if (r) r.innerHTML = `<span>Point at a track to read its values. Drag to move along depth. Double-click, or + and −, to zoom. Click a formation to go to it.</span>`; }
+function lvWindow(top, base) {                    // set the depth window, kept inside the well and no thinner than a few samples
+  const m = L.meta, least = Math.max(5 * (m.step || 0.1), (m.base - m.top) / 5000);
+  const span = Math.min(m.base - m.top, Math.max(least, base - top)), t = Math.max(m.top, Math.min(m.base - span, top));
+  L.top = t; L.base = t + span; L.kept[L.key] = {tracks: L.tracks, flags: L.flags, top: L.top, base: L.base};
+  lvDraw(); lvFetch(false);
+}
+function lvZoom(f, at) { const c = at ?? (L.top + L.base) / 2, sp = (L.base - L.top) * f, t = c - (c - L.top) * f; lvWindow(t, t + sp); }
+const lvNames = () => [...new Set([...L.tracks.flatMap(t => t.curves.map(c => c.name)), ...L.flags.map(f => f.name)])];
+function lvFetch(now) {                           // the curves for the window (with a margin either side), after a short pause
+  clearTimeout(L.timer);
+  L.timer = setTimeout(async () => {
+    const seq = ++L.seq, span = L.base - L.top, m = L.meta, names = lvNames(), key = L.key;
+    const top = Math.max(m.top, L.top - span / 2), base = Math.min(m.base, L.base + span / 2);
+    const points = Math.max(600, 3 * (($("#lv-c") && $("#lv-c").clientHeight) || 700));
+    try {
+      const d = await api(`/api/well/${key}/logdata?top=${top}&base=${base}&points=${points}&curves=${encodeURIComponent(names.join(","))}`);
+      if (seq === L.seq && key === L.key) { L.data = d; lvDraw(); }
+    } catch (e) { toast(e.message); }
+  }, now ? 0 : 140);
+}
+function lvLayout() {                             // the columns across the canvas: depth, lithology, formations, the tracks, the flags
+  const W = $("#lv-plot").clientWidth, dep = 52, LW = 32, lane = L.lanes.n > 1 ? 46 : 60, fmw = L.lanes.rows.length ? L.lanes.n * lane : 0, fw = 16, ts = L.tracks, fs = L.flags, n = ts.length;
+  const tw = Math.max(80, Math.floor((W - dep - LW - fmw - fw * fs.length - 1) / Math.max(1, n)));
+  let x = dep + LW + fmw;
+  return {W: Math.max(W, dep + LW + fmw + tw * n + fw * fs.length), dep, LW, fmw, lane, fw, tw, ts, fs, tracks: ts.map(() => (x += tw) - tw), flags: fs.map(() => (x += fw) - fw)};
+}
+function lvHeads() {
+  const g = lvLayout(), m = L.meta, h = $("#lv-heads"); if (!h) return;
+  h.style.width = g.W + "px";
+  h.innerHTML = `<div class="lvh" style="width:${g.dep}px"><b>Depth</b><small>${esc(m.unit)}</small></div><div class="lvh" style="width:${g.LW + g.fmw}px"><b>Lithology</b><small>${g.fmw ? "and formations" : " "}</small></div>` +
+    g.ts.map(t => `<div class="lvh" style="width:${g.tw}px"><b title="${esc(t.title)}">${esc(t.title)}</b>${t.curves.map(c => { const u = lvCurve(c.name), las = u.source === "LAS", col = c.color || "#5b6472";
+      const mark = t.stack ? `<i class="sq" style="background:${c.fill_color || col}"></i>` : c.marker ? `<i class="mk" style="color:${col}">${c.marker === "o" ? "○" : "×"}</i>` : `<i style="border-top-color:${col};border-top-style:${(c.dash || []).length ? "dashed" : "solid"}"></i>`;
+      return `<div class="lvcv" title="${esc([c.label || c.name, c.name, u.about, u.unit, `scale ${c.scale[0]} (left) to ${c.scale[1]} (right)`, las ? "measured: in the LAS file" : "computed by Petrophys"].filter((x, k, arr) => x && arr.indexOf(x) === k).join(" · "))}">${mark}<b>${esc(c.label || c.name)}</b><span>${t.stack ? "" : `${lvNum(c.scale[0])}→${lvNum(c.scale[1])}`}</span></div>`; }).join("")}<small>${t.stack ? "stacked, 0→1" : t.log ? "log scale" : "linear"}${!t.stack && t.curves[0] && lvCurve(t.curves[0].name).unit ? ` · ${esc(lvCurve(t.curves[0].name).unit)}` : ""}</small></div>`).join("") +
+    g.fs.map(f => `<div class="lvh lvf" style="width:${g.fw}px" title="${esc(f.label || f.name)} (${esc(f.name)}) · a flag computed by Petrophys"><span>${esc(f.label || f.name)}</span></div>`).join("");
+  $$("#lv-heads .lvcv span").forEach(sp => { if (sp.scrollWidth > sp.clientWidth + 1) sp.style.visibility = "hidden"; });
+}
+function lvDraw() {
+  const cv = $("#lv-c"), body = $("#lv-body"); if (!cv || !L.meta) return;
+  const g = lvLayout(), H = body.clientHeight, dpr = window.devicePixelRatio || 1, m = L.meta;
+  cv.width = g.W * dpr; cv.height = H * dpr; cv.style.width = g.W + "px"; cv.style.height = H + "px";
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, g.W, H);
+  const span = L.base - L.top, y = d => (d - L.top) / span * H;
+  const line = cssv("--line-2"), edge = cssv("--line"), faint = cssv("--faint"), muted = cssv("--muted"), ink = cssv("--ink"), mono = cssv("--mono") || "monospace", sans = cssv("--sans") || "sans-serif";
+  c.fillStyle = cssv("--card") || "#fff"; c.fillRect(0, 0, g.W, H);
+  c.font = `11px ${mono}`; c.textBaseline = "middle";
+  const st = niceStep(span, Math.max(4, H / 64)), ticks = [];
+  for (let d = Math.ceil(L.top / st) * st; d <= L.base + 1e-9; d += st) ticks.push(+d.toFixed(6));
+  c.fillStyle = muted; c.textAlign = "right";
+  for (const d of ticks) { c.fillText(fmtD(d, st < 1 ? 1 : 0), g.dep - 9, y(d)); c.strokeStyle = faint; c.beginPath(); c.moveTo(g.dep - 6, y(d)); c.lineTo(g.dep, y(d)); c.stroke(); }
+  for (const r of m.lithology) { if (r.base < L.top || r.top > L.base) continue; c.fillStyle = lithColor(r.lithology); c.fillRect(g.dep, y(r.top), g.LW, Math.max(0.6, y(r.base) - y(r.top))); }
+  c.textAlign = "center"; c.font = `600 10.5px ${sans}`;
+  for (const f of L.lanes.rows) {                      // the formations, a lane each where they overlap
+    if (f.base < L.top || f.top > L.base) continue;
+    const x0 = g.dep + g.LW + f.lane * g.lane, y0 = y(f.top), y1 = y(f.base);
+    c.fillStyle = cssv("--wash"); c.strokeStyle = edge; c.beginPath(); c.rect(x0 + 2, y0, g.lane - 4, Math.max(1, y1 - y0)); c.fill(); c.stroke();
+    const v0 = Math.max(0, y0), v1 = Math.min(H, y1), mid = (v0 + v1) / 2, wide = c.measureText(f.name).width;
+    if (y1 - y0 <= 13) continue;
+    c.fillStyle = ink;
+    if (wide <= g.lane - 8) c.fillText(f.name, x0 + g.lane / 2, Math.max(8, Math.min(H - 8, mid)));
+    else if (v1 - v0 >= Math.min(wide, 60) + 10) { c.save(); c.translate(x0 + g.lane / 2, mid); c.rotate(-Math.PI / 2); c.fillText(fitText(f.name, Math.floor((v1 - v0 - 10) / 5.8)), 0, 0); c.restore(); }
+    else c.fillText(fitText(f.name, Math.floor((g.lane - 8) / 5.8)), x0 + g.lane / 2, Math.max(8, Math.min(H - 8, mid)));
+  }
+  const D = L.data, dep = D ? D.depth : [];
+  g.ts.forEach((t, i) => {
+    const x0 = g.tracks[i], W = g.tw;
+    c.save(); c.beginPath(); c.rect(x0, 0, W, H); c.clip();
+    c.strokeStyle = line; c.lineWidth = 1; c.beginPath();
+    if (t.log && t.curves[0]) { const [a, b] = t.curves[0].scale.map(v => Math.log10(Math.max(v, 1e-9))); for (let e = Math.ceil(Math.min(a, b)); e <= Math.max(a, b); e++) { const x = x0 + (e - a) / (b - a) * W; c.moveTo(x, 0); c.lineTo(x, H); } }
+    else for (let q = 1; q < 4; q++) { c.moveTo(x0 + q * W / 4, 0); c.lineTo(x0 + q * W / 4, H); }
+    for (const d of ticks) { c.moveTo(x0, y(d)); c.lineTo(x0 + W, y(d)); }
+    c.stroke();
+    c.strokeStyle = faint; c.setLineDash([2, 3]); c.beginPath();
+    for (const f of L.lanes.rows) if (f.top >= L.top && f.top <= L.base) { c.moveTo(x0, y(f.top)); c.lineTo(x0 + W, y(f.top)); }
+    c.stroke(); c.setLineDash([]);
+    if (t.stack && D) {                                // the curves as shares of the rock, one beside the next
+      const acc = new Array(dep.length).fill(0);
+      for (const cu of t.curves) {
+        const vals = D.values[cu.name]; if (!vals) continue;
+        c.fillStyle = cu.fill_color || cu.color || "#bbb"; c.globalAlpha = 0.9;
+        let run = [];
+        const flush = () => { if (run.length > 1) { c.beginPath(); c.moveTo(run[0][0], run[0][2]); for (const p of run) c.lineTo(p[1], p[2]); for (let q = run.length - 1; q >= 0; q--) c.lineTo(run[q][0], run[q][2]); c.closePath(); c.fill(); } run = []; };
+        for (let j = 0; j < vals.length; j++) { const v = vals[j]; if (v == null || !(v > 0)) { flush(); continue; } const a = acc[j], b = Math.min(1, a + v); acc[j] = b; run.push([x0 + a * W, x0 + b * W, y(dep[j])]); }
+        flush(); c.globalAlpha = 1;
+      }
+    } else t.curves.forEach((cu, k) => {
+      const vals = D && D.values[cu.name]; if (!vals) return;
+      const [l, r] = cu.scale, lg = t.log, ll = Math.log10(Math.max(l, 1e-9)), lr = Math.log10(Math.max(r, 1e-9));
+      const X = lg ? (v => v > 0 ? x0 + (Math.log10(v) - ll) / (lr - ll) * W : null) : (v => x0 + (v - l) / (r - l) * W);
+      const color = cu.color || LV_PALETTE[k % LV_PALETTE.length];
+      if (cu.marker) {                                 // core points: a mark at each, no line
+        c.strokeStyle = color; c.lineWidth = 1.2;
+        for (let j = 0; j < vals.length; j++) { const v = vals[j], xv = v == null ? null : X(v); if (xv == null || !isFinite(xv) || xv < x0 || xv > x0 + W) continue; const yy = y(dep[j]);
+          c.beginPath(); if (cu.marker === "o") c.arc(xv, yy, 2.4, 0, 6.3); else { c.moveTo(xv - 2.6, yy - 2.6); c.lineTo(xv + 2.6, yy + 2.6); c.moveTo(xv + 2.6, yy - 2.6); c.lineTo(xv - 2.6, yy + 2.6); } c.stroke(); }
+        return;
+      }
+      const segs = []; let cur = [];
+      for (let j = 0; j < vals.length; j++) { const v = vals[j], xv = v == null ? null : X(v); if (xv == null || !isFinite(xv)) { if (cur.length) segs.push(cur); cur = []; } else cur.push([Math.max(x0 - 4, Math.min(x0 + W + 4, xv)), y(dep[j])]); }
+      if (cur.length) segs.push(cur);
+      if (cu.fill && cu.fill_color) { const xe = cu.fill === "left" ? x0 : x0 + W; c.fillStyle = cu.fill_color; c.globalAlpha = 0.55;
+        for (const sg of segs) { c.beginPath(); c.moveTo(xe, sg[0][1]); for (const p of sg) c.lineTo(p[0], p[1]); c.lineTo(xe, sg[sg.length - 1][1]); c.closePath(); c.fill(); } c.globalAlpha = 1; }
+      c.strokeStyle = color; c.lineWidth = k ? 1.1 : 1.4; c.setLineDash(cu.dash || []);
+      for (const sg of segs) { c.beginPath(); if (sg.length === 1) c.rect(sg[0][0] - 1, sg[0][1] - 1, 2, 2); else { c.moveTo(sg[0][0], sg[0][1]); for (const p of sg) c.lineTo(p[0], p[1]); } c.stroke(); }
+      c.setLineDash([]);
+    });
+    c.restore(); c.strokeStyle = edge; c.beginPath(); c.moveTo(x0 + 0.5, 0); c.lineTo(x0 + 0.5, H); c.stroke();
+  });
+  const dy = D && dep.length > 1 ? Math.abs(y(dep[1]) - y(dep[0])) : 2;
+  g.fs.forEach((f, i) => { const vals = D && D.values[f.name]; c.strokeStyle = line; c.beginPath(); c.moveTo(g.flags[i] + 0.5, 0); c.lineTo(g.flags[i] + 0.5, H); c.stroke(); if (!vals) return; c.fillStyle = f.color || "#8bbf93";
+    for (let j = 0; j < vals.length; j++) if (vals[j] > 0) c.fillRect(g.flags[i] + 3, y(dep[j]) - dy / 2, g.fw - 6, Math.max(1, dy)); });
+  if (L.cur != null) { c.strokeStyle = ink; c.globalAlpha = 0.55; c.lineWidth = 1; c.beginPath(); c.moveTo(g.dep, y(L.cur)); c.lineTo(g.W, y(L.cur)); c.stroke(); c.globalAlpha = 1; }
+  const every = D ? D.every : 1, title = $("#lv-title"), pic = $("#lv-pic"), sel = $("#lv-fm");
+  if (title) title.textContent = `${fmtD(L.top)} to ${fmtD(L.base)} ${m.unit} · ${every > 1 ? `1 sample in ${every} drawn` : "every sample drawn"}`;
+  if (pic) pic.href = `/api/well/${L.key}/figure?top=${L.top.toFixed(3)}&base=${L.base.toFixed(3)}`;
+  if (sel) { const k = L.lanes.rows.findIndex(f => Math.abs(f.top - (f.base - f.top) * 0.04 - L.top) < 1e-3 && Math.abs(f.base + (f.base - f.top) * 0.04 - L.base) < 1e-3); sel.value = k < 0 ? "" : String(k); }
+  lvOver();
+}
+function lvOver() {                               // the whole well in a strip, the window on screen marked
+  const cv = $("#lv-over"), m = L.meta; if (!cv) return;
+  const H = cv.parentElement.clientHeight, dpr = window.devicePixelRatio || 1;
+  cv.height = H * dpr; cv.width = 44 * dpr; cv.style.height = H + "px"; cv.style.width = "44px";
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, 44, H);
+  const y = d => (d - m.top) / ((m.base - m.top) || 1) * H;
+  c.fillStyle = cssv("--line-2"); c.fillRect(8, 0, 28, H);
+  for (const r of m.lithology) { c.fillStyle = lithColor(r.lithology); c.fillRect(8, y(r.top), 28, Math.max(0.5, y(r.base) - y(r.top))); }
+  c.strokeStyle = cssv("--llm"); c.lineWidth = 2; c.strokeRect(4, y(L.top) + 1, 36, Math.max(4, y(L.base) - y(L.top) - 2));
+}
+function lvAt(ev) { const r = $("#lv-c").getBoundingClientRect(); return L.top + (ev.clientY - r.top) / r.height * (L.base - L.top); }
+function lvRead(d, x) {                           // depth, formation and lithology there, and the values of the track under the pointer
+  const D = L.data, m = L.meta; if (!D || !D.depth.length) return;
+  let lo = 0, hi = D.depth.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (D.depth[mid] < d) lo = mid; else hi = mid; }
+  const k = Math.abs(D.depth[lo] - d) <= Math.abs(D.depth[hi] - d) ? lo : hi, dd = D.depth[k], g = lvLayout();
+  const lith = m.lithology.find(r => dd >= r.top && dd <= r.base), fms = L.lanes.rows.filter(f => dd >= f.top && dd <= f.base).map(f => f.name);
+  const ti = g.tracks.findIndex(x0 => x >= x0 && x < x0 + g.tw), t = ti < 0 ? null : g.ts[ti];
+  const vals = (t ? t.curves : []).map(cu => { const v = (D.values[cu.name] || [])[k], u = lvCurve(cu.name).unit; return `<span class="rv">${esc(cu.label || cu.name)} <b>${v == null ? "no value" : fmtX(v)}</b>${v != null && u ? ` <small>${esc(u)}</small>` : ""}</span>`; });
+  const fl = L.flags.filter(f => (D.values[f.name] || [])[k] > 0).map(f => esc(f.label || f.name));
+  $("#lv-read").innerHTML = `<span class="rv"><b>${fmtD(dd, 2)} ${esc(m.unit)}</b></span>${fms.length ? `<span class="rv">${esc(fms.join(" · "))}</span>` : ""}${lith ? `<span class="rv"><i class="sw" style="background:${lithColor(lith.lithology)}"></i>${esc(lith.lithology)}</span>` : ""}${t ? `<span class="rv" style="color:var(--ink);font-weight:600">${esc(t.title)}</span>` : ""}${vals.join("")}${!t && fl.length ? `<span class="rv">flags <b>${fl.join(", ")}</b></span>` : ""}`;
+}
+function lvWire() {
+  const cv = $("#lv-c"), ov = $("#lv-over"); cv.style.cursor = "grab";
+  cv.onwheel = ev => { const zoom = ev.ctrlKey || ev.metaKey; if (!zoom && !L.full) return;       // on the page, a plain scroll scrolls the page
+    ev.preventDefault(); const span = L.base - L.top;
+    if (zoom) lvZoom(Math.exp(Math.max(-1, Math.min(1, ev.deltaY * 0.004))), lvAt(ev)); else lvWindow(L.top + ev.deltaY / cv.clientHeight * span, L.base + ev.deltaY / cv.clientHeight * span); };
+  cv.onmousedown = ev => { L.drag = {y: ev.clientY, top: L.top, base: L.base}; cv.style.cursor = "grabbing"; cv.focus({preventScroll: true}); ev.preventDefault(); };
+  cv.onmousemove = ev => {
+    if (L.drag) { const dd = (L.drag.y - ev.clientY) / cv.clientHeight * (L.drag.base - L.drag.top); lvWindow(L.drag.top + dd, L.drag.base + dd); return; }
+    L.cur = lvAt(ev); lvRead(L.cur, ev.clientX - cv.getBoundingClientRect().left); lvDraw(); };
+  const up = ev => { const g = L.drag; L.drag = null; cv.style.cursor = "grab"; if (!g || Math.abs(ev.clientY - g.y) >= 3) return;
+    const lay = lvLayout(), r = cv.getBoundingClientRect(), x = ev.clientX - r.left, d = lvAt(ev), lane = Math.floor((x - lay.dep - lay.LW) / lay.lane);
+    const f = x >= lay.dep + lay.LW && x <= lay.dep + lay.LW + lay.fmw ? L.lanes.rows.find(q => q.lane === lane && d >= q.top && d <= q.base) : null;
+    if (f) { const pad = (f.base - f.top) * 0.04; lvWindow(f.top - pad, f.base + pad); } };          // a click on a formation: go to it
+  cv.onmouseup = up; cv.onmouseleave = ev => { if (L.drag) up(ev); L.cur = null; lvIdle(); lvDraw(); };
+  cv.ondblclick = ev => lvZoom(0.5, lvAt(ev));
+  cv.onkeydown = ev => { if (ev.key === "+" || ev.key === "=") lvZoom(0.5); else if (ev.key === "-") lvZoom(2);
+    else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { const sp = (L.base - L.top) * 0.2 * (ev.key === "ArrowDown" ? 1 : -1); lvWindow(L.top + sp, L.base + sp); ev.preventDefault(); } };
+  const jump = ev => { const r = ov.getBoundingClientRect(), m = L.meta, d = m.top + (ev.clientY - r.top) / r.height * (m.base - m.top), sp = L.base - L.top; lvWindow(d - sp / 2, d + sp / 2); };
+  ov.onmousedown = ev => { jump(ev); ov.onmousemove = jump; }; ov.onmouseup = ov.onmouseleave = () => { ov.onmousemove = null; };
+}
+window.addEventListener("resize", () => { if ($("#lv-c")) { lvHeads(); lvDraw(); } });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && L.full && $("#lv-full") && !$("#dlgs .scrim")) $("#lv-full").click(); });
+function lvSide() {                               // the tracks as they stand, and every curve of the well to add
+  const side = $("#lv-side"), m = L.meta; if (!side) return;
+  const shown = new Set(lvNames()), q = L.query.trim().toLowerCase();
+  const list = m.curves.filter(c => !q || `${c.name} ${c.about}`.toLowerCase().includes(q));
+  const tag = n => { const las = lvCurve(n).source === "LAS"; return `<span class="lv-tag ${las ? "" : "pp"}">${las ? "LAS" : "PP"}</span>`; };
+  side.innerHTML = `<div class="lv-sh">Tracks</div>${L.tracks.map((t, i) => `<div class="lv-track"><div class="lv-th"><b>${esc(t.title)}</b>
+      ${t.stack ? "" : `<button class="link" data-lvlog="${i}" title="Switch between a linear and a logarithmic scale">${t.log ? "log" : "linear"}</button>`}<button class="link" data-lvdel="${i}" title="Remove the track">remove</button></div>
+      ${t.curves.map((c, k) => `<div class="lv-cv"><i style="background:${c.color || "#5b6472"}"></i>${tag(c.name)}<b title="${esc(c.name)}">${esc(c.label || c.name)}</b>${t.stack ? "" : `<input data-lvs="${i},${k},0" value="${c.scale[0]}" title="The value at the track's left edge"><input data-lvs="${i},${k},1" value="${c.scale[1]}" title="The value at the track's right edge">`}<button class="link" data-lvrm="${i},${k}" title="Take the curve off the track">✕</button></div>`).join("")}</div>`).join("")}
+    ${L.flags.length ? `<div class="lv-track"><div class="lv-th"><b>Flags</b></div>${L.flags.map(f => `<div class="lv-cv"><i style="background:${f.color || "#8bbf93"}"></i>${tag(f.name)}<b title="${esc(f.name)}">${esc(f.label || f.name)}</b><button class="link" data-lvfl="${esc(f.name)}">✕</button></div>`).join("")}</div>` : ""}
+    <div class="lv-sh" style="margin-top:8px">Every curve · ${m.curves.length}</div>
+    <input type="search" id="lv-q" placeholder="Find a curve" value="${esc(L.query)}">
+    <label class="f">Add to<select id="lv-to"><option value="new">a new track</option>${L.tracks.map((t, i) => `<option value="${i}"${L.addTo === String(i) ? " selected" : ""}>${esc(t.title)}</option>`).join("")}</select></label>
+    ${[["LAS", "Measured: in the LAS file"], ["Petrophys", "Computed by Petrophys"]].map(([src, head]) => { const part = list.filter(c => c.source === src);
+      return `<div class="lv-gh"><span class="lv-tag ${src === "LAS" ? "" : "pp"}">${src === "LAS" ? "LAS" : "PP"}</span>${head} · ${part.length}</div>
+        <div class="lv-list">${part.map(c => `<button class="lv-item${shown.has(c.name) ? " on" : ""}" data-lvadd="${esc(c.name)}" title="${esc([c.about, c.unit].filter(Boolean).join(" · "))}"><b>${esc(c.name)}</b><small>${esc(c.kind === "curve" ? (c.unit || "") : c.kind)}</small><span>${shown.has(c.name) ? "shown" : "add"}</span></button>`).join("") || `<div class="hint">none</div>`}</div>`; }).join("")}`;
+  const redo = () => { L.kept[L.key] = {tracks: L.tracks, flags: L.flags, top: L.top, base: L.base}; lvSide(); lvHeads(); lvDraw(); lvFetch(true); };
+  $("#lv-q").oninput = ev => { L.query = ev.target.value; const pos = ev.target.selectionStart; lvSide(); const n = $("#lv-q"); n.focus(); n.setSelectionRange(pos, pos); };
+  $("#lv-to").onchange = ev => { L.addTo = ev.target.value; };
+  $$("#lv-side [data-lvlog]").forEach(b => b.onclick = () => { const t = L.tracks[+b.dataset.lvlog]; t.log = !t.log; redo(); });
+  $$("#lv-side [data-lvdel]").forEach(b => b.onclick = () => { L.tracks.splice(+b.dataset.lvdel, 1); L.addTo = "new"; redo(); });
+  $$("#lv-side [data-lvrm]").forEach(b => b.onclick = () => { const [i, k] = b.dataset.lvrm.split(",").map(Number); L.tracks[i].curves.splice(k, 1); if (!L.tracks[i].curves.length) { L.tracks.splice(i, 1); L.addTo = "new"; } redo(); });
+  $$("#lv-side [data-lvfl]").forEach(b => b.onclick = () => { L.flags = L.flags.filter(f => f.name !== b.dataset.lvfl); redo(); });
+  $$("#lv-side [data-lvs]").forEach(inp => inp.onchange = () => { const [i, k, e] = inp.dataset.lvs.split(",").map(Number), v = parseFloat(inp.value); if (isFinite(v)) { L.tracks[i].curves[k].scale[e] = v; lvHeads(); lvDraw(); } });
+  $$("#lv-side [data-lvadd]").forEach(b => b.onclick = () => { const name = b.dataset.lvadd, c = lvCurve(name);
+    if (lvNames().includes(name)) { L.flags = L.flags.filter(f => f.name !== name); L.tracks.forEach(t => { t.curves = t.curves.filter(x => x.name !== name); }); L.tracks = L.tracks.filter(t => t.curves.length); L.addTo = "new"; }
+    else if (c.kind === "flag") L.flags.push({name, label: name, color: "#8bbf93"});
+    else { const home = L.meta.tracks.flatMap(t => t.curves).find(x => x.name === name), cu = home ? {...home, scale: [...home.scale]} : {name, label: name, color: null, scale: [...c.scale], dash: [], fill: null, fill_color: null, marker: null};
+      if (L.addTo !== "new" && L.tracks[+L.addTo]) { const t = L.tracks[+L.addTo]; if (!cu.color) cu.color = LV_PALETTE[(t.curves.length + 3) % LV_PALETTE.length]; t.curves.push(cu); }
+      else { if (!cu.color) cu.color = LV_PALETTE[L.tracks.length % LV_PALETTE.length]; L.tracks.push({title: cu.label || name, log: !!c.log, stack: false, curves: [cu]}); } }
+    redo(); });
 }
 function panePetro(w, pane) {
   const sm = w.view.summary, u = sm.well.unit, lith = sm.lithology || {}, net = sm.net || {};
@@ -741,7 +1052,7 @@ function panePetro(w, pane) {
   pane.innerHTML = `<div class="tiles">
       <div class="tile"><div class="k">Steps run</div><div class="v">${sm.steps.length}</div></div>
       <div class="tile"><div class="k">Lithology from</div><div class="v" style="font-size:14px">${esc(LITH_FROM[lith.selected_source] || words(lith.selected_source) || "none")}${lith.vendor_curve && lith.selected_source === "vendor" ? ` <small>${esc(lith.vendor_curve)}</small>` : ""}</div></div>
-      <div class="tile"><div class="k">Rock domain</div><div class="v" style="font-size:14px">${esc(sm.domain || "not set")}</div></div>
+      <div class="tile"><div class="k">Reservoir type</div><div class="v" style="font-size:14px">${esc(cap(sm.domain) || "not set")}</div></div>
       ${[["net_rock", "Net rock"], ["net_res", "Net reservoir"], ["net_pay", "Net pay"]].filter(([k]) => net[k] != null).map(([k, t]) => `<div class="tile"><div class="k">${t}</div><div class="v">${fmtD(net[k])} <small>${esc(u)}</small></div></div>`).join("")}
       <div class="tile"><div class="k">Warnings</div><div class="v">${warn.length}</div></div></div>
     <h4 class="sec">The steps Petrophys ran, in order<span class="grow" style="flex:1"></span><button class="link" id="pt-all">${S.open.has("steps-all") ? "Show less" : "Show every detail"}</button></h4>
@@ -764,7 +1075,7 @@ function paneFormations(w, pane) {
     ${fms.map(f => `<tr><td><b>${esc(f.name)}</b></td><td class="r">${fmtD(f.top)}</td><td class="r">${fmtD(f.base)}</td><td class="r">${fmtD(f.thickness)}</td>${ready ? `<td class="r">${f.groups}</td>` : ""}<td class="r">${fmtD(f.net_pay)}</td><td class="r">${fmtV(f.phie)}</td><td class="r">${fmtV(f.sw)}</td><td class="r">${fmtV(f.vcl)}</td>
       <td class="nw"><button class="link" data-show="${esc(f.name)}">Logs</button>${ready ? ` · <button class="link" data-ask="${esc(f.name)}">Ask</button>` : ""}</td></tr>`).join("")}</tbody></table></div>
     <p class="hint" style="margin-top:8px">Net pay, PHIE, Sw and VCL are Petrophys's formation summary (averages over net pay); a formation the summary does not list has none.</p>`;
-  $$("[data-show]", pane).forEach(b => b.onclick = () => { const f = fms.find(x => x.name === b.dataset.show); S.win[w.key] = {name: f.name, top: f.top, base: f.base}; S.tab = "logs"; wellRender(); });
+  $$("[data-show]", pane).forEach(b => b.onclick = () => { const f = fms.find(x => x.name === b.dataset.show), pad = (f.base - f.top) * 0.04; S.win[w.key] = {name: f.name, top: f.top - pad, base: f.base + pad}; S.tab = "logs"; wellRender(); });
   $$("[data-ask]", pane).forEach(b => b.onclick = () => { const a = S.ask; if (a.type === "multi") a.type = "single"; a.wells = [w.key]; a.formations = a.type === "cross" ? [...new Set([...a.formations, b.dataset.ask])] : [b.dataset.ask]; a.auto = false; askRender(); $("#ask").scrollIntoView({behavior: "smooth", block: "center"}); });
 }
 function paneContext(w, pane) {
@@ -840,35 +1151,34 @@ function askRender() {
     ? `<div class="fgroup grow"><span class="hint" style="font-weight:500">Formations to compare</span><div class="checks">${common.map(n => `<button class="chip${a.formations.includes(n) ? " on" : ""}" data-af="${esc(n)}">${esc(n)}</button>`).join("") || `<span class="hint">Choose a well.</span>`}</div></div>`
     : `<label class="f">Formation${a.type === "multi" ? " the wells share" : ""}<select id="a-fm" style="min-width:220px">${common.map(n => `<option${a.formations[0] === n ? " selected" : ""}>${esc(n)}</option>`).join("") || `<option value="">None</option>`}</select></label>`;
   const problem = askProblem(), busy = S.run && (S.run.status === "running" || S.run.status === "queued");
+  const examples = [0, 1].flatMap(k => (cats || []).map(c => c.examples[k]).filter(Boolean)).slice(0, 8).map(fill);
   box.innerHTML = `<div class="head"><span class="num">2</span><h3>Ask a question</h3><span class="grow"></span><div class="seg" role="tablist">${Object.entries(TYPES).map(([k, [t]]) => `<button data-type="${k}" class="${a.type === k ? "on" : ""}">${t}</button>`).join("")}</div></div>
     <div class="body ask">
       <p class="hint">${a.type === "single" ? "A question about one formation of one well, answered in one pass." : a.type === "cross" ? "Each formation is analysed on its own, in parallel (stage 1), then one synthesis compares them (stage 2)." : "The formation is analysed in each well on its own, in parallel (stage 1), then one synthesis compares the wells (stage 2)."}</p>
       <div class="row" style="align-items:flex-start">${wellPick}${fmPick}</div>
       <div class="fgroup"><span class="hint" style="font-weight:500">Category</span><div class="chips">${S.cfg.categories.map(c => `<button class="chip${a.category === c ? " on" : ""}" data-cat="${c}">${cap(c)}</button>`).join("")}</div></div>
       <div><textarea id="a-q" rows="3" placeholder="Your question, for example: ${esc(fill((cats && cats[0] && cats[0].examples[0]) || "What is the porosity of {FORMATION_NAME} and how does it vary by lithology?"))}">${esc(a.question)}</textarea>
-        ${cats && cats.length ? `<details ${S.open.has("ex") ? "open" : ""} data-open="ex" style="margin-top:6px"><summary>Example questions for ${esc(a.category)}</summary><div class="ex">${cats.map(c => c.examples.length ? `<div class="g">${esc(words(c.sub))}</div>${c.examples.map(e => `<button data-ex="${esc(fill(e))}" data-sub="${esc(c.sub)}">${esc(fill(e))}</button>`).join("")}` : "").join("")}</div></details>` : ""}</div>
-      <div class="row"><label class="f">Sub-category, which picks the prompt's guidance<select id="a-sub" style="min-width:300px"><option value="">Chosen from the question's words</option>${(cats || []).map(c => `<option value="${esc(c.sub)}"${a.sub === c.sub ? " selected" : ""}>${esc(cap(words(c.sub)))}</option>`).join("")}</select></label>
-        <span class="grow"></span><span class="${S.askErr ? "err" : "hint"}" id="a-msg">${esc(S.askErr || problem)}</span>
+        ${examples.length ? `<details ${S.open.has("ex") ? "open" : ""} data-open="ex" style="margin-top:6px"><summary>Example questions for ${esc(a.category)}</summary><div class="ex">${examples.map(e => `<button data-ex="${esc(e)}">${esc(e)}</button>`).join("")}</div></details>` : ""}</div>
+      <div class="row"><span class="grow"></span><span class="${S.askErr ? "err" : "hint"}" id="a-msg">${esc(S.askErr || problem)}</span>
         <button class="btn primary" id="a-go" ${problem || busy ? "disabled" : ""}>${busy ? "Answering…" : "Ask"}</button></div>
     </div>`;
-  $$("#ask [data-type]").forEach(b => b.onclick = () => { a.type = b.dataset.type; a.sub = ""; S.askErr = ""; if (a.type === "cross" && a.auto) a.formations = []; askRender(); });
-  $$("#ask [data-cat]").forEach(b => b.onclick = () => { a.category = b.dataset.cat; a.sub = ""; S.askErr = ""; askRender(); });
+  $$("#ask [data-type]").forEach(b => b.onclick = () => { a.type = b.dataset.type; S.askErr = ""; if (a.type === "cross" && a.auto) a.formations = []; askRender(); });
+  $$("#ask [data-cat]").forEach(b => b.onclick = () => { a.category = b.dataset.cat; S.askErr = ""; askRender(); });
   $$("#ask [data-aw]").forEach(b => b.onclick = () => { const k = b.dataset.aw; a.wells = a.wells.includes(k) ? a.wells.filter(x => x !== k) : [...a.wells, k]; askRender(); });
   $$("#ask [data-af]").forEach(b => b.onclick = () => { const n = b.dataset.af; a.auto = false; a.formations = a.formations.includes(n) ? a.formations.filter(x => x !== n) : [...a.formations, n]; askRender(); });
   if ($("#a-well")) $("#a-well").onchange = e => { a.wells = e.target.value ? [e.target.value] : []; askRender(); };
   if ($("#a-fm")) $("#a-fm").onchange = e => { a.formations = e.target.value ? [e.target.value] : []; a.auto = false; askRender(); };
-  $("#a-sub").onchange = e => { a.sub = e.target.value; };
   const q = $("#a-q");
   q.oninput = () => { a.question = q.value; S.askErr = ""; const p = askProblem(); $("#a-msg").className = "hint"; $("#a-msg").textContent = p; $("#a-go").disabled = !!p || busy; };
   q.onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !$("#a-go").disabled) askGo(); };
-  $$("#ask [data-ex]").forEach(b => b.onclick = () => { a.question = b.dataset.ex; a.sub = b.dataset.sub; askRender(); $("#a-q").focus(); });
+  $$("#ask [data-ex]").forEach(b => b.onclick = () => { a.question = b.dataset.ex; askRender(); $("#a-q").focus(); });
   $$("#ask details[data-open]").forEach(dl => dl.ontoggle = () => { dl.open ? S.open.add(dl.dataset.open) : S.open.delete(dl.dataset.open); });
   $("#a-go").onclick = askGo;
 }
 async function askGo() {
   const a = S.ask;
   try {
-    const {id} = await post("/api/ask", {type: a.type, category: a.category, wells: a.wells, formations: a.formations, question: a.question, sub_category: a.sub || null});
+    const {id} = await post("/api/ask", {type: a.type, category: a.category, wells: a.wells, formations: a.formations, question: a.question});
     S.askErr = ""; await runOpen(id, true); questionsLoad();
   } catch (e) { S.askErr = e.message; askRender(); }
 }
@@ -902,6 +1212,7 @@ async function runOpen(id, scroll) {
     await new Promise(r => setTimeout(r, 500));
   }
 }
+const wellOf = i => { const w = i && i.wells && S.wells.get(i.wells[0]); return w && w.view && w.view.summary; };   // the summary of a question's (first) well, when it is loaded
 const callsOf = (run, stage) => [...run.calls.values()].filter(c => c.stage === stage);
 const lastBy = (calls, key) => { const m = new Map(); calls.forEach(c => m.set(c[key], c)); return [...m.values()]; };
 const callMeta = c => c.done ? `<span>${fmtN((c.usage || {}).prompt_tokens)} tokens in</span><span>${fmtN((c.usage || {}).completion_tokens)} out</span><span>${fmtS(c.seconds)}</span>${c.finish && c.finish !== "stop" ? `<span class="tag bad">ended: ${esc(c.finish)}</span>` : ""}` : `<span class="spin"></span><span>${c.content ? "writing" : c.reasoning ? "reasoning" : "waiting for the model"}</span>`;
@@ -973,6 +1284,7 @@ function runRender() {
       ${cx.units.map(u => unitStrip(u, cx.unit, i.type === "multi")).join("")}
       <details ${S.open.has("cx-table") ? "open" : ""} data-open="cx-table"><summary>The ${plural(cx.units.reduce((n, u) => n + u.groups.length, 0), "context document")}, one per lithology group</summary><div class="tblwrap" style="margin-top:8px"><table class="t"><thead><tr>${i.type === "multi" ? "<th>Well</th>" : ""}<th>Formation</th><th>Lithology group</th><th class="r">Top, ${esc(cx.unit)}</th><th class="r">Base, ${esc(cx.unit)}</th><th class="r">Thickness</th><th class="r">Statistics</th><th class="r">Analysis notes</th><th class="r">Size</th></tr></thead><tbody>
         ${cx.units.map(u => u.groups.map(g => `<tr>${i.type === "multi" ? `<td>${esc(u.well)}</td>` : ""}<td><b>${esc(u.formation)}</b></td><td><span class="sw" style="background:${lithColor(g.lithology)}"></span>${esc(g.lithology)}</td><td class="r">${fmtD(g.top)}</td><td class="r">${fmtD(g.base)}</td><td class="r">${fmtD(g.thickness)}</td><td class="r">${g.statistics}</td><td class="r">${g.analysis}</td><td class="r">${fmtB(g.bytes)}</td></tr>`).join("")).join("")}</tbody></table></div></details>
+      ${wellOf(i) ? `<p class="hint">${esc(lithNote(wellOf(i)))}</p>` : ""}
       <p class="hint">The question is read as <b>${esc(words(cx.main_category))}</b>, <b>${esc(words(cx.sub_category))}</b>: this picks the guidance the prompt builder writes into the prompt.</p></div></div>` : ""}
     ${selectionHtml(run)}
     ${!two && a ? `<div class="card"><div class="head"><span class="tag llm">Prompt</span><h3>What the model is sent</h3><span class="grow"></span>${promptBtn(a)}</div><div class="body"><div class="facts"><span>system message <b>${fmtN(a.system_chars)}</b> characters</span><span>question, guidance and the kept keys' values <b>${fmtN(a.user_chars)}</b> characters</span>${a.done && a.usage.prompt_tokens ? `<span><b>${fmtN(a.usage.prompt_tokens)}</b> tokens, as the model server counts them</span>` : ""}</div></div></div>` : ""}
