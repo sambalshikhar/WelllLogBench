@@ -75,7 +75,8 @@ used to find hydrocarbon-bearing zones and characterize reservoirs.
 - **3 reasoning levels**: single-formation (347), multi-well (424) and cross-formation (304). Multi-well and
   cross-formation questions are answered in two stages: one analysis per well or formation, then a synthesis.
 - **Structured contexts**: [Petrophys](https://welllogbench.com/petrophys/) turns raw LAS logs into compact,
-  lithology-aware statistics per well, formation and lithology group; models answer from these contexts.
+  lithology-aware statistics per well, formation and lithology group; models answer from these contexts. The LAS files
+  of the 40 wells, their formation tables and the lithology codes are in the dataset's [`wells/`](https://huggingface.co/datasets/sambal/WellLogBench/tree/main/wells) folder.
 - **Dynamic Feature Selection (DFS)**: the model first sees only the context's schema with the question, selects the keys
   it needs, and answers from the reduced context (up to 70% fewer input tokens).
 - **Public data**: the well data come from GEOLINK and the Norwegian Offshore Directorate (GeoLink), Heriot-Watt

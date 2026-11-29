@@ -8,7 +8,9 @@ the suppliers endorses WellLogBench, WellLogLLM or their interpretations.
 
 This repository stores no well log. `welllogbench download` fetches the benchmark from
 [huggingface.co/datasets/sambal/WellLogBench](https://huggingface.co/datasets/sambal/WellLogBench), and the example
-wells of the page (`welllogbench ui`) ship with [Petrophys](https://welllogbench.com/petrophys/).
+wells of the page (`welllogbench ui`) ship with [Petrophys](https://welllogbench.com/petrophys/). The LAS files of the
+40 benchmark wells, their formation tables and the lithology codes are in the dataset's [`wells/`](https://huggingface.co/datasets/sambal/WellLogBench/tree/main/wells) folder, with
+the same terms beside them.
 
 ## The benchmark
 
