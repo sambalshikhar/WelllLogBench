@@ -78,6 +78,8 @@ used to find hydrocarbon-bearing zones and characterize reservoirs.
   lithology-aware statistics per well, formation and lithology group; models answer from these contexts.
 - **Dynamic Feature Selection (DFS)**: the model first sees only the context's schema with the question, selects the keys
   it needs, and answers from the reduced context (up to 70% fewer input tokens).
+- **Public data**: the well data come from GEOLINK and the Norwegian Offshore Directorate (GeoLink), Heriot-Watt
+  University (COSTA) and GEUS (Danish), each under its own terms: see [THIRD_PARTY_DATA.md](THIRD_PARTY_DATA.md).
 - **Splits**: public60 (646 questions, reference answers included) and private40 (429 questions, reference answers
   held out). You score the public split yourself; the private split is scored through the
   [leaderboard](#the-private-split-and-the-leaderboard).
@@ -191,6 +193,8 @@ pass.
 <p align="center">
   <img src="docs/images/ui-well.png" alt="The WellLogLLM page: the conversations on the left, a well's card with the log viewer, and the question box under it" width="860">
 </p>
+
+<p align="center"><sub>Example well 30/6-5: GeoLink data, provided by GEOLINK under NLOD 2.0. See <a href="THIRD_PARTY_DATA.md">THIRD_PARTY_DATA.md</a>.</sub></p>
 
 Serve a model, then start the page:
 
@@ -401,16 +405,38 @@ Tests (after `welllogbench download`): `python tests/test_units.py`, `python tes
 
 ## Citation
 
+*Expert-Reviewed Benchmark and Domain-Specialized LLM for Subsurface Well-Log Interpretation.* Sambal Shikhar, Lee Ming
+Xiang, Zhaksylyk Kabashev, Jean Lahoud, Sandesh Bharadwaj, Sunil Kumar Sahu, Onkar Pandit, Martin Takáč, Rao Muhammad
+Anwer, Federico Castanedo and Hisham Cholakkal (Mohamed bin Zayed University of Artificial Intelligence; Inception).
+Under review, 2026.
+
 ```bibtex
-@article{shikhar2026welllogbench,
-  title   = {Expert-Reviewed Benchmark and Domain-Specialized LLM for Subsurface Well-Log Interpretation},
-  author  = {Shikhar, Sambal and Lee, Ming Xiang and Kabashev, Zhaksylyk and Lahoud, Jean and Bharadwaj, Sandesh and
-             Sahu, Sunil Kumar and Pandit, Onkar and Tak{\'a}{\v{c}}, Martin and Anwer, Rao Muhammad and
-             Castanedo, Federico and Cholakkal, Hisham},
-  year    = {2026}
+@misc{shikhar2026welllogbench,
+  title  = {Expert-Reviewed Benchmark and Domain-Specialized {LLM} for Subsurface Well-Log Interpretation},
+  author = {Shikhar, Sambal and Lee, Ming Xiang and Kabashev, Zhaksylyk and Lahoud, Jean and Bharadwaj, Sandesh and
+            Sahu, Sunil Kumar and Pandit, Onkar and Tak{\'a}{\v{c}}, Martin and Anwer, Rao Muhammad and
+            Castanedo, Federico and Cholakkal, Hisham},
+  year   = {2026},
+  note   = {Under review}
 }
 ```
 
+If you use the benchmark, also credit the sources of its well data: [THIRD_PARTY_DATA.md](THIRD_PARTY_DATA.md) lists
+the references and the statements their licences ask for.
+
 ## License
 
-This repository is released under the [Creative Commons Attribution 4.0 International license](LICENSE) (CC BY 4.0).
+The code, the documentation and the benchmark's questions, reference answers and contexts are released under the
+[Creative Commons Attribution 4.0 International license](LICENSE) (CC BY 4.0).
+
+The well data they were built from keep their suppliers' terms and attributions, which CC BY 4.0 does not replace:
+
+| Data | Supplier | Terms |
+|---|---|---|
+| GeoLink | GEOLINK; Norwegian Offshore Directorate | Norwegian Licence for Open Government Data (NLOD) 2.0 |
+| COSTA | Costa Gomes, Geiger and Arnold, Heriot-Watt University | CC BY |
+| Danish | Geological Survey of Denmark and Greenland (GEUS) | GEUS's terms for free Danish subsurface data; formation tops CC BY 4.0 |
+
+Contains data under the Norwegian licence for Open Government data (NLOD) distributed by GEOLINK and by the Norwegian
+Offshore Directorate. The full notices, what WellLogBench changed, the terms of the pictures and of the K2-Horizon base
+models (Apache License 2.0) are in [THIRD_PARTY_DATA.md](THIRD_PARTY_DATA.md).

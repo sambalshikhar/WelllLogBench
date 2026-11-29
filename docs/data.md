@@ -11,7 +11,8 @@ prompt assets) and runs `setup-data`, which verifies the archives against `SHA25
 (about 1.5 GB unpacked). If you fetched the files yourself (`hf download sambal/WellLogBench --repo-type dataset
 --local-dir . --include "data/*"`), run `welllogbench setup-data`; `--force` re-unpacks.
 
-The layout and record fields are described in [data/README.md](../data/README.md). Key points:
+The layout and record fields are described in [data/README.md](../data/README.md), the sources of the well data and
+their terms in [THIRD_PARTY_DATA.md](../THIRD_PARTY_DATA.md). Key points:
 
 - 1,075 questions: 347 single-formation, 424 multi-well, 304 cross-formation; GeoLink 667, COSTA 271, Danish 137.
 - `splits.csv` assigns each question to public60 (646) or private40 (429). Public records carry `reference_answer`;

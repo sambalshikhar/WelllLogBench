@@ -4,6 +4,10 @@ Everything under `data/` except this file is downloaded from
 [huggingface.co/datasets/sambal/WellLogBench](https://huggingface.co/datasets/sambal/WellLogBench) by `welllogbench download`
 (set `WELLLOGBENCH_DATA` to keep it elsewhere). Benchmark version: **revised_4**.
 
+The questions, reference answers and contexts are released under CC BY 4.0. The well data they were built from
+(GeoLink, COSTA, Danish) keep their suppliers' terms and attributions: see
+[THIRD_PARTY_DATA.md](../THIRD_PARTY_DATA.md).
+
 ```
 data/
   benchmark/aligned_<basin>/qa_pairs_eval_<basin>[_aligned]/qa_pairs_{single_formation,multi_well,cross_formation}/*.json

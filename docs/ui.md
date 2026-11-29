@@ -7,6 +7,9 @@ answer being built.
 
 ![A conversation: the well's card with the log viewer, and the question box under it](images/ui-well.png)
 
+<sub>The pictures on this page show example well 30/6-5: GeoLink data, provided by GEOLINK under NLOD 2.0. The example
+wells ship with Petrophys; their notices are in [THIRD_PARTY_DATA.md](../THIRD_PARTY_DATA.md).</sub>
+
 WellLogLLM answers in one pass. There is no agent and no loop:
 
 | Stage | What happens | Shown on the page |
