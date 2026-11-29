@@ -111,6 +111,7 @@ category).
 | `submit-file` | write the leaderboard submission file of a run |
 | `scores` | recompute the score tables of a run from its judge files |
 | `wells` | your own wells: Petrophys contexts from your logs, your questions, answers (`context`, `add`, `ask`, `list`) |
+| `ui` | the WellLogLLM page on your computer: load a well, see what Petrophys computed, ask, watch the answer being built |
 
 ## Evaluate any model
 
@@ -183,6 +184,23 @@ welllogbench wells ask --data my_wells --category porosity --well 30_6-5 --forma
 
 Multi-well (`--type multi --wells ...`) and cross-formation (`--type cross --formations ...`) questions work the same way,
 and `--questions FILE.jsonl` adds many at once. See [docs/wells.md](docs/wells.md).
+
+### The WellLogLLM page
+
+`welllogbench ui` runs the same pipeline behind a page on your own computer. Load a log file with its formation tops (or
+an example well), set Petrophys's interpretation settings, and read what Petrophys did: its log display, the steps it ran,
+its warnings and the contexts it wrote. Then ask a single-formation, cross-formation or multi-well question and watch each
+stage: the keys Dynamic Feature Selection keeps, the prompt as it is sent, and the answer as it is written.
+
+```bash
+welllogbench ui --endpoint http://localhost:8000/v1 --open        # http://localhost:7870
+```
+
+<p align="center">
+  <img src="docs/images/ui-answer.png" alt="A question answered in the WellLogLLM page: the Petrophys contexts, the keys kept, the prompt and the answer" width="820">
+</p>
+
+See [docs/ui.md](docs/ui.md).
 
 ## Scoring
 
@@ -262,20 +280,21 @@ See [docs/cluster.md](docs/cluster.md).
 ## Repository layout
 
 ```
-welllogbench/            harness: cli, infer, stage2, answers, judges, score, submit, serve, fleet, benchmark, profiles, wells
+welllogbench/            harness: cli, infer, stage2, answers, judges, score, submit, serve, fleet, benchmark, profiles, wells, trace
+welllogbench/ui/         the WellLogLLM page: its server, the Petrophys side, the interpretation settings, the page itself
 welllogbench/engines/    prompt engines that produced the paper's results (see engines/README.md)
 welllogbench/judge/      judge prompts (system prompt + user template per judge) and judge internals
 configs/profiles/        full-context, dfs, welllog-llm-grpo
 configs/vllm/            vLLM serving configs: AMD/ROCm (the paper's recipe) and nvidia/ (CUDA, vLLM >= 0.30)
 scripts/cluster/         Slurm array example for queue workers
 data/                    downloaded benchmark data (see data/README.md)
-docs/                    data, evaluate, reproduce, vllm, scoring, leaderboard, cluster, wells
-tests/                   golden-prompt, end-to-end, multi-worker, own-wells and unit tests (mock server, no GPUs or keys)
+docs/                    data, evaluate, reproduce, vllm, scoring, leaderboard, cluster, wells, ui
+tests/                   golden-prompt, end-to-end, multi-worker, own-wells, page and unit tests (mock server, no GPUs or keys)
 ```
 
 Tests (after `welllogbench download`): `python tests/test_units.py`, `python tests/test_prompt_golden.py`,
-`python tests/test_end_to_end_mock.py`, `python tests/test_fleet_mock.py`, and `python tests/test_wells.py` (needs the
-`wells` extra).
+`python tests/test_end_to_end_mock.py`, `python tests/test_fleet_mock.py`, and `python tests/test_wells.py` and
+`python tests/test_ui.py` (both need the `wells` extra).
 
 ## Citation
 

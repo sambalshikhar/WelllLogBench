@@ -9,10 +9,11 @@ typical use:
   welllogbench wells context my_logs/ --out my_wells --formations tops.csv     # your own wells (Petrophys contexts)
   welllogbench wells ask --data my_wells --category porosity --well W --formation F --question "..." \
       --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --run-dir runs/my-wells
+  welllogbench ui --endpoint http://localhost:8000/v1 --open  # the WellLogLLM page: a well, what Petrophys did, a question
 
 profiles: full-context (any model, full context) | dfs (any model, Dynamic Feature Selection) |
           welllog-llm-grpo (WellLog-LLM GRPO, K2-Horizon-7B / 3.7B)
-docs: README.md and docs/ (evaluate, reproduce, vllm, scoring, leaderboard, cluster, data)
+docs: README.md and docs/ (evaluate, reproduce, vllm, scoring, leaderboard, cluster, data, wells, ui)
 """
 import argparse
 import hashlib
@@ -205,6 +206,20 @@ def _parse(argv=None):
     wls.add_argument("--name", help="basin name in the data root (default: all)")
     wls.add_argument("--categories", nargs=2, metavar=("TYPE", "CATEGORY"), help="sub-categories, e.g. single porosity")
 
+    u = sub.add_parser("ui", help="the WellLogLLM page on this computer: load a well, see what Petrophys computed from it, "
+                                  "ask a question and watch the answer being built")
+    u.add_argument("--host", default="127.0.0.1", help="address to listen on (default 127.0.0.1: this computer only)")
+    u.add_argument("--port", type=int, default=7870)
+    u.add_argument("--runs", default="./welllogbench-ui", help="folder for uploads, contexts and the questions asked "
+                                                               "(default ./welllogbench-ui)")
+    u.add_argument("--endpoint", help="OpenAI-compatible base URL serving the model (or connect it in the page: Model)")
+    u.add_argument("--profile", default="welllog-llm-grpo", help=f"{_profile_help()} (default welllog-llm-grpo)")
+    u.add_argument("--api-key", help="key for the model endpoint (default: $OPENAI_API_KEY or 'EMPTY')")
+    u.add_argument("--allow-host", action="append", default=[], metavar="NAME",
+                   help="another host name this server answers to (a tunnel or a proxy in front of it); repeatable")
+    u.add_argument("--open", action="store_true", help="open the page in the browser")
+    _model(u)
+
     c = sub.add_parser("scores", help="recompute RESULTS.md / results.json from the judge files of a run (no judge calls)")
     c.add_argument("--run-dir", required=True)
     c.add_argument("--no-numerical", action="store_true", help="ignore numerical-judge scores (Trust from three criteria)")
@@ -387,6 +402,13 @@ def main(argv=None):
             raise SystemExit(f"--basins {' '.join(unknown)}: not in {B.DATA} (basins: {', '.join(B.basins())})")
     if a.cmd == "wells":
         _wells(a)
+        return
+    if a.cmd == "ui":
+        from .ui.server import serve
+        serve(a.host, a.port, a.runs, {"endpoint": a.endpoint, "profile": a.profile, "served": a.served_model_name,
+                                       "tokenizer": a.tokenizer, "max_model_len": a.max_model_len,
+                                       "api_key": a.api_key or os.environ.get("OPENAI_API_KEY", "")},
+              allow_hosts=a.allow_host, open_browser=a.open)
         return
     if a.cmd == "run":
         run(a)

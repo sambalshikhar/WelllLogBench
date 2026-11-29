@@ -28,6 +28,7 @@ from .profiles import stage_cfg
 ENGINES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "engines")
 TIKTOKEN_DIR = os.path.join(ENGINES, "assets", "tiktoken")
 ENGINE_NAMES = ("baseline", "posttrained_grpo")
+TRACE_ENV = "WELLLOGBENCH_TRACE"       # an events file: the run's model calls are traced (welllogbench/trace.py)
 
 
 def engine_dir(name: str) -> str:
@@ -112,7 +113,12 @@ def _run_shard(task):
     save = os.path.join(run_dir, "raw", basin, B.TYPE_DIR[typ])
     os.makedirs(save, exist_ok=True)
     mml = str(args.get("max_model_len") or prof["max_model_len"])
-    cmd = [sys.executable, "-u", os.path.join(engine_dir(cfg["engine"]), DRIVER[typ]), "--save-dir", save, "--basin", basin,
+    env = _driver_env(prof, cfg, basin, cat, endpoint, args, run_dir)
+    traced = []
+    if env.get(TRACE_ENV):                                      # a traced run (welllogbench/trace.py): the same driver,
+        traced = ["-m", "welllogbench.trace"]                   # its model calls written to the events file and streamed
+        env["PYTHONPATH"] = os.pathsep.join(x for x in (B.PKG_ROOT, env.get("PYTHONPATH")) if x)
+    cmd = [sys.executable, "-u", *traced, os.path.join(engine_dir(cfg["engine"]), DRIVER[typ]), "--save-dir", save, "--basin", basin,
            "--prompt-stats-dir", B.context_dir(basin), "--eval-dir", eval_dir, "--max-model-len", mml,
            "--reserved-generation-tokens", str(cfg["reserved_generation_tokens"]), *cfg.get("driver_flags", []),
            "--categories", cat, "--num-shards", str(n_shards), "--shard-index", str(idx)]
@@ -122,8 +128,7 @@ def _run_shard(task):
     lp = os.path.join(run_dir, "logs", f"{basin}_{typ}_{cat}_s{idx}of{n_shards}.log")
     t0 = time.time()
     with open(lp, "a") as lf:
-        rc = subprocess.run(cmd, cwd=work, env=_driver_env(prof, cfg, basin, cat, endpoint, args, run_dir),
-                            stdout=lf, stderr=subprocess.STDOUT).returncode
+        rc = subprocess.run(cmd, cwd=work, env=env, stdout=lf, stderr=subprocess.STDOUT).returncode
     log(f"driver {basin}/{typ}/{cat} shard {idx}/{n_shards} rc={rc} ({time.time() - t0:.0f}s) log={lp}")
     return rc
 

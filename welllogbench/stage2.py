@@ -78,6 +78,8 @@ def _clean_answer_v2(raw, finish, min_chars):
 
 
 def _client(endpoint, api_key):
+    from . import trace
+    trace.install()                                              # a traced run: the synthesis calls are recorded too
     from openai import OpenAI
     return OpenAI(api_key=api_key or os.environ.get("OPENAI_API_KEY", "EMPTY"), base_url=endpoint, timeout=14400, max_retries=0)
 

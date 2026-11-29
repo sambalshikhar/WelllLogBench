@@ -38,4 +38,4 @@ welllogbench = "welllogbench.cli:main"
 include = ["welllogbench*"]
 
 [tool.setuptools.package-data]
-"*" = ["*.txt", "*.json", "*.md", "assets/tiktoken/*"]
+"*" = ["*.txt", "*.json", "*.md", "assets/tiktoken/*", "static/*.html", "static/img/*.png"]

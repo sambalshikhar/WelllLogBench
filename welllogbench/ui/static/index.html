@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WellLogLLM</title>
+<link rel="icon" type="image/png" href="/img/welllogllm.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* paper, ink and lines as on welllogbench.com; a product's colour only where the product is named or at work */
+  --bg: #faf9f7; --card: #ffffff; --wash: #f5f6f7; --line: #e2e5e9; --line-2: #eceef1; --line-3: #d1d5db;
+  --ink: #1f2a37; --ink-2: #3f4752; --muted: #5b6472; --faint: #9aa1ab;
+  --llm: #6a3d9a; --llm-text: #5f3590; --llm-soft: #f3eef8; --llm-line: #dccfea;      /* WellLogLLM */
+  --wlb: #1f78b4; --wlb-text: #176492; --wlb-soft: #e9f2f8; --wlb-line: #c5dceb;      /* WellLogBench */
+  --pp: #0b806f; --pp-text: #0a6c5e; --pp-soft: #e7f3f0; --pp-line: #c2e0d9;          /* Petrophys */
+  --ok: #1a7f4b; --ok-soft: #eef5f0; --bad: #b4441c; --bad-soft: #fbeee8; --amber: #7a5a1c; --amber-soft: #f7f0dc;
+  --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: Geist, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3, h4, p { margin: 0; }
+[hidden] { display: none !important; }
+a { color: var(--wlb-text); }
+code, .mono { font-family: var(--mono); font-size: 12.5px; }
+
+/* ---- the top bar */
+.top { height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+.top img.mark { height: 34px; width: 17px; object-fit: cover; }
+.top .name { font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+.top .what { color: var(--muted); font-size: 13px; }
+.top .grow { flex: 1; }
+.modelbtn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid var(--line-3); border-radius: 8px; background: var(--card); cursor: pointer; font-weight: 500; }
+.modelbtn:hover { background: var(--wash); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+.dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.busy { background: var(--llm); }
+
+/* ---- the layout */
+.app { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: calc(100% - 56px); }
+.rail { border-right: 1px solid var(--line); background: var(--card); padding: 16px 14px 40px; position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto; }
+.main { padding: 22px 28px 120px; min-width: 0; }
+.col { max-width: 1240px; margin: 0 auto; display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+.col > *, .card, .pane { min-width: 0; }
+.rail h2 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 4px 4px 8px; display: flex; align-items: center; }
+.rail h2 .grow { flex: 1; }
+.rail section + section { margin-top: 22px; }
+.item { display: block; width: 100%; text-align: left; border: 1px solid transparent; background: none; border-radius: 8px; padding: 8px 10px; cursor: pointer; position: relative; }
+.item:hover { background: var(--wash); }
+.item.on { background: var(--wash); border-color: var(--line-3); }
+.item b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 18px; }
+.item .sub { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
+.item .q { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; }
+.item .x { position: absolute; right: 6px; top: 6px; border: 0; background: none; color: var(--faint); cursor: pointer; font-size: 15px; line-height: 1; padding: 2px 4px; border-radius: 4px; }
+.item .x:hover { color: var(--bad); background: var(--card); }
+.empty { color: var(--muted); font-size: 13px; padding: 4px; }
+
+/* ---- controls */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--line-3); border-radius: 8px; background: var(--card); cursor: pointer; font-weight: 600; white-space: nowrap; }
+.btn:hover { background: var(--wash); }
+.btn.primary { background: var(--llm); border-color: var(--llm); color: #fff; }
+.btn.primary:hover { background: var(--llm-text); }
+.btn.small { height: 28px; padding: 0 10px; font-size: 13px; font-weight: 500; }
+.btn:disabled { opacity: .5; cursor: default; }
+.link { border: 0; background: none; color: var(--wlb-text); cursor: pointer; padding: 0; font-weight: 500; }
+.link:hover { text-decoration: underline; }
+input[type=text], input[type=number], input[type=search], input[type=password], select, textarea { height: 34px; border: 1px solid var(--line-3); border-radius: 8px; padding: 0 10px; background: var(--card); min-width: 0; }
+textarea { height: auto; padding: 10px 12px; resize: vertical; width: 100%; line-height: 1.5; }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--wlb); outline-offset: 1px; }
+label.f { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.seg { display: inline-flex; border: 1px solid var(--line-3); border-radius: 8px; overflow: hidden; background: var(--card); }
+.seg button { border: 0; background: none; height: 32px; padding: 0 14px; cursor: pointer; font-weight: 500; color: var(--ink-2); }
+.seg button + button { border-left: 1px solid var(--line-3); }
+.seg button.on { background: var(--ink); color: #fff; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+button.chip { cursor: pointer; }
+button.chip:hover { border-color: var(--line-3); background: var(--wash); }
+button.chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chip.key { font-family: var(--mono); font-size: 11.5px; height: 22px; padding: 0 7px; }
+.chip.kept { background: var(--llm-soft); border-color: var(--llm-line); color: var(--llm-text); }
+.chip.out { color: var(--faint); }
+.tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 5px; font-size: 11.5px; font-weight: 600; background: var(--wash); color: var(--muted); }
+.tag.pp { background: var(--pp-soft); color: var(--pp-text); } .tag.llm { background: var(--llm-soft); color: var(--llm-text); }
+.tag.ok { background: var(--ok-soft); color: var(--ok); } .tag.bad { background: var(--bad-soft); color: var(--bad); }
+.spin { width: 13px; height: 13px; border: 2px solid var(--line-3); border-top-color: var(--llm); border-radius: 50%; display: inline-block; animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.err { color: var(--bad); font-size: 13px; }
+.muted { color: var(--muted); } .faint { color: var(--faint); } .nw { white-space: nowrap; }
+
+/* ---- cards */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.card > .head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; flex-wrap: wrap; }
+.card > .head h3 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.card > .head .grow { flex: 1; }
+.card > .body { padding: 0 18px 18px; }
+.num { width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.lead { color: var(--ink-2); max-width: 86ch; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 13px; }
+.facts b { color: var(--ink); font-weight: 600; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); padding: 0 12px; }
+.tabs button { border: 0; background: none; padding: 10px 12px; cursor: pointer; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
+.pane { padding: 16px 18px 18px; }
+.bar { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.bar .grow { flex: 1; }
+.logs { border: 1px solid var(--line); border-radius: 8px; background: #fff; min-height: 220px; display: grid; place-items: center; overflow: hidden; position: relative; }
+.logs img { width: 100%; display: block; cursor: zoom-in; }
+.logs .wait { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(255,255,255,.82); color: var(--muted); }
+.logs .wait span { display: inline-flex; gap: 8px; align-items: center; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.tile .k { color: var(--muted); font-size: 12px; font-weight: 500; }
+.tile .v { font-size: 17px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.tile .v small { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+h4.sec { font-size: 13px; font-weight: 700; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
+h4.sec:first-child { margin-top: 0; }
+.steps { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.step { display: grid; grid-template-columns: 30px 210px minmax(0, 1fr); gap: 10px; padding: 9px 12px; align-items: start; }
+.step + .step { border-top: 1px solid var(--line-2); }
+.step .n { color: var(--faint); font: 500 12px var(--mono); padding-top: 2px; }
+.step .t b { display: block; font-weight: 600; }
+.step .t .m { font: 11.5px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.step .d { display: grid; gap: 4px; min-width: 0; }
+.step .d p { color: var(--ink-2); font-size: 13px; }
+.flow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.flow .arr { color: var(--faint); padding: 0 2px; }
+.cv { font: 11.5px var(--mono); padding: 1px 6px; border-radius: 4px; background: var(--wash); color: var(--ink-2); }
+.cv.w { background: var(--pp-soft); color: var(--pp-text); }
+details > summary { cursor: pointer; color: var(--wlb-text); font-weight: 500; font-size: 13px; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "+ "; font-family: var(--mono); }
+details[open] > summary::before { content: "− "; }
+ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); font-size: 13px; }
+.tblwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.t th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; padding: 8px 12px; background: var(--wash); border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.t td { padding: 7px 12px; border-top: 1px solid var(--line-2); vertical-align: top; }
+table.t tr:first-child td { border-top: 0; }
+table.t .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.t tr.click { cursor: pointer; } table.t tr.click:hover td { background: var(--wash); }
+.cmd { font: 12px/1.6 var(--mono); background: var(--wash); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-2); }
+
+/* ---- the question form */
+.ask { display: grid; gap: 14px; }
+.row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
+.row > .grow { flex: 1; min-width: 220px; }
+.hint { color: var(--muted); font-size: 12.5px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.ex { display: grid; gap: 4px; margin-top: 8px; }
+.ex button { text-align: left; border: 0; background: none; padding: 5px 8px; border-radius: 6px; cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.ex button:hover { background: var(--wash); }
+.ex .g { font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 8px 8px 0; }
+
+/* ---- a question's run */
+.strip { display: flex; align-items: stretch; gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
+.stage { flex: 1; padding: 10px 14px; display: grid; gap: 2px; min-width: 0; }
+.stage + .stage { border-left: 1px solid var(--line); }
+.stage .k { font-size: 12px; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.stage .v { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage.wait .v { color: var(--faint); font-weight: 500; }
+.stage.run { background: var(--llm-soft); }
+.stage .ck { color: var(--ok); font-weight: 700; }
+.qhead { display: grid; gap: 8px; }
+.qhead .qq { font-size: 19px; font-weight: 700; letter-spacing: -.015em; line-height: 1.3; }
+.sel2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+.selbox { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.selbox .h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.selbox .h b { font-weight: 700; }
+.meter { height: 6px; border-radius: 3px; background: var(--line-2); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--llm); }
+.think { font: 12.5px/1.55 var(--mono); color: var(--muted); background: var(--wash); border: 1px solid var(--line-2); border-radius: 8px; padding: 10px 12px; max-height: 190px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.think.tall { max-height: 420px; }
+.meta { color: var(--muted); font-size: 12.5px; display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; }
+.units { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.unit { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.unit .h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.unit .h b { font-size: 15px; font-weight: 700; }
+.unit .out { max-height: 380px; overflow-y: auto; border-top: 1px solid var(--line-2); padding-top: 8px; }
+.unit .out.open { max-height: none; }
+.answer { font-size: 15px; line-height: 1.62; color: var(--ink); max-width: 96ch; }
+.md h2 { font-size: 1.22em; font-weight: 700; margin: 1.1em 0 .4em; letter-spacing: -.01em; }
+.md h3 { font-size: 1.08em; font-weight: 700; margin: 1em 0 .35em; }
+.md h4 { font-size: 1em; font-weight: 700; margin: .9em 0 .3em; }
+.md > :first-child { margin-top: 0; }
+.md p { margin: .55em 0; } .md ul, .md ol { margin: .5em 0; padding-left: 22px; } .md li { margin: .22em 0; }
+.md blockquote { margin: .6em 0; padding: 2px 12px; border-left: 3px solid var(--line-3); color: var(--ink-2); }
+.md pre { font: 12.5px var(--mono); background: var(--wash); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+.md code { background: var(--wash); border-radius: 4px; padding: 1px 4px; }
+.md .tblwrap { margin: .7em 0; }
+.md.small { font-size: 13.5px; line-height: 1.55; }
+.lstrip { position: relative; height: 26px; border-radius: 6px; overflow: hidden; background: var(--line-2); border: 1px solid var(--line); }
+.lstrip i { position: absolute; top: 0; bottom: 0; border-right: 1px solid rgba(255,255,255,.75); }
+.lunit { display: grid; gap: 6px; }
+.lunit .h { display: flex; gap: 6px 14px; align-items: baseline; flex-wrap: wrap; }
+.lunit .h b { font-weight: 700; }
+.lunit .ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; border: 1px solid rgba(31,42,55,.18); }
+.banner { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; }
+.banner.bad { border-color: #ecc9bb; background: var(--bad-soft); color: var(--bad); }
+.banner.info { background: var(--wash); color: var(--ink-2); }
+.welcome { padding: 44px 28px; text-align: center; display: grid; gap: 12px; justify-items: center; }
+.welcome h2 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.pipe { display: flex; gap: 0; flex-wrap: wrap; justify-content: center; margin: 10px 0 6px; }
+.pipe span { border: 1px solid var(--line); background: var(--card); padding: 8px 14px; font-weight: 600; font-size: 13px; }
+.pipe span + span { border-left: 0; }
+.pipe span:first-child { border-radius: 8px 0 0 8px; } .pipe span:last-child { border-radius: 0 8px 8px 0; }
+.pipe span small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.pipe .p { color: var(--pp-text); } .pipe .l { color: var(--llm-text); }
+
+/* ---- dialogs */
+.scrim { position: fixed; inset: 0; background: rgba(31,42,55,.32); z-index: 50; display: grid; place-items: center; padding: 24px; }
+.dlg { background: var(--card); border-radius: 14px; border: 1px solid var(--line); width: min(760px, 100%); max-height: calc(100vh - 48px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.dlg.wide { width: min(1080px, 100%); height: calc(100vh - 48px); }
+.dlg > .dh { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px 12px; border-bottom: 1px solid var(--line); }
+.dlg > .dh h2 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.dlg > .dh p { color: var(--muted); font-size: 13px; margin-top: 2px; max-width: 80ch; }
+.dlg > .dh .grow { flex: 1; }
+.dlg .x { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: var(--muted); padding: 2px 6px; border-radius: 6px; }
+.dlg .x:hover { background: var(--wash); }
+.dlg > .db { padding: 16px 20px; overflow-y: auto; display: grid; gap: 16px; align-content: start; }
+.dlg > .df { display: flex; gap: 10px; align-items: center; padding: 12px 20px; border-top: 1px solid var(--line); }
+.dlg > .df .grow { flex: 1; }
+.fgroup { display: grid; gap: 8px; }
+.fgroup > b { font-weight: 700; }
+.pick { display: flex; gap: 8px; align-items: center; }
+.pick input[type=text] { flex: 1; }
+.samples { display: grid; gap: 10px; }
+.samples .g { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.samples .g > span { width: 92px; color: var(--muted); font-size: 12.5px; font-weight: 600; flex: none; }
+.lasinfo { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--wash); display: grid; gap: 6px; font-size: 13px; }
+.sbody { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: 0; padding: 0 !important; gap: 0 !important; align-content: stretch !important; overflow: hidden !important; }
+.snav { border-right: 1px solid var(--line); padding: 12px; display: grid; gap: 2px; align-content: start; overflow-y: auto; }
+.snav button { text-align: left; border: 0; background: none; padding: 7px 10px; border-radius: 6px; cursor: pointer; font-weight: 500; display: flex; }
+.snav button.on { background: var(--wash); font-weight: 700; }
+.snav button .c { margin-left: auto; color: var(--llm-text); font-weight: 700; }
+.smain { padding: 14px 20px 20px; overflow-y: auto; }
+.smain h3 { font-size: 15px; font-weight: 700; } .smain .ga { color: var(--muted); font-size: 13px; margin: 2px 0 10px; }
+.srow { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line-2); align-items: start; }
+.srow.chg .sl b { color: var(--llm-text); }
+.srow .sl b { font-weight: 600; } .srow .sl .k { font: 11.5px var(--mono); color: var(--faint); margin-left: 6px; }
+.srow .sl .h { color: var(--muted); font-size: 12.5px; }
+.srow .sc { display: grid; gap: 4px; }
+.srow .sc .ctl { display: flex; gap: 6px; align-items: center; }
+.srow .sc input, .srow .sc select { width: 100%; }
+.srow .sc .u { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.srow .sc .d { color: var(--muted); font-size: 12px; }
+.pre { font: 12.5px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--wash); border: 1px solid var(--line-2); border-radius: 8px; padding: 12px 14px; color: var(--ink-2); }
+.msg { display: grid; gap: 6px; }
+.msg .r { font-weight: 700; display: flex; gap: 8px; align-items: center; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; z-index: 80; max-width: min(720px, 90vw); font-size: 13.5px; }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; } .rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  .main { padding: 16px 16px 80px; } .top .what { display: none; } .step { grid-template-columns: 24px minmax(0, 1fr); } .step .d { grid-column: 2; }
+  .strip { flex-direction: column; } .stage + .stage { border-left: 0; border-top: 1px solid var(--line); } .srow { grid-template-columns: 1fr; } .sbody { grid-template-columns: 1fr; } .snav { display: flex; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <img class="mark" src="/img/welllogllm.png" alt="">
+  <span class="name">WellLogLLM</span>
+  <span class="what">Ask about any well. Petrophys interprets it, the model answers.</span>
+  <span class="grow"></span>
+  <button class="modelbtn" id="modelbtn"><span class="dot"></span><span>Model</span></button>
+</header>
+<div class="app">
+  <aside class="rail">
+    <section><h2>Wells<span class="grow"></span><button class="btn small" id="addwell">Add a well</button></h2><div id="wells"></div></section>
+    <section><h2>Questions</h2><div id="questions"></div></section>
+  </aside>
+  <main class="main"><div class="col" id="col"></div></main>
+</div>
+<div id="dlgs"></div>
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const fmtN = n => n == null || n === "" ? "" : Number(n).toLocaleString("en-US");
+const fmtD = (x, d = 1) => x == null || x === "" || isNaN(x) ? "" : Number(x).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
+const fmtV = (x, d = 3) => x == null || x === "" || isNaN(x) ? "" : Number(x).toFixed(d);
+const fmtB = b => b == null ? "" : b < 1e6 ? `${Math.max(1, Math.round(b / 1e3))} kB` : `${(b / 1e6).toFixed(1)} MB`;
+const fmtS = s => s == null ? "" : s < 60 ? `${(+s).toFixed(s < 10 ? 1 : 0)} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
+const words = s => String(s || "").replace(/_/g, " ").toLowerCase();
+const cap = s => { s = String(s || ""); return s.charAt(0).toUpperCase() + s.slice(1); };
+const plural = (n, one, many) => `${fmtN(n)} ${n === 1 ? one : (many || one + "s")}`;
+
+async function api(path, opt) {
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({error: `The server answered ${r.status}.`}));
+  if (!r.ok || (j && j.error)) throw new Error((j && j.error) || `The server answered ${r.status}.`);
+  return j;
+}
+const post = (path, body) => api(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+function toast(text, ms = 5200) {
+  $$(".toast").forEach(t => t.remove());
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = text; document.body.appendChild(t);
+  setTimeout(() => t.remove(), ms);
+}
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* the page works without it */ } },
+};
+
+// ---------- markdown: the answers' subset (headings, paragraphs, lists, pipe tables, quotes, code, bold) ----------
+function inline(s) {
+  return String(s ?? "").split(/(`[^`]+`)/g).map(part => {
+    if (/^`[^`]+`$/.test(part)) return `<code>${esc(part.slice(1, -1))}</code>`;
+    return esc(part).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, "$1$2");
+  }).join("").replace(/&lt;br\s*\/?&gt;/gi, "<br>");
+}
+const isNum = v => /^[-+]?(\d[\d,]*)(\.\d+)?(e[-+]?\d+)?\s?%?$/i.test(String(v).trim());
+function mdTable(head, rows) {
+  const num = head.map((_, i) => rows.length > 0 && rows.every(r => !r[i] || r[i] === "-" || isNum(r[i])));
+  return `<div class="tblwrap"><table class="t"><thead><tr>${head.map((h, i) => `<th class="${num[i] ? "r" : ""}">${inline(h)}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr>${head.map((_, i) => `<td class="${num[i] ? "r" : ""}">${inline(r[i] ?? "")}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>`;
+}
+function md(text) {
+  const lines = String(text || "").replace(/\r/g, "").split("\n"), out = [];
+  const isRow = l => /^\s*\|.*\|\s*$/.test(l), cells = l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+  const isItem = l => /^\s*([-*+]|\d+[.)])\s+/.test(l);
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i]; let m;
+    if (!l.trim()) { i++; continue; }
+    if (/^\s*```/.test(l)) { const code = []; i++; while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]); i++; out.push(`<pre>${esc(code.join("\n"))}</pre>`); continue; }
+    if ((m = l.match(/^(#{1,6})\s+(.*)$/))) { const n = Math.min(Math.max(m[1].length, 2), 4); out.push(`<h${n}>${inline(m[2])}</h${n}>`); i++; continue; }
+    if (/^\s*([-*_])\s*\1\s*\1[\s\1]*$/.test(l)) { i++; continue; }
+    if (isRow(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+      const head = cells(l); i += 2; const rows = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(cells(lines[i++]));
+      out.push(mdTable(head, rows)); continue;
+    }
+    if (/^\s*>/.test(l)) { const q = []; while (i < lines.length && /^\s*>/.test(lines[i])) q.push(lines[i++].replace(/^\s*>\s?/, "")); out.push(`<blockquote>${inline(q.join(" "))}</blockquote>`); continue; }
+    if (isItem(l)) {
+      const ordered = /^\s*\d+[.)]/.test(l), items = [];
+      while (i < lines.length && isItem(lines[i])) {
+        const deep = /^\s{2,}/.test(lines[i]); let item = lines[i].replace(/^\s*([-*+]|\d+[.)])\s+/, ""); i++;
+        while (i < lines.length && lines[i].trim() && !isItem(lines[i]) && !/^#/.test(lines[i]) && !isRow(lines[i])) item += " " + lines[i++].trim();
+        items.push(`<li${deep ? ' style="margin-left:18px"' : ""}>${inline(item)}</li>`);
+      }
+      out.push(`<${ordered ? "ol" : "ul"}>${items.join("")}</${ordered ? "ol" : "ul"}>`); continue;
+    }
+    const para = [l]; i++;
+    while (i < lines.length && lines[i].trim() && !/^#{1,6}\s/.test(lines[i]) && !isRow(lines[i]) && !isItem(lines[i]) && !/^\s*>/.test(lines[i]) && !/^\s*```/.test(lines[i])) para.push(lines[i++]);
+    out.push(`<p>${inline(para.join(" "))}</p>`);
+  }
+  return out.join("\n");
+}
+
+// ---------- state ----------
+const S = {
+  cfg: null, samples: null, schema: null,
+  wells: new Map(), order: [], sel: null, tab: "logs", win: {}, ctx: {},
+  ask: {type: "single", category: "porosity", wells: [], formations: [], sub: "", question: ""}, cats: {},
+  run: null, questions: [], open: new Set(), form: null, askErr: "",
+};
+const TYPES = {single: ["One formation", "single-formation"], cross: ["Compare formations", "cross-formation"], multi: ["Compare wells", "multi-well"]};
+const STEP_NAMES = {normalization: "Curve names and units", input_context: "Formations and lithology", temperature: "Temperature", bad_hole: "Bad hole",
+  vclay: "Clay volume", rcl: "Clay resistivity", rmf: "Mud-filtrate resistivity", porosity: "Porosity", lithology: "Mineral volumes", core_correction: "Core correction",
+  rw: "Formation-water resistivity", invasion: "Invasion", saturation: "Water saturation", permeability: "Permeability", rock_quality: "Rock quality",
+  bvw: "Bulk volume water", mhi: "Moveable hydrocarbon index", net_pay: "Net reservoir and pay"};
+const stepName = s => STEP_NAMES[s] || cap(words(s));
+const LITH_FROM = {vendor: "the file's lithology log", external: "your lithology intervals", computed: "Petrophys's solved lithology", solved: "Petrophys's solved lithology", none: "no lithology"};
+function lithColor(name) {                 // a flat fill per rock family, for the strips
+  const n = String(name).toLowerCase();
+  if (/coal/.test(n)) return "#5b6472";
+  if (/cross/.test(n)) return "#efcf6e";
+  if (/sand/.test(n)) return "#f3e4a4";
+  if (/silt/.test(n)) return "#e3c7a5";
+  if (/shale|clay|mud/.test(n)) return "#c3cabb";
+  if (/marl/.test(n)) return "#cfe0d5";
+  if (/chalk/.test(n)) return "#e3eaef";
+  if (/lime|carbonate|calc/.test(n)) return "#bfd3e4";
+  if (/dolo/.test(n)) return "#d6cbe6";
+  if (/anhy|salt|halite|evap|gyps/.test(n)) return "#efd3de";
+  if (/tuff|volc|igne|basement/.test(n)) return "#e6b9b0";
+  return "#dfe3e8";
+}
+function unitStrip(u, unit, showWell) {      // a formation's lithology groups along depth, and how much of each rock
+  const gs = u.groups.filter(g => g.top != null && g.base != null);
+  const top = Math.min(...gs.map(g => g.top)), base = Math.max(...gs.map(g => g.base)), span = Math.max(base - top, 1e-9);
+  const by = new Map();
+  u.groups.forEach(g => { const k = g.lithology || "not named"; const r = by.get(k) || {n: 0, t: 0}; r.n++; r.t += g.thickness || 0; by.set(k, r); });
+  const bytes = u.groups.reduce((n, g) => n + (g.bytes || 0), 0), covered = gs.reduce((n, g) => n + (g.base - g.top), 0);
+  return `<div class="lunit"><div class="h"><b>${esc(u.formation)}</b>${showWell ? `<span class="muted">well ${esc(u.well)}</span>` : ""}<span class="muted">${plural(u.groups.length, "lithology group")} · ${fmtB(bytes)} of context</span></div>
+    ${gs.length ? `<div class="lstrip" role="img" aria-label="The lithology groups of ${esc(u.formation)} along depth">${gs.map(g => `<i title="${esc(g.lithology)} ${fmtD(g.top)} to ${fmtD(g.base)} ${esc(unit)}" style="left:${100 * (g.top - top) / span}%;width:${Math.max(.3, 100 * (g.base - g.top) / span)}%;background:${lithColor(g.lithology)}"></i>`).join("")}</div>
+    <div class="ends"><span>${fmtD(top)} ${esc(unit)}</span><span>${fmtD(base)} ${esc(unit)}</span></div>` : ""}
+    <div class="chips">${[...by.entries()].sort((a, b) => b[1].t - a[1].t).map(([k, r]) => `<span class="chip"><span class="sw" style="background:${lithColor(k)}"></span>${esc(cap(k.toLowerCase()))} · ${fmtD(r.t)} ${esc(unit)}</span>`).join("")}${gs.length && span - covered > 0.5 ? `<span class="chip"><span class="sw" style="background:var(--line-2)"></span>In no group · ${fmtD(span - covered)} ${esc(unit)}</span>` : ""}</div></div>`;
+}
+const SAMPLE_GROUPS = {geolink: "Geolink", costa: "COSTA", taranaki: "Taranaki", kgs: "KGS", teapot: "Teapot Dome"};
+const PROFILE_NAMES = {"welllog-llm-grpo": "WellLogLLM: post-trained prompt builder with Dynamic Feature Selection", "dfs": "Any model, with Dynamic Feature Selection", "full-context": "Any model, with the full context"};
+
+// ---------- dialogs ----------
+function dialog(html, cls = "") {
+  const scrim = document.createElement("div"); scrim.className = "scrim";
+  scrim.innerHTML = `<div class="dlg ${cls}" role="dialog" aria-modal="true">${html}</div>`;
+  $("#dlgs").appendChild(scrim);
+  const close = () => scrim.remove();
+  scrim.addEventListener("mousedown", e => { if (e.target === scrim) close(); });
+  $$("[data-close]", scrim).forEach(b => b.onclick = close);
+  scrim.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  const first = $("input, select, textarea, button.primary", scrim); if (first) first.focus();
+  return {el: scrim, close};
+}
+
+// ---------- the model ----------
+function modelRender() {
+  const m = S.cfg.model, b = $("#modelbtn");
+  b.innerHTML = m.endpoint ? `<span class="dot ok"></span><span>${esc(m.served || PROFILE_NAMES[m.profile].split(":")[0])}</span>` : `<span class="dot bad"></span><span>Connect a model</span>`;
+  b.title = m.endpoint ? `${m.endpoint} · ${PROFILE_NAMES[m.profile]}` : "No model server is connected";
+}
+function modelOpen() {
+  const m = S.cfg.model;
+  const d = dialog(`<div class="dh"><div><h2>Model</h2><p>The server that runs the model: any OpenAI-compatible address (vLLM, Ollama, a hosted API). The prompts are sent there and nowhere else.</p></div><span class="grow"></span><button class="x" data-close aria-label="Close">×</button></div>
+    <div class="db">
+      <div class="fgroup"><b>Server address</b><div class="pick"><input type="text" id="m-end" spellcheck="false" placeholder="http://localhost:8000/v1" value="${esc(m.endpoint)}"><button class="btn" id="m-check">List its models</button></div><div id="m-list" class="hint"></div></div>
+      <div class="row"><label class="f grow">Model name on the server<input type="text" id="m-served" spellcheck="false" value="${esc(m.served)}" placeholder="as the server lists it"></label>
+        <label class="f">Context length (tokens)<input type="number" id="m-len" value="${esc(m.max_model_len ?? "")}" placeholder="from the profile"></label></div>
+      <label class="f">How the prompt is built<select id="m-profile">${Object.entries(PROFILE_NAMES).map(([k, v]) => `<option value="${k}"${k === m.profile ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
+      ${S.cfg.templates ? "" : `<div class="banner info">The post-trained prompt templates are not on this computer, and the WellLogLLM prompt builder needs them. Get them with <code>welllogbench download</code>.</div>`}
+      <div class="row"><label class="f grow">Tokenizer folder, for exact prompt budgeting (optional)<input type="text" id="m-tok" spellcheck="false" value="${esc(m.tokenizer)}" placeholder="a local checkpoint or tokenizer folder"></label>
+        <label class="f">API key (optional)<input type="password" id="m-key" placeholder="${m.has_key ? "kept for this session" : "none"}" autocomplete="off"></label></div>
+      <div class="err" id="m-err"></div>
+    </div>
+    <div class="df"><span class="grow"></span><button class="btn" data-close>Cancel</button><button class="btn primary" id="m-save">Use this model</button></div>`);
+  const el = d.el;
+  $("#m-check", el).onclick = async () => {
+    $("#m-err", el).textContent = ""; $("#m-list", el).innerHTML = `<span class="spin"></span> Asking the server…`;
+    try {
+      const r = await post("/api/model/check", {endpoint: $("#m-end", el).value.trim(), api_key: $("#m-key", el).value});
+      $("#m-list", el).innerHTML = r.models.length ? `<div class="chips">${r.models.map(x => `<button class="chip" data-m="${esc(x.id)}" data-l="${esc(x.max_model_len ?? "")}">${esc(x.id)}</button>`).join("")}</div>` : "The server lists no model.";
+      $$("[data-m]", el).forEach(b => b.onclick = () => { $("#m-served", el).value = b.dataset.m; if (b.dataset.l) $("#m-len", el).value = b.dataset.l; $$("[data-m]", el).forEach(x => x.classList.toggle("on", x === b)); });
+      if (r.models.length === 1) $("[data-m]", el).click();
+    } catch (e) { $("#m-list", el).textContent = ""; $("#m-err", el).textContent = e.message; }
+  };
+  $("#m-save", el).onclick = async () => {
+    const body = {endpoint: $("#m-end", el).value.trim(), served: $("#m-served", el).value.trim(), profile: $("#m-profile", el).value,
+                  tokenizer: $("#m-tok", el).value.trim(), max_model_len: $("#m-len", el).value.trim()};
+    if ($("#m-key", el).value) body.api_key = $("#m-key", el).value;
+    try { S.cfg.model = await post("/api/model", body); modelRender(); askRender(); d.close(); } catch (e) { $("#m-err", el).textContent = e.message; }
+  };
+}
+$("#modelbtn").onclick = modelOpen;
+
+// ---------- interpretation settings ----------
+async function schema() { if (!S.schema) S.schema = await api("/api/settings"); return S.schema; }
+function sShow(f, v) {
+  if (v == null || v === "") return "";
+  if (f.kind === "switch") return v ? "on" : "off";
+  if (f.kind === "choice") return String(v).replace(/_/g, " ");
+  return `${typeof v === "number" ? +v.toPrecision(6) : v}${f.unit && typeof v === "number" ? " " + f.unit : ""}`;
+}
+async function settingsOpen(settings, used, done, doneLabel) {
+  let sc; try { sc = await schema(); } catch (e) { toast(e.message); return; }
+  const cur = {...settings}; let group = sc.groups[0].key, query = "";
+  const d = dialog(`<div class="dh"><img src="/img/petrophys.png" alt="" style="height:26px"><div><h2>Interpretation settings</h2><p>Petrophys interprets the well before the model reads anything. Each setting shows its default; a value you set is used instead, for the logs and for the contexts alike.</p></div><span class="grow"></span><button class="x" data-close aria-label="Close">×</button></div>
+    <div class="db sbody"><nav class="snav"><input type="search" id="s-q" placeholder="Search settings" style="margin-bottom:8px"><div id="s-nav" style="display:contents"></div></nav><div class="smain" id="s-main"></div></div>
+    <div class="df"><span id="s-n" class="muted"></span><button class="link" id="s-reset">Reset all</button><span class="grow"></span><span class="err" id="s-err"></span><button class="btn" data-close>Cancel</button><button class="btn primary" id="s-done">${esc(doneLabel)}</button></div>`, "wide");
+  const el = d.el;
+  const row = f => {
+    const has = f.key in cur, v = cur[f.key], k = esc(f.key); let ctl;
+    if (f.kind === "choice") ctl = `<select data-k="${k}"><option value="">Default${f.default != null ? ` (${esc(sShow(f, f.default))})` : ""}</option>${f.choices.map(c => `<option value="${esc(c)}"${has && v === c ? " selected" : ""}>${esc(String(c).replace(/_/g, " "))}</option>`).join("")}</select>`;
+    else if (f.kind === "switch") ctl = `<select data-k="${k}"><option value="">Default${f.default != null ? ` (${f.default ? "on" : "off"})` : ""}</option><option value="1"${has && v === true ? " selected" : ""}>On</option><option value="0"${has && v === false ? " selected" : ""}>Off</option></select>`;
+    else if (f.kind === "quantity") ctl = `<input type="text" data-k="${k}" spellcheck="false" value="${has ? esc(v) : ""}" placeholder="${esc(f.default ?? "auto")}" title="A number${f.unit ? ` in ${esc(f.unit)}` : ""}, or a number with its unit">${f.unit ? `<span class="u">${esc(f.unit)}</span>` : ""}`;
+    else ctl = `<input type="number" step="any" data-k="${k}" value="${has ? esc(v) : ""}" placeholder="${esc(f.default ?? "auto")}">${f.unit ? `<span class="u">${esc(f.unit)}</span>` : ""}`;
+    const u = used && used[f.key];
+    return `<div class="srow${has ? " chg" : ""}" data-row="${k}"><div class="sl"><b>${esc(f.label)}</b><span class="k">${k}</span><div class="h">${esc(f.help || "")}</div></div>
+      <div class="sc"><div class="ctl">${ctl}</div><div class="d">Default: ${f.default == null ? "from the file or the data" : esc(sShow(f, f.default))}${u ? `<br>This well: ${esc(sShow({...f, unit: u.unit || f.unit}, u.value))}` : ""}</div></div></div>`;
+  };
+  const count = () => { $("#s-n", el).textContent = `${Object.keys(cur).length} changed`; };
+  const nav = () => {
+    $("#s-nav", el).innerHTML = sc.groups.map(g => { const n = g.fields.filter(f => f.key in cur).length; return `<button data-g="${g.key}" class="${!query && g.key === group ? "on" : ""}">${esc(g.title)}${n ? `<span class="c">${n}</span>` : ""}</button>`; }).join("");
+    $$("[data-g]", el).forEach(b => b.onclick = () => { group = b.dataset.g; query = ""; $("#s-q", el).value = ""; main(); nav(); });
+  };
+  const set = (f, inp) => {
+    const raw = inp.value.trim();
+    if (raw === "") delete cur[f.key];
+    else if (f.kind === "choice") cur[f.key] = raw;
+    else if (f.kind === "switch") cur[f.key] = raw === "1";
+    else if (f.kind === "quantity") cur[f.key] = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(raw) ? +raw : raw;
+    else cur[f.key] = f.kind === "integer" ? Math.round(+raw) : +raw;
+    inp.closest(".srow").classList.toggle("chg", f.key in cur); count(); nav();
+  };
+  const main = () => {
+    const q = query.trim().toLowerCase();
+    const groups = q ? sc.groups.map(g => ({...g, fields: g.fields.filter(f => `${f.label} ${f.key} ${f.help || ""}`.toLowerCase().includes(q))})).filter(g => g.fields.length) : sc.groups.filter(g => g.key === group);
+    $("#s-main", el).innerHTML = groups.map(g => `<h3>${esc(g.title)}</h3><p class="ga">${esc(g.about || "")}</p>${g.fields.map(row).join("")}`).join("") || `<p class="muted">No setting matches “${esc(query)}”.</p>`;
+    const fields = Object.fromEntries(sc.groups.flatMap(g => g.fields).map(f => [f.key, f]));
+    $$("[data-k]", el).forEach(inp => { inp.onchange = () => set(fields[inp.dataset.k], inp); });
+    $("#s-main", el).scrollTop = 0;
+  };
+  $("#s-q", el).oninput = e => { query = e.target.value; main(); nav(); };
+  $("#s-reset", el).onclick = () => { for (const k of Object.keys(cur)) delete cur[k]; main(); nav(); count(); };
+  $("#s-done", el).onclick = () => { d.close(); done(cur); };
+  nav(); main(); count();
+}
+
+// ---------- adding a well ----------
+async function upload(kind, file) {
+  const r = await fetch(`/api/upload?kind=${kind}`, {method: "POST", headers: {"X-Filename": encodeURIComponent(file.name)}, body: file});
+  const j = await r.json().catch(() => ({error: `The server answered ${r.status}.`}));
+  if (!r.ok || j.error) throw new Error(j.error || `The server answered ${r.status}.`);
+  return j;
+}
+async function wellOpen() {
+  if (!S.samples) { try { S.samples = await api("/api/samples"); } catch (e) { S.samples = []; S.samplesErr = e.message; } }
+  const F = S.form = {las: null, tops: "", lithKind: "auto", lithValue: "", lithFile: "", codes: "", settings: {}, sampleLith: ""};
+  const groups = {};
+  for (const s of S.samples) (groups[s.group] = groups[s.group] || []).push(s);
+  const order = Object.keys(groups).sort((a, b) => (b === "geolink") - (a === "geolink") || groups[b].filter(s => s.tops).length - groups[a].filter(s => s.tops).length);
+  const d = dialog(`<div class="dh"><div><h2>Add a well</h2><p>A log file, its formation tops, and its lithology if you have it. Petrophys interprets the well and writes the contexts the model answers from.</p></div><span class="grow"></span><button class="x" data-close aria-label="Close">×</button></div>
+    <div class="db">
+      ${S.samples.length ? `<div class="fgroup"><b>Example wells</b><div class="samples">${order.filter(g => groups[g].some(s => s.tops)).map(g => `<div class="g"><span>${esc(SAMPLE_GROUPS[g] || cap(g))}</span>${groups[g].filter(s => s.tops).map(s => `<button class="chip" data-s="${esc(s.name)}">${esc(s.name)}</button>`).join("")}</div>`).join("")}</div><div class="hint">Open data that comes with Petrophys, each with its formation tops.</div></div>` : S.samplesErr ? `<div class="banner bad">${esc(S.samplesErr)}</div>` : ""}
+      <div class="fgroup"><b>Log file</b><div class="pick"><input type="text" id="w-las" spellcheck="false" placeholder="Path of a LAS file on this computer (also DLIS, CSV, TSV)"><button class="btn" id="w-lasload">Read</button><button class="btn" id="w-lasup">Upload</button><input type="file" id="w-lasfile" accept=".las,.dlis,.csv,.tsv" hidden></div><div id="w-lasinfo"></div></div>
+      <div class="fgroup"><b>Formation tops</b><div class="pick"><input type="text" id="w-tops" spellcheck="false" placeholder="Path of a tops table (CSV or Excel): formation, top depth"><button class="btn" id="w-topsup">Upload</button><input type="file" id="w-topsfile" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden></div><div class="hint">Questions are asked about a formation, so the well needs its tops.</div></div>
+      <div class="fgroup"><b>Lithology</b>
+        <select id="w-lith"><option value="auto">Let Petrophys choose: the file's lithology log, else the lithology it solves from the logs</option><option value="intervals">A table of lithology intervals (top, bottom, lithology)</option><option value="curve">A lithology-code curve of the log file</option><option value="domain">No lithology data: interpret as a rock domain</option></select>
+        <div id="w-lithmore"></div></div>
+      <div class="fgroup"><b>Interpretation settings</b><div class="pick"><button class="btn" id="w-set">Open the settings</button><span class="muted" id="w-setn">All at Petrophys's defaults</span></div></div>
+      <div class="err" id="w-err"></div>
+    </div>
+    <div class="df"><span class="grow"></span><button class="btn" data-close>Cancel</button><button class="btn primary" id="w-go" disabled>Interpret the well</button></div>`);
+  const el = d.el, err = t => { $("#w-err", el).textContent = t || ""; };
+  const showLas = info => {
+    F.las = info; $("#w-las", el).value = info.path; $("#w-go", el).disabled = false;
+    $("#w-lasinfo", el).innerHTML = `<div class="lasinfo"><div><b>${esc(info.well)}</b> · ${fmtD(info.top)} to ${fmtD(info.base)} ${esc(info.unit)} · step ${fmtV(info.step, 4)} ${esc(info.unit)} · ${fmtN(info.samples)} samples · ${info.curves.length} curves</div><div class="chips">${info.curves.map(c => `<span class="chip key" title="${esc([c.unit, c.about].filter(Boolean).join(" · "))}">${esc(c.name)}</span>`).join("")}</div></div>`;
+    lithMore();
+  };
+  const loadLas = async path => { err(""); if (!path) return; $("#w-lasinfo", el).innerHTML = `<span class="hint"><span class="spin"></span> Reading the file…</span>`; try { showLas(await api(`/api/las?path=${encodeURIComponent(path)}`)); } catch (e) { $("#w-lasinfo", el).innerHTML = ""; F.las = null; $("#w-go", el).disabled = true; err(e.message); } };
+  const lithMore = () => {
+    const k = F.lithKind = $("#w-lith", el).value, box = $("#w-lithmore", el);
+    if (k === "intervals") box.innerHTML = `<div class="pick"><input type="text" id="w-lithfile" spellcheck="false" placeholder="Path of the intervals table (CSV or Excel)" value="${esc(F.lithFile)}"><button class="btn" id="w-lithup">Upload</button><input type="file" id="w-lithf" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden></div>`;
+    else if (k === "curve") box.innerHTML = `<div class="row"><label class="f grow">The curve<select id="w-lithcurve">${(F.las ? F.las.curves : []).map(c => `<option${c.name === F.lithValue ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label><label class="f grow">Its codebook, if the codes are not Petrophys's (optional)<div class="pick"><input type="text" id="w-codes" spellcheck="false" placeholder="Path of the codebook" value="${esc(F.codes)}"><button class="btn" id="w-codesup">Upload</button><input type="file" id="w-codesf" accept=".csv,.tsv,.txt,.xlsx,.xls,.json" hidden></div></label></div>`;
+    else if (k === "domain") box.innerHTML = `<select id="w-domain">${S.cfg.lithology_domains.filter(x => x !== "auto").map(x => `<option${x === F.lithValue ? " selected" : ""}>${x}</option>`).join("")}</select>`;
+    else box.innerHTML = "";
+    const up = (btn, inp, kind, target) => { if ($(btn, el)) { $(btn, el).onclick = () => $(inp, el).click(); $(inp, el).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = await upload(kind, f); $(target, el).value = j.path; } catch (x) { err(x.message); } }; } };
+    up("#w-lithup", "#w-lithf", "lithology", "#w-lithfile"); up("#w-codesup", "#w-codesf", "codes", "#w-codes");
+  };
+  $("#w-lith", el).onchange = lithMore;
+  $("#w-lasload", el).onclick = () => loadLas($("#w-las", el).value.trim());
+  $("#w-las", el).addEventListener("keydown", e => { if (e.key === "Enter") loadLas($("#w-las", el).value.trim()); });
+  $("#w-lasup", el).onclick = () => $("#w-lasfile", el).click();
+  $("#w-lasfile", el).onchange = async e => { const f = e.target.files[0]; if (!f) return; err(""); try { showLas(await upload("las", f)); } catch (x) { err(x.message); } };
+  $("#w-topsup", el).onclick = () => $("#w-topsfile", el).click();
+  $("#w-topsfile", el).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { $("#w-tops", el).value = (await upload("tops", f)).path; } catch (x) { err(x.message); } };
+  $$("[data-s]", el).forEach(b => b.onclick = () => {
+    const s = S.samples.find(x => x.name === b.dataset.s); $$("[data-s]", el).forEach(x => x.classList.toggle("on", x === b));
+    $("#w-tops", el).value = s.tops || ""; $("#w-lith", el).value = "auto"; F.lithFile = s.lithology || ""; lithMore(); loadLas(s.las);
+  });
+  $("#w-set", el).onclick = () => settingsOpen(F.settings, null, s => { F.settings = s; const n = Object.keys(s).length; $("#w-setn", el).textContent = n ? `${plural(n, "setting")} changed` : "All at Petrophys's defaults"; }, "Done");
+  $("#w-go", el).onclick = async () => {
+    const inputs = {las: F.las.path, tops: $("#w-tops", el).value.trim() || null, lithology_kind: F.lithKind, settings: F.settings};
+    if (F.lithKind === "intervals") inputs.lithology_file = ($("#w-lithfile", el).value || "").trim();
+    if (F.lithKind === "curve") { inputs.lithology_value = $("#w-lithcurve", el).value; inputs.lithology_codes = ($("#w-codes", el).value || "").trim() || null; }
+    if (F.lithKind === "domain") inputs.lithology_value = $("#w-domain", el).value;
+    if (F.lithKind === "intervals" && !inputs.lithology_file) return err("Give the lithology intervals table, or choose another lithology option.");
+    $("#w-go", el).disabled = true;
+    try { await wellAdd(inputs, true); d.close(); } catch (e) { err(e.message); $("#w-go", el).disabled = false; }
+  };
+}
+$("#addwell").onclick = wellOpen;
+
+// ---------- wells ----------
+function wellsSave() { store.set("welllogllm.wells", S.order.map(k => S.wells.get(k).inputs)); store.set("welllogllm.sel", S.sel); }
+async function wellAdd(inputs, select, replace) {
+  const {key} = await post("/api/well", inputs);
+  if (!S.wells.has(key)) { S.wells.set(key, {key, inputs, view: null, sig: ""}); if (replace && S.order.includes(replace)) S.order[S.order.indexOf(replace)] = key; else S.order.push(key); }
+  if (replace && replace !== key) { S.wells.delete(replace); S.order = S.order.filter(k => k !== replace); if (!S.order.includes(key)) S.order.push(key); }
+  if (select || !S.sel) S.sel = key;
+  wellsSave(); railRender(); wellPoll(key); mainRender();
+  return key;
+}
+async function wellPoll(key) {
+  const w = S.wells.get(key); if (!w || w.polling) return;
+  w.polling = true;
+  try {
+    for (;;) {
+      if (!S.wells.has(key)) return;
+      const v = await api(`/api/well/${key}`);
+      const sig = `${v.state}|${v.contexts.state}`;
+      w.view = v;
+      if (sig !== w.sig) { w.sig = sig; railRender(); if (S.sel === key) wellRender(); askRender(); }
+      else railTick(key);
+      if (v.state === "error" || v.contexts.state === "ready" || v.contexts.state === "error") return;
+      await new Promise(r => setTimeout(r, 700));
+    }
+  } catch (e) { w.view = {key, state: "error", error: e.message, contexts: {state: "error"}, summary: null}; railRender(); if (S.sel === key) wellRender(); }
+  finally { w.polling = false; }
+}
+function wellState(w) {
+  const v = w.view;
+  if (!v || v.state === "interpreting") return [`<span class="spin"></span>`, "Petrophys is interpreting"];
+  if (v.state === "error") return [`<span class="dot bad"></span>`, "Could not be interpreted"];
+  if (v.contexts.state === "error") return [`<span class="dot bad"></span>`, "The contexts could not be written"];
+  if (v.contexts.state !== "ready") return [`<span class="spin"></span>`, "Writing the contexts"];
+  return [`<span class="dot ok"></span>`, `${plural(v.contexts.formations.length, "formation")} · ready`];
+}
+const wellName = w => (w.view && w.view.summary && w.view.summary.well.name) || (w.inputs.las || "").split("/").pop();
+function railTick(key) { const w = S.wells.get(key), el = $(`#wells [data-w="${key}"] .sub`); if (w && el) { const [i, t] = wellState(w); el.innerHTML = `${i}<span>${esc(t)}</span>`; } }
+function railRender() {
+  $("#wells").innerHTML = S.order.length ? S.order.map(k => { const w = S.wells.get(k), [i, t] = wellState(w);
+    return `<div class="item${k === S.sel ? " on" : ""}" data-w="${k}" role="button" tabindex="0"><b>${esc(wellName(w))}</b><span class="sub">${i}<span>${esc(t)}</span></span><button class="x" data-rm="${k}" title="Remove from the list" aria-label="Remove">×</button></div>`; }).join("")
+    : `<p class="empty">No well yet. Add one to start.</p>`;
+  $$("#wells [data-w]").forEach(el => { el.onclick = e => { if (e.target.dataset.rm) return; S.sel = el.dataset.w; wellsSave(); railRender(); mainRender(); }; });
+  $$("#wells [data-rm]").forEach(b => b.onclick = () => { const k = b.dataset.rm; S.wells.delete(k); S.order = S.order.filter(x => x !== k); if (S.sel === k) S.sel = S.order[0] || null; wellsSave(); railRender(); mainRender(); });
+  $("#questions").innerHTML = S.questions.length ? S.questions.map(q => `<button class="item${S.run && S.run.id === q.id ? " on" : ""}" data-q="${q.id}"><span class="q">${esc(q.question)}</span><span class="sub">${q.status === "running" || q.status === "queued" ? `<span class="spin"></span>` : `<span class="dot ${q.status === "done" ? "ok" : "bad"}"></span>`}<span>${esc(TYPES[q.type][1])} · ${esc(q.category)}${q.status === "done" ? ` · ${fmtS(q.elapsed)}` : q.status === "error" ? " · failed" : q.status === "stopped" ? " · stopped" : ""}</span></span></button>`).join("")
+    : `<p class="empty">The questions you ask are listed here.</p>`;
+  $$("#questions [data-q]").forEach(b => b.onclick = () => runOpen(b.dataset.q, true));
+}
+async function questionsLoad() { try { S.questions = await api("/api/questions"); } catch (e) { /* the list stays as it is */ } railRender(); }
+
+// ---------- the page's column ----------
+function mainRender() {
+  const col = $("#col");
+  if (!S.order.length) {
+    col.innerHTML = `<div class="card welcome"><h2>Ask WellLogLLM about a well</h2>
+      <p class="lead">Load a log file with its formation tops. The answer is built in one pass, and every stage is shown.</p>
+      <div class="pipe"><span class="p">Petrophys<small>interprets the well</small></span><span class="p">Contexts<small>per formation and lithology</small></span><span class="l">Feature selection<small>the keys the question needs</small></span><span class="l">Prompt<small>post-trained prompt builder</small></span><span class="l">Answer<small>WellLogLLM</small></span></div>
+      <button class="btn primary" id="welcome-add">Add a well</button></div><div id="run"></div>`;
+    $("#welcome-add").onclick = wellOpen; runRender();
+    return;
+  }
+  col.innerHTML = `<div class="card" id="well"></div><div class="card" id="ask"></div><div id="run"></div>`;
+  wellRender(); askRender(); runRender();
+}
+
+// ---------- the well: what Petrophys made of it ----------
+function winOf(key) { return S.win[key] || (S.win[key] = {top: "", base: "", name: ""}); }
+function wellRender() {
+  const box = $("#well"); if (!box) return;
+  const w = S.wells.get(S.sel); if (!w) { box.innerHTML = ""; return; }
+  const v = w.view, sm = v && v.summary;
+  if (!v || v.state === "interpreting") { box.innerHTML = `<div class="head"><span class="num">1</span><h3>${esc(wellName(w))}</h3></div><div class="body"><span class="muted"><span class="spin"></span> Petrophys is interpreting the well…</span></div>`; return; }
+  if (v.state === "error") { box.innerHTML = `<div class="head"><span class="num">1</span><h3>${esc(wellName(w))}</h3></div><div class="body"><div class="banner bad">${esc(v.error)}</div></div>`; return; }
+  const well = sm.well, c = v.contexts, n = Object.keys(w.inputs.settings || {}).length;
+  box.innerHTML = `<div class="head"><span class="num">1</span><h3>${esc(well.name)}</h3><span class="tag pp">Interpreted by Petrophys ${esc(sm.petrophys)} in ${fmtS(sm.seconds)}</span><span class="grow"></span>
+      <button class="btn small" id="well-set">Interpretation settings${n ? ` (${n} changed)` : ""}</button></div>
+    <div class="body" style="padding-bottom:12px"><div class="facts"><span><b>${fmtD(well.top)} to ${fmtD(well.base)} ${esc(well.unit)}</b></span><span>step <b>${fmtV(well.step, 4)} ${esc(well.unit)}</b></span><span><b>${fmtN(well.samples)}</b> samples</span><span><b>${well.curves}</b> curves, <b>${well.computed.length}</b> computed</span>
+      <span>${c.state === "ready" ? `contexts for <b>${plural(c.formations.length, "formation")}</b>${c.seconds >= 1 ? `, written in ${fmtS(c.seconds)}` : ""}` : c.state === "error" ? `<span class="err">the contexts could not be written</span>` : `<span class="spin"></span> writing the contexts`}</span></div>
+      ${c.state === "error" ? `<div class="banner bad" style="margin-top:10px">${esc(c.error)}</div>` : ""}</div>
+    <div class="tabs" role="tablist">${[["logs", "Logs"], ["petro", "What Petrophys did"], ["formations", "Formations"], ["context", "Contexts"]].map(([k, t]) => `<button role="tab" data-tab="${k}" class="${S.tab === k ? "on" : ""}">${t}</button>`).join("")}</div>
+    <div class="pane" id="pane"></div>`;
+  $$("#well [data-tab]").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; $$("#well [data-tab]").forEach(x => x.classList.toggle("on", x === b)); paneRender(); });
+  $("#well-set").onclick = () => settingsOpen(w.inputs.settings || {}, sm.used, async s => {
+    if (JSON.stringify(s) === JSON.stringify(w.inputs.settings || {})) return;
+    try { delete S.win[w.key]; await wellAdd({...w.inputs, settings: s}, true, w.key); } catch (e) { toast(e.message); }
+  }, "Interpret again");
+  paneRender();
+}
+function paneRender() {
+  const w = S.wells.get(S.sel), pane = $("#pane"); if (!w || !pane || !w.view || !w.view.summary) return;
+  ({logs: paneLogs, petro: panePetro, formations: paneFormations, context: paneContext}[S.tab])(w, pane);
+}
+function fmList(w) { const c = w.view.contexts; return c.state === "ready" ? c.formations : (w.view.summary.formations || []).map(f => ({...f, thickness: f.gross})); }
+function paneLogs(w, pane) {
+  const win = winOf(w.key), well = w.view.summary.well, fms = fmList(w);
+  pane.innerHTML = `<div class="bar"><label class="f">Depth window<select id="lg-fm"><option value="">The whole well</option>${fms.map(f => `<option value="${esc(f.name)}"${win.name === f.name ? " selected" : ""}>${esc(f.name)} · ${fmtD(f.top)} to ${fmtD(f.base)}</option>`).join("")}</select></label>
+      <label class="f">Top, ${esc(well.unit)}<input type="number" step="any" id="lg-top" style="width:120px" value="${esc(win.top)}" placeholder="${fmtV(well.top, 1)}"></label>
+      <label class="f">Base, ${esc(well.unit)}<input type="number" step="any" id="lg-base" style="width:120px" value="${esc(win.base)}" placeholder="${fmtV(well.base, 1)}"></label>
+      <button class="btn" id="lg-go">Draw</button><span class="grow"></span><span class="hint" id="lg-note"></span></div>
+    <div class="logs" id="lg-box"></div>`;
+  const draw = () => {
+    const q = new URLSearchParams(); if (win.top !== "") q.set("top", win.top); if (win.base !== "") q.set("base", win.base);
+    const url = `/api/well/${w.key}/figure?${q}`, box = $("#lg-box");
+    box.innerHTML = `<div class="wait"><span><span class="spin"></span> Petrophys is drawing the logs…</span></div>`;
+    const img = new Image(); img.alt = `The logs of ${well.name} as Petrophys draws them`;
+    img.onload = () => { if (!box.isConnected) return; box.innerHTML = ""; box.appendChild(img); img.onclick = () => window.open(url, "_blank");
+      api(`/api/well/${w.key}/figure.json?${q}`).then(m => { const n = $("#lg-note"); if (n) n.textContent = `${fmtD(m.top)} to ${fmtD(m.base)} ${m.unit} · ${m.tracks.length} tracks · drawn by Petrophys · click the picture for full size`; }).catch(() => {}); };
+    img.onerror = () => { api(`/api/well/${w.key}/figure.json?${q}`).then(() => { box.innerHTML = `<span class="err">The picture could not be loaded.</span>`; }).catch(e => { box.innerHTML = `<div class="banner bad" style="margin:14px">${esc(e.message)}</div>`; }); };
+    img.src = url;
+  };
+  $("#lg-fm").onchange = e => { const f = fms.find(x => x.name === e.target.value); win.name = f ? f.name : ""; win.top = f ? f.top : ""; win.base = f ? f.base : ""; $("#lg-top").value = win.top; $("#lg-base").value = win.base; draw(); };
+  $("#lg-go").onclick = () => { win.top = $("#lg-top").value.trim(); win.base = $("#lg-base").value.trim(); win.name = ""; $("#lg-fm").value = ""; draw(); };
+  draw();
+}
+function panePetro(w, pane) {
+  const sm = w.view.summary, u = sm.well.unit, lith = sm.lithology || {}, net = sm.net || {};
+  const warn = [...(sm.warnings || []), ...(sm.noted || [])];
+  const used = Object.entries(sm.used || {});
+  pane.innerHTML = `<div class="tiles">
+      <div class="tile"><div class="k">Steps run</div><div class="v">${sm.steps.length}</div></div>
+      <div class="tile"><div class="k">Lithology from</div><div class="v" style="font-size:14px">${esc(LITH_FROM[lith.selected_source] || words(lith.selected_source) || "none")}${lith.vendor_curve && lith.selected_source === "vendor" ? ` <small>${esc(lith.vendor_curve)}</small>` : ""}</div></div>
+      <div class="tile"><div class="k">Rock domain</div><div class="v" style="font-size:14px">${esc(sm.domain || "not set")}</div></div>
+      ${[["net_rock", "Net rock"], ["net_res", "Net reservoir"], ["net_pay", "Net pay"]].filter(([k]) => net[k] != null).map(([k, t]) => `<div class="tile"><div class="k">${t}</div><div class="v">${fmtD(net[k])} <small>${esc(u)}</small></div></div>`).join("")}
+      <div class="tile"><div class="k">Warnings</div><div class="v">${warn.length}</div></div></div>
+    <h4 class="sec">The steps Petrophys ran, in order<span class="grow" style="flex:1"></span><button class="link" id="pt-all">${S.open.has("steps-all") ? "Show less" : "Show every detail"}</button></h4>
+    <div class="steps">${sm.steps.map((s, i) => { const ps = Object.entries(s.parameters || {}), more = s.decisions.slice(1), n = more.length + (s.message ? 1 : 0);
+      return `<div class="step"><span class="n">${i + 1}</span><div class="t"><b>${esc(stepName(s.step))}</b><span class="m">${esc(s.method || "")}</span></div>
+        <div class="d">${s.reads.length || s.writes.length ? `<div class="flow">${s.reads.map(c => `<span class="cv">${esc(c)}</span>`).join("")}${s.writes.length ? `<span class="arr">→</span>${s.writes.map(c => `<span class="cv w">${esc(c)}</span>`).join("")}` : ""}</div>` : ""}
+          ${s.decisions.length ? `<p>${esc(s.decisions[0])}</p>` : ""}
+          ${n || ps.length ? `<details ${S.open.has("steps-all") ? "open" : ""}><summary>${[n ? plural(n, "more line") : "", ps.length ? plural(ps.length, "parameter") : ""].filter(Boolean).join(", ")}</summary><div style="display:grid;gap:4px;margin-top:6px">${more.map(x => `<p>${esc(x)}</p>`).join("")}${s.message ? `<p class="muted">${esc(s.message)}</p>` : ""}${ps.length ? `<div class="flow">${ps.map(([k, x]) => `<span class="cv">${esc(k)} = ${esc(x)}</span>`).join("")}</div>` : ""}</div></details>` : ""}</div></div>`; }).join("")}</div>
+    ${warn.length ? `<h4 class="sec">What Petrophys warns about</h4><ul class="plain">${warn.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    ${sm.results && sm.results.length ? `<h4 class="sec">Key results over the whole well</h4><div class="tblwrap"><table class="t"><thead><tr><th>Curve</th><th>Unit</th><th class="r">Valid samples</th><th class="r">P10</th><th class="r">Median</th><th class="r">Mean</th><th class="r">P90</th></tr></thead><tbody>${sm.results.map(r => `<tr><td><span class="cv w">${esc(r.curve)}</span></td><td>${esc(r.unit)}</td><td class="r">${fmtN(r.valid)}</td>${["p10", "median", "mean", "p90"].map(k => `<td class="r">${r[k] == null ? "" : +r[k].toPrecision(4)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : ""}
+    ${Object.keys(sm.skipped || {}).length ? `<details style="margin-top:16px" ${S.open.has("pt-skip") ? "open" : ""} data-open="pt-skip"><summary>${plural(Object.keys(sm.skipped).length, "step")} not run, and why</summary><div class="tblwrap" style="margin-top:8px"><table class="t"><tbody>${Object.entries(sm.skipped).map(([k, x]) => `<tr><td class="nw"><b>${esc(cap(words(k)))}</b></td><td>${esc(x)}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
+    ${used.length ? `<details style="margin-top:10px" ${S.open.has("pt-used") ? "open" : ""} data-open="pt-used"><summary>${plural(used.length, "value")} Petrophys used for this well</summary><div class="tblwrap" style="margin-top:8px"><table class="t"><thead><tr><th>Setting</th><th>Value</th><th>Step</th></tr></thead><tbody>${used.map(([k, x]) => `<tr><td class="mono">${esc(k)}</td><td>${esc(typeof x.value === "number" ? +x.value.toPrecision(6) : x.value)}${x.unit ? ` ${esc(x.unit)}` : ""}</td><td>${esc(stepName(x.step))}</td></tr>`).join("")}</tbody></table></div></details>` : ""}`;
+  $("#pt-all").onclick = () => { if (S.open.has("steps-all")) S.open.delete("steps-all"); else S.open.add("steps-all"); panePetro(w, pane); };
+  $$("details[data-open]", pane).forEach(dl => dl.ontoggle = () => { if (dl.open) S.open.add(dl.dataset.open); else S.open.delete(dl.dataset.open); });
+}
+function paneFormations(w, pane) {
+  const fms = fmList(w), u = w.view.summary.well.unit, ready = w.view.contexts.state === "ready";
+  if (!fms.length) { pane.innerHTML = `<p class="muted">The well has no formation tops, so there is no formation to ask about. Add it again with a tops table.</p>`; return; }
+  pane.innerHTML = `<div class="tblwrap"><table class="t"><thead><tr><th>Formation</th><th class="r">Top, ${esc(u)}</th><th class="r">Base, ${esc(u)}</th><th class="r">Thickness, ${esc(u)}</th>${ready ? `<th class="r">Lithology groups</th>` : ""}<th class="r">Net pay, ${esc(u)}</th><th class="r">PHIE</th><th class="r">Sw</th><th class="r">VCL</th><th></th></tr></thead><tbody>
+    ${fms.map(f => `<tr><td><b>${esc(f.name)}</b></td><td class="r">${fmtD(f.top)}</td><td class="r">${fmtD(f.base)}</td><td class="r">${fmtD(f.thickness)}</td>${ready ? `<td class="r">${f.groups}</td>` : ""}<td class="r">${fmtD(f.net_pay)}</td><td class="r">${fmtV(f.phie)}</td><td class="r">${fmtV(f.sw)}</td><td class="r">${fmtV(f.vcl)}</td>
+      <td class="nw"><button class="link" data-show="${esc(f.name)}">Logs</button>${ready ? ` · <button class="link" data-ask="${esc(f.name)}">Ask</button>` : ""}</td></tr>`).join("")}</tbody></table></div>
+    <p class="hint" style="margin-top:8px">Net pay, PHIE, Sw and VCL are Petrophys's formation summary (averages over net pay); a formation the summary does not list has none.</p>`;
+  $$("[data-show]", pane).forEach(b => b.onclick = () => { const f = fms.find(x => x.name === b.dataset.show); S.win[w.key] = {name: f.name, top: f.top, base: f.base}; S.tab = "logs"; wellRender(); });
+  $$("[data-ask]", pane).forEach(b => b.onclick = () => { const a = S.ask; if (a.type === "multi") a.type = "single"; a.wells = [w.key]; a.formations = a.type === "cross" ? [...new Set([...a.formations, b.dataset.ask])] : [b.dataset.ask]; a.auto = false; askRender(); $("#ask").scrollIntoView({behavior: "smooth", block: "center"}); });
+}
+function paneContext(w, pane) {
+  const c = w.view.contexts;
+  if (c.state !== "ready") { pane.innerHTML = c.state === "error" ? `<div class="banner bad">${esc(c.error)}</div>` : `<span class="muted"><span class="spin"></span> Petrophys is writing the contexts…</span>`; return; }
+  const st = S.ctx[w.key] || (S.ctx[w.key] = {formation: c.formations[0] ? c.formations[0].name : "", category: S.ask.category});
+  pane.innerHTML = `<p class="lead" style="margin-bottom:12px">Petrophys wrote one document for every question category, formation and lithology group: the statistics of each curve over the group and its analysis notes. The model answers from these documents and from nothing else.</p>
+    <div class="bar"><label class="f">Formation<select id="cx-fm">${c.formations.map(f => `<option${f.name === st.formation ? " selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label>
+      <label class="f">Category<select id="cx-cat">${S.cfg.categories.map(x => `<option value="${x}"${x === st.category ? " selected" : ""}>${cap(x)}</option>`).join("")}</select></label></div>
+    <div id="cx-groups"></div>
+    <h4 class="sec">Written by this command</h4><div class="cmd">${esc(c.command)}</div>`;
+  const load = async () => {
+    const box = $("#cx-groups"); box.innerHTML = `<span class="muted"><span class="spin"></span></span>`;
+    try {
+      const gs = await api(`/api/well/${w.key}/groups?formation=${encodeURIComponent(st.formation)}&category=${st.category}`);
+      box.innerHTML = gs.length ? `<div class="tblwrap"><table class="t"><thead><tr><th>Lithology group</th><th class="r">Top, ${esc(c.unit)}</th><th class="r">Base, ${esc(c.unit)}</th><th class="r">Thickness</th><th class="r">Statistics</th><th class="r">Analysis notes</th><th class="r">Size</th><th></th></tr></thead><tbody>${gs.map(g => `<tr><td><b>${esc(g.lithology)}</b></td><td class="r">${fmtD(g.top)}</td><td class="r">${fmtD(g.base)}</td><td class="r">${fmtD(g.thickness)}</td><td class="r">${g.statistics}</td><td class="r">${g.analysis}</td><td class="r">${fmtB(g.bytes)}</td><td><button class="link" data-doc="${esc(g.file)}">Read</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">This formation has no ${esc(st.category)} context.</p>`;
+      $$("[data-doc]", box).forEach(b => b.onclick = () => docOpen(w.key, st.formation, st.category, b.dataset.doc));
+    } catch (e) { box.innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; }
+  };
+  $("#cx-fm").onchange = e => { st.formation = e.target.value; load(); };
+  $("#cx-cat").onchange = e => { st.category = e.target.value; load(); };
+  load();
+}
+async function docOpen(key, formation, category, file) {
+  const d = dialog(`<div class="dh"><div><h2>${esc(file)}</h2><p>A context document as Petrophys wrote it: ${esc(formation)}, ${esc(category)}.</p></div><span class="grow"></span><button class="x" data-close aria-label="Close">×</button></div><div class="db"><div id="doc"><span class="spin"></span></div></div><div class="df"><span class="grow"></span><button class="btn" data-close>Close</button></div>`, "wide");
+  try {
+    const doc = await api(`/api/well/${key}/context?formation=${encodeURIComponent(formation)}&category=${category}&file=${encodeURIComponent(file)}`);
+    const res = doc.analysis_results || {}, text = JSON.stringify(doc, null, 1);
+    $("#doc", d.el).innerHTML = `<div class="facts" style="margin-bottom:10px"><span><b>${Object.keys(res.statistics || {}).length}</b> statistics keys</span><span><b>${Object.keys(res.analysis_summary || {}).length}</b> analysis keys</span><span><b>${fmtN(text.length)}</b> characters</span></div><div class="pre">${esc(text.length > 600000 ? text.slice(0, 600000) + "\n… (the rest is left out here)" : text)}</div>`;
+  } catch (e) { $("#doc", d.el).innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; }
+}
+
+// ---------- the question ----------
+const readyWells = () => S.order.map(k => S.wells.get(k)).filter(w => w.view && w.view.contexts && w.view.contexts.state === "ready");
+const fmsOf = key => { const w = S.wells.get(key); return (w && w.view && w.view.contexts && w.view.contexts.formations) || []; };
+function askFix() {
+  const a = S.ask, ready = readyWells().map(w => w.key);
+  a.wells = a.wells.filter(k => ready.includes(k));
+  if (a.type !== "multi" && a.wells.length !== 1) a.wells = ready.includes(S.sel) ? [S.sel] : ready.slice(0, 1);
+  const common = a.wells.length ? fmsOf(a.wells[0]).map(f => f.name).filter(n => a.wells.every(k => fmsOf(k).some(f => f.name === n))) : [];
+  a.formations = a.formations.filter(n => common.includes(n));
+  if (a.type !== "cross") a.formations = a.formations.slice(0, 1);
+  if (a.type !== "cross" && !a.formations.length && common.length) {
+    const pay = fmsOf(a.wells[0]).filter(f => common.includes(f.name) && f.net_pay > 0).sort((x, y) => y.net_pay - x.net_pay)[0];
+    a.formations = [pay ? pay.name : common[0]]; a.auto = true;
+  }
+  return common;
+}
+async function catsLoad() {
+  const a = S.ask, k = `${a.type}/${a.category}`;
+  if (!S.cats[k]) { try { S.cats[k] = await api(`/api/categories?type=${a.type}&category=${a.category}`); } catch (e) { S.cats[k] = []; } askRender(); }
+}
+function askProblem() {
+  const a = S.ask, ready = readyWells();
+  if (!ready.length) return S.order.length ? "The well's contexts are still being written." : "Add a well first.";
+  if (!S.cfg.model.endpoint) return "Connect a model first (Model, top right).";
+  if (a.type === "multi" && a.wells.length < 2) return ready.length < 2 ? "Comparing wells needs two wells: add another one." : "Choose two or more wells.";
+  if (a.type === "multi" && !a.formations.length) return "The chosen wells share no formation name.";
+  if (a.type === "cross" && a.formations.length < 2) return "Choose two or more formations to compare.";
+  if (!a.formations.length) return "Choose a formation.";
+  if (!a.question.trim()) return "Write the question.";
+  return "";
+}
+function askRender() {
+  const box = $("#ask"); if (!box) return;
+  const a = S.ask, common = askFix(), ready = readyWells(), cats = S.cats[`${a.type}/${a.category}`];
+  if (!cats) catsLoad();
+  const fill = t => (a.formations[0] ? String(t).replace(/\{FORMATION_NAME\}/g, a.formations[0]) : String(t).replace(/(the\s+)?\{FORMATION_NAME\}(\s+formation)?/g, "the formation")).replace(/\{([A-Z_0-9]+)\}/g, (_, k) => words(k));
+  const wellPick = a.type === "multi"
+    ? `<div class="fgroup"><span class="hint" style="font-weight:500">Wells</span><div class="checks">${ready.map(w => `<button class="chip${a.wells.includes(w.key) ? " on" : ""}" data-aw="${w.key}">${esc(wellName(w))}</button>`).join("") || `<span class="hint">No well is ready yet.</span>`}</div></div>`
+    : `<label class="f">Well<select id="a-well" style="min-width:180px">${ready.map(w => `<option value="${w.key}"${a.wells[0] === w.key ? " selected" : ""}>${esc(wellName(w))}</option>`).join("") || `<option value="">No well is ready yet</option>`}</select></label>`;
+  const fmPick = a.type === "cross"
+    ? `<div class="fgroup grow"><span class="hint" style="font-weight:500">Formations to compare</span><div class="checks">${common.map(n => `<button class="chip${a.formations.includes(n) ? " on" : ""}" data-af="${esc(n)}">${esc(n)}</button>`).join("") || `<span class="hint">Choose a well.</span>`}</div></div>`
+    : `<label class="f">Formation${a.type === "multi" ? " the wells share" : ""}<select id="a-fm" style="min-width:220px">${common.map(n => `<option${a.formations[0] === n ? " selected" : ""}>${esc(n)}</option>`).join("") || `<option value="">None</option>`}</select></label>`;
+  const problem = askProblem(), busy = S.run && (S.run.status === "running" || S.run.status === "queued");
+  box.innerHTML = `<div class="head"><span class="num">2</span><h3>Ask a question</h3><span class="grow"></span><div class="seg" role="tablist">${Object.entries(TYPES).map(([k, [t]]) => `<button data-type="${k}" class="${a.type === k ? "on" : ""}">${t}</button>`).join("")}</div></div>
+    <div class="body ask">
+      <p class="hint">${a.type === "single" ? "A question about one formation of one well, answered in one pass." : a.type === "cross" ? "Each formation is analysed on its own, in parallel (stage 1), then one synthesis compares them (stage 2)." : "The formation is analysed in each well on its own, in parallel (stage 1), then one synthesis compares the wells (stage 2)."}</p>
+      <div class="row" style="align-items:flex-start">${wellPick}${fmPick}</div>
+      <div class="fgroup"><span class="hint" style="font-weight:500">Category</span><div class="chips">${S.cfg.categories.map(c => `<button class="chip${a.category === c ? " on" : ""}" data-cat="${c}">${cap(c)}</button>`).join("")}</div></div>
+      <div><textarea id="a-q" rows="3" placeholder="Your question, for example: ${esc(fill((cats && cats[0] && cats[0].examples[0]) || "What is the porosity of {FORMATION_NAME} and how does it vary by lithology?"))}">${esc(a.question)}</textarea>
+        ${cats && cats.length ? `<details ${S.open.has("ex") ? "open" : ""} data-open="ex" style="margin-top:6px"><summary>Example questions for ${esc(a.category)}</summary><div class="ex">${cats.map(c => c.examples.length ? `<div class="g">${esc(words(c.sub))}</div>${c.examples.map(e => `<button data-ex="${esc(fill(e))}" data-sub="${esc(c.sub)}">${esc(fill(e))}</button>`).join("")}` : "").join("")}</div></details>` : ""}</div>
+      <div class="row"><label class="f">Sub-category, which picks the prompt's guidance<select id="a-sub" style="min-width:300px"><option value="">Chosen from the question's words</option>${(cats || []).map(c => `<option value="${esc(c.sub)}"${a.sub === c.sub ? " selected" : ""}>${esc(cap(words(c.sub)))}</option>`).join("")}</select></label>
+        <span class="grow"></span><span class="${S.askErr ? "err" : "hint"}" id="a-msg">${esc(S.askErr || problem)}</span>
+        <button class="btn primary" id="a-go" ${problem || busy ? "disabled" : ""}>${busy ? "Answering…" : "Ask"}</button></div>
+    </div>`;
+  $$("#ask [data-type]").forEach(b => b.onclick = () => { a.type = b.dataset.type; a.sub = ""; S.askErr = ""; if (a.type === "cross" && a.auto) a.formations = []; askRender(); });
+  $$("#ask [data-cat]").forEach(b => b.onclick = () => { a.category = b.dataset.cat; a.sub = ""; S.askErr = ""; askRender(); });
+  $$("#ask [data-aw]").forEach(b => b.onclick = () => { const k = b.dataset.aw; a.wells = a.wells.includes(k) ? a.wells.filter(x => x !== k) : [...a.wells, k]; askRender(); });
+  $$("#ask [data-af]").forEach(b => b.onclick = () => { const n = b.dataset.af; a.auto = false; a.formations = a.formations.includes(n) ? a.formations.filter(x => x !== n) : [...a.formations, n]; askRender(); });
+  if ($("#a-well")) $("#a-well").onchange = e => { a.wells = e.target.value ? [e.target.value] : []; askRender(); };
+  if ($("#a-fm")) $("#a-fm").onchange = e => { a.formations = e.target.value ? [e.target.value] : []; a.auto = false; askRender(); };
+  $("#a-sub").onchange = e => { a.sub = e.target.value; };
+  const q = $("#a-q");
+  q.oninput = () => { a.question = q.value; S.askErr = ""; const p = askProblem(); $("#a-msg").className = "hint"; $("#a-msg").textContent = p; $("#a-go").disabled = !!p || busy; };
+  q.onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !$("#a-go").disabled) askGo(); };
+  $$("#ask [data-ex]").forEach(b => b.onclick = () => { a.question = b.dataset.ex; a.sub = b.dataset.sub; askRender(); $("#a-q").focus(); });
+  $$("#ask details[data-open]").forEach(dl => dl.ontoggle = () => { dl.open ? S.open.add(dl.dataset.open) : S.open.delete(dl.dataset.open); });
+  $("#a-go").onclick = askGo;
+}
+async function askGo() {
+  const a = S.ask;
+  try {
+    const {id} = await post("/api/ask", {type: a.type, category: a.category, wells: a.wells, formations: a.formations, question: a.question, sub_category: a.sub || null});
+    S.askErr = ""; await runOpen(id, true); questionsLoad();
+  } catch (e) { S.askErr = e.message; askRender(); }
+}
+
+// ---------- a question's run ----------
+function runNew(id) { return {id, status: "queued", inputs: null, n: 0, calls: new Map(), context: null, answer: "", record: {}, error: "", elapsed: 0, t0: Date.now()}; }
+function runFeed(run, j) {
+  Object.assign(run, {status: j.status, inputs: j.inputs, error: j.error, elapsed: j.elapsed, answer: j.answer, record: j.record || {}});
+  let structural = false; const touched = new Set();
+  for (const e of j.events) {
+    if (e.kind === "context") { run.context = e; structural = true; }
+    else if (e.kind === "phase") structural = true;
+    else if (e.kind === "call") { run.calls.set(e.call, {...e, reasoning: "", content: "", done: false}); structural = true; }
+    else if (e.kind === "delta") { const c = run.calls.get(e.call); if (c) { const first = !c.content && !!e.content; c.reasoning += e.reasoning || ""; c.content += e.content || ""; touched.add(e.call); if (first) structural = true; } }
+    else if (e.kind === "reply") { const c = run.calls.get(e.call); if (c) { Object.assign(c, {done: true, reasoning: e.reasoning || c.reasoning, content: e.content || c.content, usage: e.usage || {}, seconds: e.seconds, finish: e.finish_reason, error: e.error, selected: e.selected}); structural = true; } }
+  }
+  run.n = j.n_events;
+  return {structural, touched};
+}
+async function runOpen(id, scroll) {
+  const run = S.run = runNew(id); S.open.delete("think-live");
+  railRender(); runRender(); askRender();
+  if (scroll) setTimeout(() => { const el = $("#run"); if (el) el.scrollIntoView({behavior: "smooth", block: "start"}); }, 60);
+  for (;;) {
+    if (S.run !== run) return;
+    let j; try { j = await api(`/api/job/${id}?since=${run.n}`); } catch (e) { run.status = "error"; run.error = e.message; runRender(); return; }
+    if (S.run !== run) return;
+    const was = run.status, {structural, touched} = runFeed(run, j);
+    if (structural || was !== run.status) runRender(); else { touched.forEach(c => streamUpdate(run, c)); clockTick(run); }
+    if (["done", "error", "stopped"].includes(run.status)) { askRender(); questionsLoad(); return; }
+    await new Promise(r => setTimeout(r, 500));
+  }
+}
+const callsOf = (run, stage) => [...run.calls.values()].filter(c => c.stage === stage);
+const lastBy = (calls, key) => { const m = new Map(); calls.forEach(c => m.set(c[key], c)); return [...m.values()]; };
+const callMeta = c => c.done ? `<span>${fmtN((c.usage || {}).prompt_tokens)} tokens in</span><span>${fmtN((c.usage || {}).completion_tokens)} out</span><span>${fmtS(c.seconds)}</span>${c.finish && c.finish !== "stop" ? `<span class="tag bad">ended: ${esc(c.finish)}</span>` : ""}` : `<span class="spin"></span><span>${c.content ? "writing" : c.reasoning ? "reasoning" : "waiting for the model"}</span>`;
+const promptBtn = c => `<button class="link" data-prompt="${c.call}">Read the prompt</button>`;
+const keyShort = (k, section) => { const p = String(k).split("."); return section === "analysis_summary" ? p[p.length - 1] : p.slice(1).join(".") || k; };
+function stages(run) {
+  const i = run.inputs || {}, two = i.type && i.type !== "single", live = run.status === "running" || run.status === "queued";
+  const sel = callsOf(run, "select"), ans = callsOf(run, "answer"), units = lastBy(callsOf(run, "unit"), "unit"), syn = callsOf(run, "synthesis");
+  const st = (calls, need) => !calls.length ? "wait" : calls.every(c => c.done) && calls.length >= (need || 1) ? "done" : "run";
+  const out = [{k: "Contexts", v: run.context ? `${plural(run.context.units.reduce((n, u) => n + u.groups.length, 0), "lithology group")}` : "Petrophys", s: run.context ? "done" : live ? "run" : "wait"}];
+  if (sel.length || live) out.push({k: "Feature selection", v: sel.length ? (st(sel, 2) === "done" ? `${lastBy(sel, "section").reduce((n, c) => n + (c.selected || []).length, 0)} keys kept` : "choosing the keys") : run.context && live ? "starting the prompt driver" : "waiting", s: sel.length ? st(sel, 2) : run.context && live ? "run" : "wait"});
+  if (!two) {
+    const a = ans[ans.length - 1];
+    out.push({k: "Prompt", v: a ? `${fmtN(a.user_chars + a.system_chars)} characters` : "waiting", s: a ? "done" : "wait"});
+    out.push({k: "Answer", v: a ? (a.done ? fmtS(a.seconds) : a.content ? "writing" : "reasoning") : "waiting", s: a ? (a.done ? "done" : "run") : "wait"});
+  } else {
+    const need = run.context ? run.context.units.length : 2;
+    out.push({k: `Stage 1 · one analysis per ${i.type === "multi" ? "well" : "formation"}`, v: units.length ? `${units.filter(c => c.done).length} of ${need} written` : "waiting", s: st(units, need)});
+    const s2 = syn[syn.length - 1];
+    out.push({k: "Stage 2 · the synthesis", v: s2 ? (s2.done ? fmtS(s2.seconds) : s2.content ? "writing" : "reasoning") : "waiting", s: s2 ? (s2.done ? "done" : "run") : "wait"});
+  }
+  if (!live) out.forEach(o => { if (o.s === "run") o.s = "wait"; });
+  return out;
+}
+function selectionHtml(run) {
+  const sel = lastBy(callsOf(run, "select"), "section"); if (!sel.length) return "";
+  const final = run.record.selected_keys || {};
+  return `<div class="card"><div class="head"><span class="tag llm">Dynamic Feature Selection</span><h3>The keys the question needs</h3></div><div class="body" style="display:grid;gap:12px">
+    <p class="lead">The model reads the question and the names of the contexts' keys, not their values, and names the keys to keep. Only those go into the prompt.</p>
+    <div class="sel2">${sel.map(c => {
+      const used = final[c.section] && final[c.section].length ? final[c.section] : (c.selected || []), kept = new Set(used), named = c.selected || [];
+      const left = c.available.filter(k => !kept.has(k)), dropped = named.filter(k => !kept.has(k)), added = used.filter(k => !named.includes(k));
+      const id = `sel-${c.section}`;
+      return `<div class="selbox"><div class="h"><b>${c.section === "statistics" ? "Curve statistics" : "Analysis notes"}</b><span class="mono muted">${esc(c.section)}</span><span class="grow" style="flex:1"></span>${promptBtn(c)}</div>
+        ${c.done ? `<div><div class="meta" style="margin-bottom:5px"><span><b style="color:var(--ink)">${kept.size} of ${c.available.length}</b> keys kept</span></div><div class="meter"><i style="width:${c.available.length ? 100 * Math.min(kept.size, c.available.length) / c.available.length : 0}%"></i></div></div>
+          <div class="chips">${used.map(k => `<span class="chip key kept" title="${esc(k)}">${esc(keyShort(k, c.section))}</span>`).join("") || `<span class="hint">No key was kept.</span>`}</div>
+          ${run.status === "done" && (dropped.length || added.length) ? `<p class="hint">${dropped.length ? `${plural(dropped.length, "name")} the model gave ${dropped.length === 1 ? "is" : "are"} not a key of the contexts and ${dropped.length === 1 ? "was" : "were"} dropped. ` : ""}${added.length ? `The prompt builder added ${plural(added.length, "key")} the question's guidance asks for.` : ""}</p>` : ""}
+          ${left.length ? `<details ${S.open.has(id + "-left") ? "open" : ""} data-open="${id}-left"><summary>${plural(left.length, "key")} left out</summary><div class="chips" style="margin-top:8px">${left.map(k => `<span class="chip key out" title="${esc(k)}">${esc(keyShort(k, c.section))}</span>`).join("")}</div></details>` : ""}
+          ${c.reasoning ? `<details ${S.open.has(id + "-why") ? "open" : ""} data-open="${id}-why"><summary>The model's reasoning</summary><div class="think tall" style="margin-top:8px">${esc(c.reasoning.trim())}</div></details>` : ""}`
+        : `<div class="hint">Choosing among ${c.available.length} keys.</div><div class="think" id="think-${c.call}">${esc(c.reasoning)}</div>`}
+        ${c.error ? `<div class="err">${esc(c.error)}</div>` : ""}<div class="meta" id="meta-${c.call}">${callMeta(c)}</div></div>`; }).join("")}</div></div></div>`;
+}
+function writingHtml(c, cls, openKey) {      // a call that writes text: its reasoning (live, then folded) and what it wrote
+  const live = !c.done && !c.content;
+  return `${c.reasoning ? (live ? `<div class="think" id="think-${c.call}">${esc(c.reasoning)}</div>` : `<details ${S.open.has(openKey) ? "open" : ""} data-open="${openKey}"><summary>The model's reasoning before it wrote</summary><div class="think tall" style="margin-top:8px">${esc(c.reasoning.trim())}</div></details>`) : live ? `<div class="think" id="think-${c.call}"></div>` : ""}
+    ${c.error ? `<div class="banner bad">${esc(c.error)}</div>` : ""}<div class="md ${cls}" id="out-${c.call}">${md(c.content)}</div>`;
+}
+function runRender() {
+  const box = $("#run"); if (!box) return;
+  const run = S.run; if (!run) { box.innerHTML = ""; return; }
+  const i = run.inputs;
+  if (!i) { box.innerHTML = `<div class="card"><div class="body" style="padding-top:18px"><span class="muted"><span class="spin"></span> Opening the question…</span></div></div>`; return; }
+  const two = i.type !== "single", live = run.status === "running" || run.status === "queued", cx = run.context;
+  const ans = callsOf(run, "answer"), a = ans[ans.length - 1], syns = callsOf(run, "synthesis"), syn = syns[syns.length - 1];
+  const want = cx ? cx.units.map(u => i.type === "multi" ? u.well : u.formation) : [], at = c => { const k = want.indexOf(c.unit); return k < 0 ? want.length : k; };
+  const units = lastBy(callsOf(run, "unit"), "unit").sort((x, y) => at(x) - at(y));
+  const final = two ? syn : a, text = run.status === "done" && run.answer ? run.answer : final ? final.content : "";
+  const st = stages(run);
+  const tokens = [...run.calls.values()].reduce((t, c) => { t.i += (c.usage || {}).prompt_tokens || 0; t.o += (c.usage || {}).completion_tokens || 0; return t; }, {i: 0, o: 0});
+  box.innerHTML = `<div style="display:grid;gap:14px">
+    <div class="card"><div class="head"><span class="num">3</span><h3>The answer, stage by stage</h3><span class="grow"></span>
+        <span class="meta"><span id="clock">${fmtS(run.elapsed)}</span>${tokens.i ? `<span>${fmtN(tokens.i)} tokens in · ${fmtN(tokens.o)} out</span>` : ""}<span class="tag ${run.status === "done" ? "ok" : run.status === "error" ? "bad" : live ? "llm" : ""}">${{queued: "starting", running: "running", done: "done", error: "failed", stopped: "stopped"}[run.status]}</span></span>
+        ${live ? `<button class="btn small" id="run-stop">Stop</button>` : ""}</div>
+      <div class="body qhead"><div class="qq">${esc(i.question)}</div>
+        <div class="facts"><span><b>${esc(TYPES[i.type][1])}</b></span><span>category <b>${esc(i.category)}</b></span><span>${i.well_names.length > 1 ? "wells" : "well"} <b>${esc(i.well_names.join(", "))}</b></span><span>${i.formations.length > 1 ? "formations" : "formation"} <b>${esc(i.formations.join(", "))}</b></span><span>model <b>${esc(i.model.served || i.model.profile)}</b></span></div>
+        <div class="strip">${st.map(s => `<div class="stage ${s.s}"><span class="k">${s.s === "done" ? `<span class="ck">✓</span>` : s.s === "run" ? `<span class="spin"></span>` : ""}${esc(s.k)}</span><span class="v">${esc(s.v)}</span></div>`).join("")}</div>
+        ${run.error ? `<div class="banner bad">${esc(run.error)}</div>` : ""}</div></div>
+    ${cx ? `<div class="card"><div class="head"><span class="tag pp">Petrophys contexts</span><h3>What the model can be given</h3></div><div class="body" style="display:grid;gap:14px">
+      ${cx.units.map(u => unitStrip(u, cx.unit, i.type === "multi")).join("")}
+      <details ${S.open.has("cx-table") ? "open" : ""} data-open="cx-table"><summary>The ${plural(cx.units.reduce((n, u) => n + u.groups.length, 0), "context document")}, one per lithology group</summary><div class="tblwrap" style="margin-top:8px"><table class="t"><thead><tr>${i.type === "multi" ? "<th>Well</th>" : ""}<th>Formation</th><th>Lithology group</th><th class="r">Top, ${esc(cx.unit)}</th><th class="r">Base, ${esc(cx.unit)}</th><th class="r">Thickness</th><th class="r">Statistics</th><th class="r">Analysis notes</th><th class="r">Size</th></tr></thead><tbody>
+        ${cx.units.map(u => u.groups.map(g => `<tr>${i.type === "multi" ? `<td>${esc(u.well)}</td>` : ""}<td><b>${esc(u.formation)}</b></td><td><span class="sw" style="background:${lithColor(g.lithology)}"></span>${esc(g.lithology)}</td><td class="r">${fmtD(g.top)}</td><td class="r">${fmtD(g.base)}</td><td class="r">${fmtD(g.thickness)}</td><td class="r">${g.statistics}</td><td class="r">${g.analysis}</td><td class="r">${fmtB(g.bytes)}</td></tr>`).join("")).join("")}</tbody></table></div></details>
+      <p class="hint">The question is read as <b>${esc(words(cx.main_category))}</b>, <b>${esc(words(cx.sub_category))}</b>: this picks the guidance the prompt builder writes into the prompt.</p></div></div>` : ""}
+    ${selectionHtml(run)}
+    ${!two && a ? `<div class="card"><div class="head"><span class="tag llm">Prompt</span><h3>What the model is sent</h3><span class="grow"></span>${promptBtn(a)}</div><div class="body"><div class="facts"><span>system message <b>${fmtN(a.system_chars)}</b> characters</span><span>question, guidance and the kept keys' values <b>${fmtN(a.user_chars)}</b> characters</span>${a.done && a.usage.prompt_tokens ? `<span><b>${fmtN(a.usage.prompt_tokens)}</b> tokens, as the model server counts them</span>` : ""}</div></div></div>` : ""}
+    ${two && units.length ? `<div class="card"><div class="head"><span class="tag llm">Stage 1</span><h3>One analysis per ${i.type === "multi" ? "well" : "formation"}, written in parallel</h3></div><div class="body"><div class="units">${units.map(c => `<div class="unit"><div class="h"><b>${esc(c.unit)}</b><span class="grow" style="flex:1"></span>${promptBtn(c)}</div><div class="meta" id="meta-${c.call}">${callMeta(c)}<span>prompt ${fmtN(c.user_chars + c.system_chars)} characters</span></div>
+        ${c.done || c.content ? `<div class="out${S.open.has("unit-" + c.unit) ? " open" : ""}" id="box-${c.call}"${c.done ? "" : " data-live"}>${writingHtml(c, "small", "why-" + c.call)}</div>${c.done ? `<button class="link" data-unit="${esc(c.unit)}" style="justify-self:start">${S.open.has("unit-" + c.unit) ? "Show less" : "Show the whole analysis"}</button>` : ""}` : writingHtml(c, "small", "why-" + c.call)}</div>`).join("")}</div></div></div>` : ""}
+    ${final ? `<div class="card"><div class="head"><span class="tag llm">${two ? "Stage 2" : "Answer"}</span><h3>${two ? "The synthesis: the answer" : "The answer"}</h3><span class="grow"></span>${two ? promptBtn(final) : ""}${text ? `<button class="btn small" id="run-copy">Copy</button>` : ""}</div>
+      <div class="body" style="display:grid;gap:10px"><div class="meta" id="meta-${final.call}">${callMeta(final)}${two ? `<span>prompt ${fmtN(final.user_chars + final.system_chars)} characters</span>` : ""}</div>
+      ${run.status === "done" && run.answer ? `${final.reasoning ? `<details ${S.open.has("why-" + final.call) ? "open" : ""} data-open="why-${final.call}"><summary>The model's reasoning before it wrote</summary><div class="think tall" style="margin-top:8px">${esc(final.reasoning.trim())}</div></details>` : ""}<div class="md answer">${md(run.answer)}</div>` : `<div class="answer" style="display:grid;gap:10px">${writingHtml(final, "", "why-" + final.call)}</div>`}</div></div>` : ""}
+  </div>`;
+  $$("#run [data-prompt]").forEach(b => b.onclick = () => promptOpen(run.id, +b.dataset.prompt));
+  $$("#run details[data-open]").forEach(dl => dl.ontoggle = () => { dl.open ? S.open.add(dl.dataset.open) : S.open.delete(dl.dataset.open); });
+  $$("#run [data-unit]").forEach(b => b.onclick = () => { const k = "unit-" + b.dataset.unit; S.open.has(k) ? S.open.delete(k) : S.open.add(k); runRender(); });
+  $$("#run .think").forEach(t => { if (!t.closest("details")) t.scrollTop = t.scrollHeight; });
+  $$("#run .out[data-live]").forEach(b => { b.scrollTop = b.scrollHeight; });
+  if ($("#run-stop")) $("#run-stop").onclick = async () => { try { await post(`/api/stop/${run.id}`); } catch (e) { toast(e.message); } };
+  if ($("#run-copy")) $("#run-copy").onclick = () => { navigator.clipboard.writeText(text).then(() => toast("The answer is copied.", 1800), () => toast("The browser did not allow copying.")); };
+}
+function streamUpdate(run, n) {              // a call's text as it arrives, without redrawing the page
+  const c = run.calls.get(n); if (!c) return;
+  const t = $(`#think-${n}`); if (t) { const stick = t.scrollTop + t.clientHeight >= t.scrollHeight - 30; t.textContent = c.reasoning; if (stick) t.scrollTop = t.scrollHeight; }
+  const o = $(`#out-${n}`); if (o && c.content) { const b = $(`#box-${n}`), stick = b && b.scrollTop + b.clientHeight >= b.scrollHeight - 60; o.innerHTML = md(c.content); if (stick) b.scrollTop = b.scrollHeight; }
+  const m = $(`#meta-${n}`); if (m && !c.done) { const s = m.querySelector("span:nth-child(2)"); if (s) s.textContent = c.content ? `writing · ${fmtN(c.content.length)} characters` : c.reasoning ? `reasoning · ${fmtN(c.reasoning.length)} characters` : "waiting for the model"; }
+}
+function clockTick(run) { const el = $("#clock"); if (el) el.textContent = fmtS(run.elapsed); }
+async function promptOpen(id, call) {
+  const d = dialog(`<div class="dh"><div><h2>The prompt</h2><p>Exactly what was sent to the model for this call.</p></div><span class="grow"></span><button class="x" data-close aria-label="Close">×</button></div><div class="db" id="pr"><span class="spin"></span></div><div class="df"><span class="muted" id="pr-n"></span><span class="grow"></span><button class="btn" id="pr-copy">Copy</button><button class="btn" data-close>Close</button></div>`, "wide");
+  try {
+    const p = await api(`/api/job/${id}/prompt?call=${call}`);
+    $("#pr", d.el).innerHTML = p.messages.map(m => `<div class="msg"><div class="r">${m.role === "system" ? "System message" : m.role === "user" ? "User message" : esc(cap(m.role))}<span class="muted" style="font-weight:400">${fmtN(m.content.length)} characters</span></div><div class="pre">${esc(m.content)}</div></div>`).join("");
+    $("#pr-n", d.el).textContent = `model ${p.model || ""}${p.params && p.params.extra_body ? " · " + JSON.stringify(p.params.extra_body) : ""}`;
+    $("#pr-copy", d.el).onclick = () => navigator.clipboard.writeText(p.messages.map(m => `[${m.role}]\n${m.content}`).join("\n\n")).then(() => toast("The prompt is copied.", 1800), () => toast("The browser did not allow copying."));
+  } catch (e) { $("#pr", d.el).innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; }
+}
+
+// ---------- start ----------
+(async function start() {
+  try { S.cfg = await api("/api/config"); } catch (e) { $("#col").innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; return; }
+  modelRender(); railRender(); mainRender(); questionsLoad();
+  if (S.cfg.petrophys_note) toast(S.cfg.petrophys_note, 9000);
+  const saved = store.get("welllogllm.wells", []), sel = store.get("welllogllm.sel", null);
+  for (const inputs of saved) { try { await wellAdd(inputs, false); } catch (e) { /* a well whose files are gone is left out */ } }
+  if (sel && S.wells.has(sel)) { S.sel = sel; railRender(); mainRender(); }
+  if (!S.cfg.model.endpoint) modelOpen();
+})();
+</script>
+</body>
+</html>
