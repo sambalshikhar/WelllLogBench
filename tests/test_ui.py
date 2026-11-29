@@ -4,6 +4,7 @@
 
 Starts `welllogbench ui`'s server in this process and drives its API as the page does, on wells bundled with
 Petrophys (30/6-5, and two COSTA wells that share the Kharaib-2), and checks
+  - before a well is added: the preview of its interpretation, and that the rock domain given is the one used;
   - a well: Petrophys's interpretation (steps, formations, warnings, key results), its log display (a PNG), its
     context package (written by `welllogbench wells context`) and the formations questions can be asked about;
   - a question of each type through the unchanged pipeline, traced: single-formation (two feature selections, then
@@ -134,6 +135,17 @@ def main():
         code, info = call("/api/las?path=" + quote(by["30_6-5"]["las"]))
         check("log file: header read", code == 200 and info["unit"] == "m" and len(info["curves"]) > 5, str(info)[:300])
 
+        # before a well is added: what Petrophys makes of it, and what the rock domain changes
+        costa = {"las": by["HW-3"]["las"], "tops": by["HW-3"]["tops"], "lithology_kind": "auto"}
+        code, unset = call("/api/preview", {**costa, "settings": {}})
+        code2, carb = call("/api/preview", {**costa, "settings": {"lithology_domain": "carbonate"}})
+        check("preview: Petrophys takes clastic when the rock domain is not given", code == 200 and unset["domain"] == "clastic", str(unset)[:300])
+        check("preview: the domain given is the one used, and the matrix follows it",
+              code2 == 200 and carb["domain"] == "carbonate" and carb["matrix"] == "limestone" and carb["used"]["lithology_domain"]["value"] == "carbonate",
+              str({k: carb.get(k) for k in ("domain", "matrix")}))
+        code, bad = call("/api/preview", {**costa, "settings": {"lithology_domain": "granite"}})
+        check("refused: a rock domain that is not one", code == 400 and "lithology_domain" in bad.get("error", ""), f"{code} {bad}")
+
         # a well: interpreted, drawn, its contexts written
         key, v = well({"las": by["30_6-5"]["las"], "tops": by["30_6-5"]["tops"], "lithology_kind": "intervals",
                        "lithology_file": by["30_6-5"]["lithology"], "settings": {"rw": 0.07}})
@@ -200,13 +212,15 @@ def main():
               sorted(u for s, u in st if s == "unit") == sorted(fms) and st[-1] == ("synthesis", None), str(st))
 
         # a multi-well question: two wells, depth in feet
-        k3, v3 = well({"las": by["HW-3"]["las"], "tops": by["HW-3"]["tops"], "lithology_kind": "domain", "lithology_value": "carbonate"})
-        k4, v4 = well({"las": by["HW-4"]["las"], "tops": by["HW-4"]["tops"], "lithology_kind": "domain", "lithology_value": "carbonate"})
+        k3, v3 = well({"las": by["HW-3"]["las"], "tops": by["HW-3"]["tops"], "settings": {"lithology_domain": "carbonate"}})
+        k4, v4 = well({"las": by["HW-4"]["las"], "tops": by["HW-4"]["tops"], "settings": {"lithology_domain": "carbonate"}})
         ok = bool(k3 and k4) and v3["contexts"]["state"] == "ready" and v4["contexts"]["state"] == "ready"
         check("wells: two COSTA wells ready", ok, str((v3.get("error"), v3["contexts"].get("error"), v4.get("error"), v4["contexts"].get("error")))[:600])
         if ok:
             shared = sorted({f["name"] for f in v3["contexts"]["formations"]} & {f["name"] for f in v4["contexts"]["formations"]})
-            check("wells: the wells share a formation, depth in feet", bool(shared) and v3["contexts"]["unit"] == "ft", str(shared))
+            check("wells: the wells share a formation, depth in feet, interpreted as carbonate",
+                  bool(shared) and v3["contexts"]["unit"] == "ft" and v3["summary"]["domain"] == "carbonate"
+                  and 'lithology_domain="carbonate"' in v3["contexts"]["command"], f"{shared} {v3['summary']['domain']} {v3['contexts']['command']}")
             jid3, job = ask({"type": "multi", "category": "porosity", "wells": [k3, k4], "formations": shared[:1],
                              "question": "Compare porosity in this formation across the two wells."})
             st = stages(job)

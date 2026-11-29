@@ -23,7 +23,6 @@ KEEP = 4                      # interpretations kept in memory
 _pp_lock = threading.Lock()     # Petrophys works on one request at a time in this process (interpret, draw)
 _interp_lock = threading.Lock()
 _interps: "OrderedDict[str, dict]" = OrderedDict()
-LITHOLOGY_DOMAINS = ("auto", "clastic", "carbonate", "evaporite")
 
 
 class InputError(ValueError):
@@ -115,8 +114,8 @@ def key_of(inputs: dict) -> str:
 def options(inputs: dict) -> dict:
     """The inputs as Petrophys takes them, for `petrophys.interpret` and `petrophys.export_context` alike:
     {"formations": the tops table, "lithology": a table of lithology intervals, "settings": the interpretation settings}.
-    A lithology code curve, its codebook and a rock domain are settings (lithology_curve, lithology_codes,
-    lithology_domain); a setting given by name is the one used."""
+    A lithology code curve and its codebook are settings (lithology_curve, lithology_codes), as is the rock domain
+    (lithology_domain, given among the settings); a setting given by name is the one used."""
     out, extra = {}, {}
     if inputs.get("tops"):
         out["formations"] = _file(inputs["tops"], "tops file")
@@ -127,10 +126,6 @@ def options(inputs: dict) -> dict:
         extra["lithology_curve"] = str(inputs["lithology_value"])
         if inputs.get("lithology_codes"):
             extra["lithology_codes"] = _file(inputs["lithology_codes"], "lithology codebook")
-    elif kind == "domain" and inputs.get("lithology_value"):
-        if inputs["lithology_value"] not in LITHOLOGY_DOMAINS:
-            raise InputError(f"WHAT: lithology domain {inputs['lithology_value']!r}. FIX: choose one of {', '.join(LITHOLOGY_DOMAINS)}.")
-        extra["lithology_domain"] = str(inputs["lithology_value"])
     out["settings"] = {**extra, **(inputs.get("settings") or {})}
     return out
 
@@ -225,6 +220,7 @@ def summary(interp: dict) -> dict:
                      "base": _num(w.stop_depth), "step": _num(w.step), "samples": int(w.n_samples),
                      "curves": len(list(w.curves)), "computed": computed},
             "status": str(trace.get("status") or ""), "domain": str(trace.get("lithology_domain") or ""),
+            "matrix": str((own.get("resolved") or {}).get("matrix_type") or ""),
             "lithology": {k: context.get("parameters", {}).get(k) for k in ("selected_source", "vendor_curve", "requested_source")},
             "formations": formations, "steps": steps, "results": results, "net": net,
             "skipped": {str(k): str(v) for k, v in (trace.get("specific_steps_skipped") or {}).items()},

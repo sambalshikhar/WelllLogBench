@@ -188,8 +188,9 @@ and `--questions FILE.jsonl` adds many at once. See [docs/wells.md](docs/wells.m
 ### The WellLogLLM page
 
 `welllogbench ui` runs the same pipeline behind a page on your own computer. Load a log file with its formation tops (or
-an example well), set Petrophys's interpretation settings, and read what Petrophys did: its log display, the steps it ran,
-its warnings and the contexts it wrote. Then ask a single-formation, cross-formation or multi-well question and watch each
+an example well). Before Petrophys interprets it, the page asks the rock domain and shows the values Petrophys will use,
+for you to check and change. Then read what Petrophys did: its log display, the steps it ran, its warnings and the
+contexts it wrote. Then ask a single-formation, cross-formation or multi-well question and watch each
 stage: the keys Dynamic Feature Selection keeps, the prompt as it is sent, and the answer as it is written.
 
 ```bash

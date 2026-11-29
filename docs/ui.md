@@ -62,22 +62,37 @@ lists.
 
 ## Add a well
 
-**Add a well** takes:
+**Add a well** has two steps. The first takes the files:
 
 - **A log file**: LAS, or DLIS, CSV or TSV. Give its path on this computer or upload it. The page shows its depth
   range and curves as Petrophys reads them.
 - **Formation tops**: a CSV or Excel table (formation, top depth). Questions are asked about a formation, so the
   well needs its tops. The layouts are Petrophys's
   [input templates](https://welllogbench.com/petrophys/docs/input_templates.html).
-- **Lithology**, one of: let Petrophys choose (the file's lithology log, else the lithology it solves from the
-  logs); a table of lithology intervals; a lithology-code curve of the file, with its codebook; or a rock domain
-  (clastic, carbonate, evaporite) when there is no lithology data.
-- **Interpretation settings**: every setting of `petrophys.interpret`, grouped (clay volume, porosity, formation
-  water, saturation, permeability, net pay, temperature, mud, lithology). Each shows its default; a value you set
-  is used for the logs and for the contexts alike.
+- **Lithology data**, if you have any: a table of lithology intervals, or a lithology-code curve of the file with its
+  codebook. Without either, Petrophys uses the file's lithology log if it has one, else the lithology it solves from
+  the logs.
 
 The example wells are open data that comes with Petrophys, each with its formation tops: 30/6-5 from the North Sea,
 COSTA wells that share the Kharaib-2, and others.
+
+The second step is a check before Petrophys interprets the well. Two things are yours to settle:
+
+1. **The rock domain**: clastic, carbonate or evaporite. It selects Petrophys's mineral solve, the matrix and the
+   default cutoffs. Petrophys takes clastic when it is not told, so the page asks and chooses nothing for you.
+2. **The values Petrophys will use**. Once the domain is chosen, Petrophys interprets the well, which takes a second
+   or two, and the page lists by group the values it will use, from the file, the data and its defaults: the clay
+   endpoints, the matrix, Rw and salinity, the saturation model and its exponents, the cutoffs, the temperatures.
+   **Change** opens the settings at that group, and a value you set is marked as yours. Petrophys's notes about the
+   well are underneath.
+
+**Interpret the well** is available once the domain is chosen.
+
+![The check before a well is interpreted: the rock domain, and the values Petrophys will use](images/ui-check.png)
+
+The settings are every setting of `petrophys.interpret`, grouped (clay volume, porosity, formation water, saturation,
+permeability, net pay, temperature, mud, lithology). Each shows its default; a value you set is used for the logs and
+for the contexts alike.
 
 ![The interpretation settings, grouped, each with its default](images/ui-settings.png)
 

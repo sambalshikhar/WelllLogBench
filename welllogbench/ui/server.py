@@ -15,8 +15,10 @@ Nothing of the pipeline is reimplemented here. A question is answered by the rep
     GET  /api/las?path=             a log file's header
     POST /api/upload?kind=          las | tops | lithology | codes: the file's bytes, header X-Filename -> {path}
     GET  /api/settings              the interpretation settings, grouped, with their defaults and help
-    POST /api/well                  {las, tops, lithology_kind, lithology_value, lithology_file, lithology_codes, settings}
-                                    -> {key}: Petrophys interprets the well, then writes its contexts
+    POST /api/preview               the same inputs as /api/well -> what Petrophys makes of the well with them (petro.summary):
+                                    the page asks the rock domain and shows the values Petrophys will use before a well is added
+    POST /api/well                  {las, tops, lithology_kind (auto | intervals | curve), lithology_value, lithology_file,
+                                    lithology_codes, settings} -> {key}: Petrophys interprets the well, then writes its contexts
     GET  /api/well/KEY              its state, and once interpreted what Petrophys did (petro.summary)
     GET  /api/well/KEY/figure?top=&base=     Petrophys's own log display of that window (PNG)
     GET  /api/well/KEY/groups?formation=&category=   the lithology groups of a formation's context
@@ -146,7 +148,7 @@ class App:
             note = ""
         return {"version": VERSION, "petrophys": pp_version, "petrophys_note": note, "model": self.model_view(),
                 "profiles": PROFILES, "categories": list(B.CATEGORIES), "types": TYPE_WORDS, "runs": str(self.runs),
-                "lithology_domains": list(P.LITHOLOGY_DOMAINS), "templates": bool(B.td3_assets())}
+                "templates": bool(B.td3_assets())}
 
     def _name_model(self) -> None:
         """Without a model name, take the server's own when it lists exactly one model (and its context length)."""
@@ -211,11 +213,21 @@ class App:
         return str(folder / name)
 
     # ---- wells
-    def add_well(self, inputs: dict) -> dict:
-        """Start a well: Petrophys interprets it, then writes its contexts (in the background). Returns its key."""
+    @staticmethod
+    def _inputs(inputs: dict) -> dict:
         clean = {k: inputs.get(k) or None for k in ("las", "tops", "lithology_kind", "lithology_value", "lithology_file", "lithology_codes")}
         clean["settings"] = dict(inputs.get("settings") or {})
         clean["las"] = P._file(clean["las"], "log file")
+        return clean
+
+    def preview(self, inputs: dict) -> dict:
+        """What Petrophys makes of the well with these inputs (kept: adding the well with the same inputs interprets
+        nothing again)."""
+        return P.summary(P.interpret(self._inputs(inputs)))
+
+    def add_well(self, inputs: dict) -> dict:
+        """Start a well: Petrophys interprets it, then writes its contexts (in the background). Returns its key."""
+        clean = self._inputs(inputs)
         key = P.key_of(clean)
         with self.lock:
             well = self.wells.get(key)
@@ -655,6 +667,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise P.InputError(f"WHAT: upload kind {kind!r}. FIX: one of {', '.join(UPLOAD_KINDS)}.")
                 path = app.upload(kind, self.headers.get("X-Filename") or "", self._body(MAX_UPLOAD))
                 return self._json(P.las_info(path) if kind == "las" else {"path": path, "file": os.path.basename(path)})
+            if method == "POST" and what == "preview":
+                return self._json(app.preview(self._payload()))
             if what == "well":
                 if method == "POST" and not arg:
                     return self._json(app.add_well(self._payload()))

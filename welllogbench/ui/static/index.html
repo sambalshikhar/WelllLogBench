@@ -232,6 +232,19 @@ table.t tr.click { cursor: pointer; } table.t tr.click:hover td { background: va
 .samples { display: grid; gap: 10px; }
 .samples .g { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .samples .g > span { width: 92px; color: var(--muted); font-size: 12.5px; font-weight: 600; flex: none; }
+.check { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; }
+.check > div { display: grid; gap: 8px; min-width: 0; }
+.check > div > b { font-weight: 700; font-size: 15px; line-height: 24px; }
+.doms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.dom { text-align: left; border: 1px solid var(--line-3); border-radius: 10px; background: var(--card); padding: 10px 12px; cursor: pointer; display: grid; gap: 2px; }
+.dom:hover { background: var(--wash); }
+.dom b { font-weight: 700; font-size: 15px; } .dom span { color: var(--muted); font-size: 12.5px; }
+.dom.on { border-color: var(--ink); outline: 1px solid var(--ink); background: var(--wash); }
+.vgrid { columns: 2 260px; column-gap: 10px; }
+.vg { border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; display: grid; gap: 4px; align-content: start; break-inside: avoid; margin-bottom: 10px; }
+.vh { display: flex; align-items: center; margin-bottom: 2px; } .vh b { flex: 1; font-weight: 700; font-size: 13px; }
+.vr { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+.vr > span:first-child { color: var(--muted); flex: 1; min-width: 0; } .vr b { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 .lasinfo { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--wash); display: grid; gap: 6px; font-size: 13px; }
 .sbody { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: 0; padding: 0 !important; gap: 0 !important; align-content: stretch !important; overflow: hidden !important; }
 .snav { border-right: 1px solid var(--line); padding: 12px; display: grid; gap: 2px; align-content: start; overflow-y: auto; }
@@ -452,12 +465,12 @@ async function schema() { if (!S.schema) S.schema = await api("/api/settings"); 
 function sShow(f, v) {
   if (v == null || v === "") return "";
   if (f.kind === "switch") return v ? "on" : "off";
-  if (f.kind === "choice") return String(v).replace(/_/g, " ");
+  if (f.kind === "choice" || (typeof v === "string" && f.kind !== "quantity")) return String(v).replace(/_/g, " ");
   return `${typeof v === "number" ? +v.toPrecision(6) : v}${f.unit && typeof v === "number" ? " " + f.unit : ""}`;
 }
-async function settingsOpen(settings, used, done, doneLabel) {
+async function settingsOpen(settings, used, done, doneLabel, startGroup) {
   let sc; try { sc = await schema(); } catch (e) { toast(e.message); return; }
-  const cur = {...settings}; let group = sc.groups[0].key, query = "";
+  const cur = {...settings}; let group = sc.groups.some(g => g.key === startGroup) ? startGroup : sc.groups[0].key, query = "";
   const d = dialog(`<div class="dh"><img src="/img/petrophys.png" alt="" style="height:26px"><div><h2>Interpretation settings</h2><p>Petrophys interprets the well before the model reads anything. Each setting shows its default; a value you set is used instead, for the logs and for the contexts alike.</p></div><span class="grow"></span><button class="x" data-close aria-label="Close">×</button></div>
     <div class="db sbody"><nav class="snav"><input type="search" id="s-q" placeholder="Search settings" style="margin-bottom:8px"><div id="s-nav" style="display:contents"></div></nav><div class="smain" id="s-main"></div></div>
     <div class="df"><span id="s-n" class="muted"></span><button class="link" id="s-reset">Reset all</button><span class="grow"></span><span class="err" id="s-err"></span><button class="btn" data-close>Cancel</button><button class="btn primary" id="s-done">${esc(doneLabel)}</button></div>`, "wide");
@@ -507,39 +520,80 @@ async function upload(kind, file) {
   if (!r.ok || j.error) throw new Error(j.error || `The server answered ${r.status}.`);
   return j;
 }
+const DOMAINS = [["clastic", "Clastic", "sandstone, siltstone, shale"], ["carbonate", "Carbonate", "limestone, dolomite, chalk"], ["evaporite", "Evaporite", "anhydrite, salt"]];
 async function wellOpen() {
   if (!S.samples) { try { S.samples = await api("/api/samples"); } catch (e) { S.samples = []; S.samplesErr = e.message; } }
-  const F = S.form = {las: null, tops: "", lithKind: "auto", lithValue: "", lithFile: "", codes: "", settings: {}, sampleLith: ""};
+  const F = S.form = {las: null, lithKind: "auto", lithValue: "", lithFile: "", codes: "", settings: {}, preview: null, previewErr: "", seq: 0};
   const groups = {};
   for (const s of S.samples) (groups[s.group] = groups[s.group] || []).push(s);
   const order = Object.keys(groups).sort((a, b) => (b === "geolink") - (a === "geolink") || groups[b].filter(s => s.tops).length - groups[a].filter(s => s.tops).length);
-  const d = dialog(`<div class="dh"><div><h2>Add a well</h2><p>A log file, its formation tops, and its lithology if you have it. Petrophys interprets the well and writes the contexts the model answers from.</p></div><span class="grow"></span><button class="x" data-close aria-label="Close">×</button></div>
-    <div class="db">
+  const d = dialog(`<div class="dh"><div><h2>Add a well</h2><p id="w-sub"></p></div><span class="grow"></span><button class="x" data-close aria-label="Close">×</button></div>
+    <div class="db" id="w-one">
       ${S.samples.length ? `<div class="fgroup"><b>Example wells</b><div class="samples">${order.filter(g => groups[g].some(s => s.tops)).map(g => `<div class="g"><span>${esc(SAMPLE_GROUPS[g] || cap(g))}</span>${groups[g].filter(s => s.tops).map(s => `<button class="chip" data-s="${esc(s.name)}">${esc(s.name)}</button>`).join("")}</div>`).join("")}</div><div class="hint">Open data that comes with Petrophys, each with its formation tops.</div></div>` : S.samplesErr ? `<div class="banner bad">${esc(S.samplesErr)}</div>` : ""}
       <div class="fgroup"><b>Log file</b><div class="pick"><input type="text" id="w-las" spellcheck="false" placeholder="Path of a LAS file on this computer (also DLIS, CSV, TSV)"><button class="btn" id="w-lasload">Read</button><button class="btn" id="w-lasup">Upload</button><input type="file" id="w-lasfile" accept=".las,.dlis,.csv,.tsv" hidden></div><div id="w-lasinfo"></div></div>
       <div class="fgroup"><b>Formation tops</b><div class="pick"><input type="text" id="w-tops" spellcheck="false" placeholder="Path of a tops table (CSV or Excel): formation, top depth"><button class="btn" id="w-topsup">Upload</button><input type="file" id="w-topsfile" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden></div><div class="hint">Questions are asked about a formation, so the well needs its tops.</div></div>
-      <div class="fgroup"><b>Lithology</b>
-        <select id="w-lith"><option value="auto">Let Petrophys choose: the file's lithology log, else the lithology it solves from the logs</option><option value="intervals">A table of lithology intervals (top, bottom, lithology)</option><option value="curve">A lithology-code curve of the log file</option><option value="domain">No lithology data: interpret as a rock domain</option></select>
+      <div class="fgroup"><b>Lithology data</b>
+        <select id="w-lith"><option value="auto">None of my own: the file's lithology log if it has one, else the lithology Petrophys solves from the logs</option><option value="intervals">A table of lithology intervals (top, bottom, lithology)</option><option value="curve">A lithology-code curve of the log file</option></select>
         <div id="w-lithmore"></div></div>
-      <div class="fgroup"><b>Interpretation settings</b><div class="pick"><button class="btn" id="w-set">Open the settings</button><span class="muted" id="w-setn">All at Petrophys's defaults</span></div></div>
       <div class="err" id="w-err"></div>
     </div>
-    <div class="df"><span class="grow"></span><button class="btn" data-close>Cancel</button><button class="btn primary" id="w-go" disabled>Interpret the well</button></div>`);
+    <div class="db" id="w-two" hidden></div>
+    <div class="df"><button class="btn" id="w-back" hidden>Back</button><span class="grow"></span><span class="hint" id="w-hint"></span><button class="btn" data-close>Cancel</button><button class="btn primary" id="w-next" disabled>Next: check before it is interpreted</button><button class="btn primary" id="w-go" hidden disabled>Interpret the well</button></div>`);
   const el = d.el, err = t => { $("#w-err", el).textContent = t || ""; };
   const showLas = info => {
-    F.las = info; $("#w-las", el).value = info.path; $("#w-go", el).disabled = false;
+    F.las = info; $("#w-las", el).value = info.path; $("#w-next", el).disabled = false;
     $("#w-lasinfo", el).innerHTML = `<div class="lasinfo"><div><b>${esc(info.well)}</b> · ${fmtD(info.top)} to ${fmtD(info.base)} ${esc(info.unit)} · step ${fmtV(info.step, 4)} ${esc(info.unit)} · ${fmtN(info.samples)} samples · ${info.curves.length} curves</div><div class="chips">${info.curves.map(c => `<span class="chip key" title="${esc([c.unit, c.about].filter(Boolean).join(" · "))}">${esc(c.name)}</span>`).join("")}</div></div>`;
     lithMore();
   };
-  const loadLas = async path => { err(""); if (!path) return; $("#w-lasinfo", el).innerHTML = `<span class="hint"><span class="spin"></span> Reading the file…</span>`; try { showLas(await api(`/api/las?path=${encodeURIComponent(path)}`)); } catch (e) { $("#w-lasinfo", el).innerHTML = ""; F.las = null; $("#w-go", el).disabled = true; err(e.message); } };
+  const loadLas = async path => { err(""); if (!path) return; $("#w-lasinfo", el).innerHTML = `<span class="hint"><span class="spin"></span> Reading the file…</span>`; try { showLas(await api(`/api/las?path=${encodeURIComponent(path)}`)); } catch (e) { $("#w-lasinfo", el).innerHTML = ""; F.las = null; $("#w-next", el).disabled = true; err(e.message); } };
   const lithMore = () => {
     const k = F.lithKind = $("#w-lith", el).value, box = $("#w-lithmore", el);
     if (k === "intervals") box.innerHTML = `<div class="pick"><input type="text" id="w-lithfile" spellcheck="false" placeholder="Path of the intervals table (CSV or Excel)" value="${esc(F.lithFile)}"><button class="btn" id="w-lithup">Upload</button><input type="file" id="w-lithf" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden></div>`;
     else if (k === "curve") box.innerHTML = `<div class="row"><label class="f grow">The curve<select id="w-lithcurve">${(F.las ? F.las.curves : []).map(c => `<option${c.name === F.lithValue ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label><label class="f grow">Its codebook, if the codes are not Petrophys's (optional)<div class="pick"><input type="text" id="w-codes" spellcheck="false" placeholder="Path of the codebook" value="${esc(F.codes)}"><button class="btn" id="w-codesup">Upload</button><input type="file" id="w-codesf" accept=".csv,.tsv,.txt,.xlsx,.xls,.json" hidden></div></label></div>`;
-    else if (k === "domain") box.innerHTML = `<select id="w-domain">${S.cfg.lithology_domains.filter(x => x !== "auto").map(x => `<option${x === F.lithValue ? " selected" : ""}>${x}</option>`).join("")}</select>`;
     else box.innerHTML = "";
     const up = (btn, inp, kind, target) => { if ($(btn, el)) { $(btn, el).onclick = () => $(inp, el).click(); $(inp, el).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = await upload(kind, f); $(target, el).value = j.path; } catch (x) { err(x.message); } }; } };
     up("#w-lithup", "#w-lithf", "lithology", "#w-lithfile"); up("#w-codesup", "#w-codesf", "codes", "#w-codes");
+  };
+  const inputs = () => {
+    const i = {las: F.las.path, tops: $("#w-tops", el).value.trim() || null, lithology_kind: F.lithKind, settings: F.settings};
+    if (F.lithKind === "intervals") i.lithology_file = ($("#w-lithfile", el).value || "").trim();
+    if (F.lithKind === "curve") { i.lithology_value = $("#w-lithcurve", el).value; i.lithology_codes = ($("#w-codes", el).value || "").trim() || null; }
+    return i;
+  };
+  // step 2: the rock domain is the user's to say, and the values Petrophys will use are shown before it interprets
+  const two = () => {
+    const dom = F.settings.lithology_domain, p = F.preview, box = $("#w-two", el), mine = k => k in F.settings;
+    $("#w-go", el).disabled = !(dom && p && !F.previewErr);
+    $("#w-hint", el).textContent = dom ? "" : "Choose the rock domain.";
+    let values;
+    if (!dom) values = `<p class="hint">Choose the rock domain first: the matrix and the cutoffs follow from it.</p>`;
+    else if (F.previewErr) values = `<div class="banner bad">${esc(F.previewErr)}</div><p><button class="link" data-chg="lithology">Open the settings</button></p>`;
+    else if (!p) values = `<p class="hint"><span class="spin"></span> Petrophys is interpreting the well with your choices…</p>`;
+    else {
+      const gs = S.schema.groups.filter(g => !["input", "more"].includes(g.key)).map(g => ({g, rows: g.fields.filter(f => p.used[f.key] || mine(f.key))})).filter(x => x.rows.length);
+      const notes = [...(p.warnings || []), ...(p.noted || [])];
+      values = `<p class="hint">What Petrophys will use, from the file, the data and its defaults. Change any that is not right for this well. <button class="link" data-chg="">All the settings</button></p>
+        <div class="vgrid">${gs.map(({g, rows}) => `<div class="vg"><div class="vh"><b>${esc(g.title)}</b><button class="link" data-chg="${g.key}">Change</button></div>${rows.map(f => { const u = p.used[f.key]; return `<div class="vr"><span>${esc(f.label)}</span><b>${esc(sShow(u ? {...f, unit: u.unit || f.unit} : f, u ? u.value : F.settings[f.key]))}</b>${mine(f.key) ? `<span class="tag llm">yours</span>` : ""}</div>`; }).join("")}</div>`).join("")}</div>
+        ${notes.length ? `<details><summary>${plural(notes.length, "note")} from Petrophys about this well</summary><ul class="plain" style="margin-top:8px">${notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}`;
+    }
+    box.innerHTML = `<div class="lasinfo"><div><b>${esc(F.las.well)}</b> · ${fmtD(F.las.top)} to ${fmtD(F.las.base)} ${esc(F.las.unit)} · ${F.las.curves.length} curves${p ? ` · lithology from ${esc(LITH_FROM[p.lithology.selected_source] || words(p.lithology.selected_source) || "none")}` : ""}</div></div>
+      <div class="check"><span class="num">1</span><div><b>Which rocks is this well in?</b>
+        <p class="hint">The rock domain selects Petrophys's mineral solve, the matrix and the default cutoffs. Petrophys takes clastic when it is not told, so say which.</p>
+        <div class="doms">${DOMAINS.map(([k, t, eg]) => `<button class="dom${dom === k ? " on" : ""}" data-dom="${k}"><b>${t}</b><span>${eg}</span></button>`).join("")}</div></div></div>
+      <div class="check"><span class="num">2</span><div><b>Are these the values for this well?</b>${values}</div></div>`;
+    $$("[data-dom]", box).forEach(b => b.onclick = () => { F.settings = {...F.settings, lithology_domain: b.dataset.dom}; preview(); });
+    $$("[data-chg]", box).forEach(b => b.onclick = () => settingsOpen(F.settings, p && p.used, st => { F.settings = st; if (st.lithology_domain) preview(); else { F.preview = null; F.previewErr = ""; two(); } }, "Done", b.dataset.chg));
+  };
+  const preview = async () => {
+    const seq = ++F.seq; F.preview = null; F.previewErr = ""; two();
+    try { await schema(); const r = await post("/api/preview", inputs()); if (seq !== F.seq) return; F.preview = r; }
+    catch (e) { if (seq !== F.seq) return; F.previewErr = e.message; }
+    two();
+  };
+  const step = n => {
+    $("#w-one", el).hidden = n !== 1; $("#w-two", el).hidden = n !== 2; $("#w-back", el).hidden = n !== 2; $("#w-next", el).hidden = n !== 1; $("#w-go", el).hidden = n !== 2;
+    $("#w-sub", el).textContent = n === 1 ? "A log file, its formation tops, and its lithology data if you have any." : "Two things are yours to settle before Petrophys interprets the well: the rock domain, and the values it will use.";
+    if (n === 1) $("#w-hint", el).textContent = "";
   };
   $("#w-lith", el).onchange = lithMore;
   $("#w-lasload", el).onclick = () => loadLas($("#w-las", el).value.trim());
@@ -552,16 +606,18 @@ async function wellOpen() {
     const s = S.samples.find(x => x.name === b.dataset.s); $$("[data-s]", el).forEach(x => x.classList.toggle("on", x === b));
     $("#w-tops", el).value = s.tops || ""; $("#w-lith", el).value = "auto"; F.lithFile = s.lithology || ""; lithMore(); loadLas(s.las);
   });
-  $("#w-set", el).onclick = () => settingsOpen(F.settings, null, s => { F.settings = s; const n = Object.keys(s).length; $("#w-setn", el).textContent = n ? `${plural(n, "setting")} changed` : "All at Petrophys's defaults"; }, "Done");
-  $("#w-go", el).onclick = async () => {
-    const inputs = {las: F.las.path, tops: $("#w-tops", el).value.trim() || null, lithology_kind: F.lithKind, settings: F.settings};
-    if (F.lithKind === "intervals") inputs.lithology_file = ($("#w-lithfile", el).value || "").trim();
-    if (F.lithKind === "curve") { inputs.lithology_value = $("#w-lithcurve", el).value; inputs.lithology_codes = ($("#w-codes", el).value || "").trim() || null; }
-    if (F.lithKind === "domain") inputs.lithology_value = $("#w-domain", el).value;
-    if (F.lithKind === "intervals" && !inputs.lithology_file) return err("Give the lithology intervals table, or choose another lithology option.");
-    $("#w-go", el).disabled = true;
-    try { await wellAdd(inputs, true); d.close(); } catch (e) { err(e.message); $("#w-go", el).disabled = false; }
+  $("#w-next", el).onclick = () => {
+    err("");
+    if (F.lithKind === "intervals" && !($("#w-lithfile", el).value || "").trim()) return err("Give the lithology intervals table, or choose another lithology option.");
+    F.preview = null; F.previewErr = ""; step(2);
+    if (F.settings.lithology_domain) preview(); else two();
   };
+  $("#w-back", el).onclick = () => { F.seq++; step(1); };
+  $("#w-go", el).onclick = async () => {
+    $("#w-go", el).disabled = true;
+    try { await wellAdd(inputs(), true); d.close(); } catch (e) { F.previewErr = e.message; two(); }
+  };
+  step(1);
 }
 $("#addwell").onclick = wellOpen;
 
