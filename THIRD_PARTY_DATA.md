@@ -67,11 +67,9 @@ Source of the well data: the Geological Survey of Denmark and Greenland (GEUS).
 The pictures in `README.md` and `docs/` show the page working on well 30/6-5, a GeoLink well that ships with
 Petrophys, not with this repository. The page's other example wells (GeoLink, COSTA, Taranaki) ship with Petrophys too.
 Their full notices are in Petrophys's
-[THIRD_PARTY_DATA.md](https://github.com/sambalshikhar/petrophys/blob/main/THIRD_PARTY_DATA.md). For 30/6-5: data
-attribution GEOLINK; contains data under the Norwegian licence for Open Government data (NLOD) distributed by GEOLINK
-and the Norwegian Offshore Directorate. A public [GeoLink distribution](https://github.com/LukasMosser/geolink_dataset)
-labels its data and analysis [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), so the pictures of this
-well are shared under CC BY-SA 4.0, not under the repository's CC BY 4.0.
+[THIRD_PARTY_DATA.md](https://github.com/sambalshikhar/petrophys/blob/main/THIRD_PARTY_DATA.md). For 30/6-5 the
+GeoLink terms above apply: the pictures contain data under the Norwegian licence for Open Government data (NLOD)
+distributed by GEOLINK and by the Norwegian Offshore Directorate, shown with Petrophys's interpretation added.
 
 ## The models
 

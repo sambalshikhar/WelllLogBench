@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/assets/developed-by.png" alt="Developed by MBZUAI Institute of Foundation Models and Inception" width="460">
+  <img src=".github/assets/developed-by.png" alt="Developed by MBZUAI Institute of Foundation Models and Inception42" width="460">
 </p>
 
 This repository holds the data loader, evaluation harness and WellLogLLM reproduction for the paper *Expert-Reviewed
@@ -407,7 +407,7 @@ Tests (after `welllogbench download`): `python tests/test_units.py`, `python tes
 
 *Expert-Reviewed Benchmark and Domain-Specialized LLM for Subsurface Well-Log Interpretation.* Sambal Shikhar, Lee Ming
 Xiang, Zhaksylyk Kabashev, Jean Lahoud, Sandesh Bharadwaj, Sunil Kumar Sahu, Onkar Pandit, Martin Takáč, Rao Muhammad
-Anwer, Federico Castanedo and Hisham Cholakkal (Mohamed bin Zayed University of Artificial Intelligence; Inception).
+Anwer, Federico Castanedo and Hisham Cholakkal (Mohamed bin Zayed University of Artificial Intelligence; Inception42).
 Under review, 2026.
 
 ```bibtex
