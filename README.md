@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <a href="https://welllogbench.com"><img src=".github/assets/welllogbench-stack.gif" alt="The open stack, in a loop: Petrophys, WellLogBench, WellLogLLM and PetroHarness, each with what it does" width="100%"></a>
+  <a href="https://welllogbench.com"><img src=".github/assets/welllogbench-open-stack.gif" alt="An open stack for well-log interpretation: a raw well log goes through Petrophys, WellLogLLM and PetroHarness to a complete interpretation, and WellLogBench grades the answer against experts" width="100%"></a>
 </p>
 
 <p align="center">
