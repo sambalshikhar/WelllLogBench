@@ -223,8 +223,8 @@ The page works as a conversation, with your conversations listed on the left:
 3. **See what Petrophys did.** The logs in a viewer you can move through, zoom and read values from; the steps
    Petrophys ran; its warnings; the formations; the context documents. When no lithology is uploaded, the page says
    that Petrophys worked it out with its mineral solver.
-4. **Ask** about a formation, pick two or more formations to compare them, or add wells and compare a formation
-   across them. Each answer shows its stages: the keys Dynamic Feature Selection keeps, the prompt as it is sent,
+4. **Ask.** The question box starts with the kind of question: one formation, formations of a well compared, or
+   wells compared on a formation they share. Each answer shows its stages: the keys Dynamic Feature Selection keeps, the prompt as it is sent,
    and the answer as it is written.
 
 <table>

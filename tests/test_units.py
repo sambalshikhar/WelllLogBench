@@ -199,6 +199,33 @@ def test_select_reasoning_effort():
                 os.environ[k] = v
 
 
+def test_reasoning_split():
+    """A reply the server did not split comes apart at the end of the reasoning; a split or plain reply is unchanged."""
+    from welllogbench import reasoning as R
+    from welllogbench.ui.server import _keys
+    keys = '["statistics.PHIE_overall", "statistics.SW_overall"]'
+    assert R.split(keys) == (keys, "")                                             # a plain reply
+    assert R.split(BODY, "I looked at PHIE first.") == (BODY, "I looked at PHIE first.")       # the server split it
+    # the reasoning left in the text (K2-Horizon at the medium level): out of the reply, with the reasoning
+    assert R.split("We need the porosity keys.</ifm|think>\n" + keys) == (keys, "We need the porosity keys.")
+    assert R.split("B.</think>\n\n" + BODY, "A. ") == (BODY, "A. B.")
+    # the reply behind the tag in the reasoning field (seen at the low level): taken from there
+    assert R.split("", "None of the keys fits.</ifm|think>[]") == ("[]", "None of the keys fits.")
+    assert R.split("", "reasoning that never closed") == ("", "reasoning that never closed")
+    assert answers.THINK_ENDS == answers.SAN.THINK_ENDS + (R.K2_END,) and set(answers.THINK_ENDS) == set(R.ENDS)
+    # the page reads a selection's keys from the reply, never from an array the reasoning mentions
+    assert _keys('Maybe ["statistics.GR_overall"]?</ifm|think>' + keys) == ["statistics.PHIE_overall", "statistics.SW_overall"]
+    # the traced transport hands a driver the two apart, the tag arriving in pieces
+    from types import SimpleNamespace as NS
+    from welllogbench import trace as T
+
+    def create(**kw):
+        chunk = lambda text, finish=None: NS(usage=None, choices=[NS(delta=NS(content=text, reasoning_content=None), finish_reason=finish)])  # noqa: E731
+        return iter([chunk(p) for p in ("We need the porosity keys.", "</ifm|th", "ink>\n", keys)] + [chunk(None, "stop")])
+    message = T.traced(create)(model="m", messages=[{"role": "user", "content": "q"}]).choices[0].message
+    assert (message.content, message.reasoning_content) == (keys, "We need the porosity keys.")
+
+
 def test_cli_help():
     out = subprocess.run([sys.executable, "-m", "welllogbench", "--help"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     for cmd in ("download", "setup-data", "serve", "run", "queue", "worker", "submit-file", "scores", "wells"):

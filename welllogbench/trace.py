@@ -11,7 +11,7 @@ that also writes what it sends and what comes back to the file, one JSON object 
 
 The drivers run unchanged and build the same prompts: only the transport differs (the reply is read as a stream and
 handed to the driver whole, as a non-streamed reply is). A server that refuses a streamed request is asked again
-without streaming.
+without streaming. A reply whose reasoning the server left in the text is handed over split (reasoning.py).
 
 WELLLOGBENCH_SERVED_AS: the model name the server exposes, sent as each request's `model`. A profile that pins a
 served name (welllog-llm-grpo) keeps it for the drivers' own decisions, so a server may expose the model under any
@@ -28,6 +28,8 @@ import sys
 import threading
 import time
 from types import SimpleNamespace
+
+from . import reasoning as R
 
 ENV_FILE, ENV_ALIAS = "WELLLOGBENCH_TRACE", "WELLLOGBENCH_SERVED_AS"
 DELTA_EVERY = 0.25          # seconds between the delta events of one call
@@ -122,7 +124,7 @@ def traced(create):
         except Exception as exc:
             emit({"kind": "reply", "n": n, "error": f"{type(exc).__name__}: {exc}"[:600], "seconds": round(time.time() - t0, 2)})
             raise
-        text, think = "".join(content), "".join(reasoning)
+        text, think = R.split("".join(content), "".join(reasoning))       # a reply the server left unsplit (reasoning.py)
         tokens = {k: getattr(usage, k, None) for k in ("prompt_tokens", "completion_tokens", "total_tokens")} if usage else {}
         emit({"kind": "reply", "n": n, "content": text, "reasoning": think, "finish_reason": finish, "usage": tokens,
               "seconds": round(time.time() - t0, 2)})

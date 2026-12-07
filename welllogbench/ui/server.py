@@ -57,6 +57,7 @@ from urllib.request import Request, urlopen
 
 from .. import __version__ as VERSION
 from .. import benchmark as B
+from .. import reasoning as R
 from . import petro as P
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -66,7 +67,8 @@ MAX_UPLOAD, MAX_JSON = 400 * 2 ** 20, 2 * 2 ** 20
 UPLOAD_KINDS = {"las": (".las", ".dlis", ".csv", ".tsv"), "tops": (".csv", ".tsv", ".txt", ".xlsx", ".xls"),
                 "lithology": (".csv", ".tsv", ".txt", ".xlsx", ".xls"), "codes": (".csv", ".tsv", ".txt", ".xlsx", ".xls", ".json")}
 #: The thinking levels WellLogLLM's chat template has, for the feature-selection calls (the answer is always written at
-#: "high"). The page selects at "low" unless the Model dialog says otherwise; the published runs selected at "high".
+#: "high"). The page selects at "low" unless the question box's slider says otherwise; the published runs selected at
+#: "high".
 SELECT_EFFORTS = ("low", "medium", "high")
 PROFILES = {"welllog-llm-grpo": "WellLogLLM: the post-trained prompt builder with Dynamic Feature Selection",
             "dfs": "Any model, with Dynamic Feature Selection",
@@ -409,7 +411,7 @@ class App:
         if not question:
             raise P.InputError("WHAT: no question. FIX: write the question.")
         if not self.model.get("endpoint"):
-            raise P.InputError("WHAT: no model is connected. FIX: open Model (top right) and give the model server's address.")
+            raise P.InputError("WHAT: no model is connected. FIX: open Model (bottom left) and give the model server's address.")
         self._name_model()
         need = {"single": (1, 1, 1, 1), "cross": (1, 1, 2, 99), "multi": (2, 99, 1, 1)}[typ]
         if not (need[0] <= len(keys) <= need[1] and need[2] <= len(fms) <= need[3]):
@@ -666,8 +668,8 @@ class App:
 
 
 def _keys(text: str) -> list:
-    """The key paths a selection reply names: its JSON array (the text after any reasoning tag)."""
-    text = text.split("</think>")[-1]
+    """The key paths a selection reply names: its JSON array (the text after any reasoning)."""
+    text = R.split(text)[0]
     m = re.search(r"\[.*\]", text, re.S)
     try:
         return [str(k) for k in json.loads(m.group(0))] if m else []
@@ -869,7 +871,7 @@ def serve(host: str = "127.0.0.1", port: int = 7870, runs: str = "./welllogbench
     httpd.daemon_threads = True
     shown = "localhost" if host in ("127.0.0.1", "0.0.0.0") else host
     print(f"WellLogLLM page on http://{shown}:{port}\n  runs: {app.runs}\n  model: "
-          f"{app.model['endpoint'] or 'none connected yet: open Model (top right) in the page'}", flush=True)
+          f"{app.model['endpoint'] or 'none connected yet: open Model (bottom left) in the page'}", flush=True)
     if host not in LOOPBACK:
         print("  listening beyond this computer: anyone who can reach the port can ask questions and read the files "
               "this server can read", flush=True)

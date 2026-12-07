@@ -62,11 +62,6 @@ default unless the network is yours.
 With the WellLogLLM profile your server may list the model under any name: the page sends the name the server
 lists.
 
-**Thinking while it selects the context keys** (WellLogLLM profile) sets how much the model thinks in the
-feature-selection step: low, medium or high, the three levels of the model's chat template. The page uses low, which
-takes a second or two for each selection; high is the level of the published runs. The answer is always written at
-the high level.
-
 ## A conversation
 
 The left side lists your conversations. **New conversation** starts one. A conversation holds one or more wells
@@ -171,18 +166,24 @@ conversation.
 
 ## Asking
 
-The question box sits at the bottom of the conversation.
+The question box sits at the bottom of the conversation. Its first line is the kind of question, and the rows
+under it show what that kind takes.
 
-![The question box: the well, the formations to compare, the category](images/ui-question.png)
+![The question box: the kind of question, the well, the formations to compare, the category](images/ui-question.png)
 
-| You want to | Choose |
-|---|---|
-| Ask about one formation (single-formation) | the formation and a category |
-| Compare formations of a well (cross-formation) | two or more formations in the formation list |
-| Compare wells (multi-well) | **+ Add a well**, set it up as the first, then two or more wells and a formation they share |
+| Kind | It asks about | You choose |
+|---|---|---|
+| **One formation** (single-formation) | one formation of one well | the well, its formation, a category |
+| **Compare formations** (cross-formation) | two or more formations of one well | the well, then the formations: every formation of the well is in the row, and a click puts one in or out |
+| **Compare wells** (multi-well) | one formation across two or more wells | the wells, and a formation they share. **+ Add a well** sets up another well as the first was |
 
-The line under the box says how the question will be answered: in one pass, or as one analysis per formation or
-per well in parallel followed by a synthesis.
+The line beside the kinds says what is still to choose. When nothing is, it says how the question will be answered:
+in one pass, or as one analysis per formation or per well in parallel followed by a synthesis.
+
+**Thinking in feature selection** (WellLogLLM profile) is a slider with the three levels of the model's chat
+template: low, medium, high. It sets how long the model reasons while it chooses the context keys to keep. The page
+uses low, which takes a second or two for each selection; high is the level of the published runs. The answer is
+always written at the high level, as in the benchmark.
 
 The six categories are the benchmark's: hydrocarbon, lithology, numerical, permeability, porosity, saturation.
 Within a category the pipeline reads the question's topic from its words, as `welllogbench wells ask` does, and
@@ -243,5 +244,6 @@ WELLLOGBENCH_TRACE=trace.jsonl welllogbench wells ask --data my_wells --category
 | `reply` | `n`, `pid`, `content`, `reasoning`, `finish_reason`, `usage`, `seconds`; or `error` |
 
 The prompts are the ones an untraced run sends: only the transport differs. A server that does not stream is asked
-again without streaming. `WELLLOGBENCH_SERVED_AS` sends another model name on the wire than the profile's own,
+again without streaming. A reply whose reasoning the server left in the text (it ends at the model's end-of-reasoning
+tag) is handed on with the two apart, in `reply` as well. `WELLLOGBENCH_SERVED_AS` sends another model name on the wire than the profile's own,
 for a server that lists WellLogLLM under a name of its own.

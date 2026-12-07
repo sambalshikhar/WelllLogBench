@@ -18,6 +18,7 @@ from typing import List
 
 from . import benchmark as B
 from .infer import driver_records, engine_dir, log
+from .reasoning import K2_END
 
 _E = engine_dir("baseline")
 if _E not in sys.path:
@@ -26,7 +27,7 @@ import _answer_sanitize as SAN  # noqa: E402
 
 # Think-end tags. The engines' sanitizer (SAN.THINK_ENDS) knows </think> and </think_fast>; K2-Horizon closes its
 # reasoning with </ifm|think>, which reaches `content` when a server runs without the ifm_think reasoning parser.
-THINK_ENDS = SAN.THINK_ENDS + ("</ifm|think>",)
+THINK_ENDS = SAN.THINK_ENDS + (K2_END,)
 _REQ = re.compile(r"\n\s*(?:#{1,4}\s*|\*{0,2})(?:MINIMUM_DATA_REQUIREMENTS|IDEAL_DATA_REQUIREMENTS|ADDITIONAL_EXTRA_EXTERNAL_INFORMATION)[A-Z_]*\*{0,2}")
 
 
@@ -34,7 +35,7 @@ def strip_think(text: str) -> str:
     """Drop K2-Horizon reasoning: keep what follows the last </ifm|think> (no-op without the tag). The other tags are
     handled by the engines' parse_answer exactly as in the published runs."""
     t = str(text)
-    return t.rsplit("</ifm|think>", 1)[1] if "</ifm|think>" in t else t
+    return t.rsplit(K2_END, 1)[1] if K2_END in t else t
 
 
 def clean(raw):

@@ -361,6 +361,22 @@ details.built > summary { font-size: 13.5px; }
 .composer { border-top: 1px solid var(--line); background: var(--card); }
 .composer-in { max-width: 1140px; margin: 0 auto; padding: 10px 28px 12px; display: grid; gap: 8px; }
 .crow { display: flex; gap: 6px 8px; align-items: center; flex-wrap: wrap; }
+.ask-kind { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; }          /* the kind of question, and what it will do */
+.ask-kind .seg button { height: 30px; }
+.ask-says { font-size: 13px; color: var(--ink-2); flex: 1 1 320px; min-width: 0; }
+.ask-says.todo { color: var(--ink); font-weight: 600; }                                     /* something is still to choose */
+.ask-says.err { color: var(--bad); }
+.ask-rows { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1.25fr); gap: 7px 12px; align-items: center; }   /* a label, then its choices */
+.ask-rows .wide { grid-column: 2 / -1; }
+.ask-rows .clab.second { margin-left: 10px; }
+.ask-rows .crow { position: relative; } .ask-rows details.pop { position: static; }        /* a list opens over its own row's width, inside the box */
+.ask-rows .popbox { left: auto; right: 0; max-width: 100%; }
+button.chip.next, summary.chip.next { border-color: var(--ink); color: var(--ink); font-weight: 600; }   /* the next thing to choose */
+.ask-rows .crow.many { max-height: 92px; overflow-y: auto; }                               /* a long list of formations: three lines, then it scrolls */
+.tk { display: inline-flex; align-items: center; gap: 9px; }
+.tk input[type=range] { width: 92px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.tk output { font-size: 12.5px; font-weight: 600; color: var(--ink); min-width: 52px; }
+@media (max-width: 900px) { .ask-rows { grid-template-columns: max-content minmax(0, 1fr); } .ask-rows .clab.second { margin-left: 0; } }
 .clab { font-size: 12px; font-weight: 600; color: var(--muted); }
 .cbox { display: flex; gap: 10px; align-items: flex-end; }
 .cbox textarea { flex: 1; min-height: 46px; max-height: 180px; font-size: 15px; }
@@ -473,7 +489,7 @@ const S = {
   cfg: null, samples: null, schema: null, formats: null,
   wells: new Map(), sel: null, tab: "logs", win: {}, ctx: {},
   convs: [], conv: null, runs: new Map(),
-  ask: {category: "", wells: [], formations: [], question: ""}, cats: {},
+  ask: {kind: "single", category: "", wells: [], formations: [], question: ""}, cats: {},
   open: new Set(), askErr: "",
 };
 const TYPES = {single: ["One formation", "single-formation"], cross: ["Compare formations", "cross-formation"], multi: ["Compare wells", "multi-well"]};
@@ -518,7 +534,7 @@ function unitStrip(u, unit, showWell) {      // a formation's lithology groups a
     <div class="chips">${[...by.entries()].sort((a, b) => b[1].t - a[1].t).map(([k, r]) => `<span class="chip"><span class="sw" style="background:${lithColor(k)}"></span>${esc(cap(k.toLowerCase()))} · ${fmtD(r.t)} ${esc(unit)}</span>`).join("")}${gs.length && span - covered > 0.5 ? `<span class="chip"><span class="sw" style="background:var(--line-2)"></span>In no group · ${fmtD(span - covered)} ${esc(unit)}</span>` : ""}</div></div>`;
 }
 const SAMPLE_GROUPS = {geolink: "Geolink", costa: "COSTA", taranaki: "Taranaki", kgs: "KGS", teapot: "Teapot Dome"};
-const EFFORT_NAMES = {low: "Low: fastest", medium: "Medium", high: "High: as in the published runs"};   // thinking in feature selection
+const EFFORTS = ["low", "medium", "high"], EFFORT_NAMES = {low: "Low", medium: "Medium", high: "High"};   // thinking in feature selection: the question box's slider
 const PROFILE_NAMES = {"welllog-llm-grpo": "WellLogLLM: post-trained prompt builder with Dynamic Feature Selection", "dfs": "Any model, with Dynamic Feature Selection", "full-context": "Any model, with the full context"};
 
 // ---------- dialogs ----------
@@ -548,7 +564,6 @@ function modelOpen() {
       <div class="row"><label class="f grow">Model name on the server<input type="text" id="m-served" spellcheck="false" value="${esc(m.served)}" placeholder="as the server lists it"></label>
         <label class="f">Context length (tokens)<input type="number" id="m-len" value="${esc(m.max_model_len ?? "")}" placeholder="from the profile"></label></div>
       <label class="f">How the prompt is built<select id="m-profile">${Object.entries(PROFILE_NAMES).map(([k, v]) => `<option value="${k}"${k === m.profile ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
-      <label class="f" id="m-effort-row"${m.profile === "welllog-llm-grpo" ? "" : " hidden"}>Thinking while it selects the context keys<select id="m-effort">${Object.entries(EFFORT_NAMES).map(([k, v]) => `<option value="${k}"${k === (m.select_effort || "low") ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
       ${S.cfg.templates ? "" : `<div class="banner info">The post-trained prompt templates are not on this computer, and the WellLogLLM prompt builder needs them. Get them with <code>welllogbench download</code>.</div>`}
       <div class="row"><label class="f grow">Tokenizer folder, for exact prompt budgeting (optional)<input type="text" id="m-tok" spellcheck="false" value="${esc(m.tokenizer)}" placeholder="a local checkpoint or tokenizer folder"></label>
         <label class="f">API key (optional)<input type="password" id="m-key" placeholder="${m.has_key ? "kept for this session" : "none"}" autocomplete="off"></label></div>
@@ -556,7 +571,6 @@ function modelOpen() {
     </div>
     <div class="df"><span class="grow"></span><button class="btn" data-close>Cancel</button><button class="btn primary" id="m-save">Use this model</button></div>`);
   const el = d.el;
-  $("#m-profile", el).onchange = () => { $("#m-effort-row", el).hidden = $("#m-profile", el).value !== "welllog-llm-grpo"; };
   $("#m-check", el).onclick = async () => {
     $("#m-err", el).textContent = ""; $("#m-list", el).innerHTML = `<span class="spin"></span> Asking the server…`;
     try {
@@ -568,7 +582,7 @@ function modelOpen() {
   };
   $("#m-save", el).onclick = async () => {
     const body = {endpoint: $("#m-end", el).value.trim(), served: $("#m-served", el).value.trim(), profile: $("#m-profile", el).value,
-                  tokenizer: $("#m-tok", el).value.trim(), max_model_len: $("#m-len", el).value.trim(), select_effort: $("#m-effort", el).value};
+                  tokenizer: $("#m-tok", el).value.trim(), max_model_len: $("#m-len", el).value.trim()};
     if ($("#m-key", el).value) body.api_key = $("#m-key", el).value;
     try { S.cfg.model = await post("/api/model", body); modelRender(); askRender(); d.close(); } catch (e) { $("#m-err", el).textContent = e.message; }
   };
@@ -856,7 +870,7 @@ async function wellJoin(key) {                    // a well newly set up: into t
   const had = convWells();
   if (!had.includes(key)) S.conv.items.push({kind: "well", key});
   S.conv.setup = null; S.sel = key;
-  S.ask.wells = had.length ? [...new Set([...S.ask.wells, key])] : [key]; S.ask.formations = []; S.ask.auto = true;
+  S.ask.wells = had.length && askMode() === "multi" ? [...new Set([...S.ask.wells, key])] : [key]; S.ask.formations = []; S.ask.auto = true;   // wells compared: one more; otherwise the question is about the new well
   threadBuild(); askRender(); convsLoad();
   const el = $(`[data-wk="${key}"]`); if (el) el.scrollIntoView({behavior: "smooth", block: "start"});
 }
@@ -919,14 +933,14 @@ function sideRender() {
 }
 function convFresh() {                            // a new conversation: it reaches the server with its first well
   S.conv = {id: null, title: "", items: [], setup: setupNew()}; S.runs = new Map(); S.sel = null;
-  S.ask = {category: S.ask.category, wells: [], formations: [], question: ""}; S.askErr = "";
+  S.ask = {kind: "single", category: S.ask.category, wells: [], formations: [], question: ""}; S.askErr = "";
   store.set("welllogllm.conv", null);
   threadBuild(); askRender(); sideRender();
 }
 async function convOpen(id) {
   let c; try { c = await api(`/api/conversation/${id}`); } catch (e) { toast(e.message); return convFresh(); }
   S.conv = {id: c.id, title: c.title, items: [], setup: null}; S.runs = new Map(); S.sel = null; S.askErr = "";
-  S.ask = {category: S.ask.category, wells: [], formations: [], question: ""};
+  S.ask = {kind: "single", category: S.ask.category, wells: [], formations: [], question: ""};
   store.set("welllogllm.conv", id);
   for (const it of c.items || []) {
     if (it.kind === "question") { S.conv.items.push({kind: "question", id: it.id}); continue; }
@@ -1270,7 +1284,7 @@ function paneFormations(w, pane) {
       <td class="nw"><button class="link" data-show="${esc(f.name)}">Logs</button>${ready ? ` · <button class="link" data-ask="${esc(f.name)}">Ask</button>` : ""}</td></tr>`).join("")}</tbody></table></div>
     <p class="hint" style="margin-top:8px">Net pay, PHIE, Sw and VCL are Petrophys's formation summary (averages over net pay); a formation the summary does not list has none.</p>`;
   $$("[data-show]", pane).forEach(b => b.onclick = () => { const f = fms.find(x => x.name === b.dataset.show), pad = (f.base - f.top) * 0.04; S.win[w.key] = {name: f.name, top: f.top - pad, base: f.base + pad}; S.tab = "logs"; wellRender(); });
-  $$("[data-ask]", pane).forEach(b => b.onclick = () => { const a = S.ask; a.wells = [w.key]; a.formations = [b.dataset.ask]; a.auto = false; askRender(); const q = $("#a-q"); if (q) q.focus(); });
+  $$("[data-ask]", pane).forEach(b => b.onclick = () => { const a = S.ask; a.kind = "single"; a.wells = [w.key]; a.formations = [b.dataset.ask]; a.auto = false; askRender(); const q = $("#a-q"); if (q) q.focus(); });
 }
 function paneContext(w, pane) {
   const c = w.view.contexts;
@@ -1305,29 +1319,43 @@ async function docOpen(key, formation, category, file) {
 // ---------- the question box ----------
 const readyWells = () => convWells().map(k => S.wells.get(k)).filter(w => w && w.view && w.view.contexts && w.view.contexts.state === "ready");
 const fmsOf = key => { const w = S.wells.get(key); return (w && w.view && w.view.contexts && w.view.contexts.formations) || []; };
-const askMode = () => S.ask.wells.length > 1 ? "multi" : S.ask.formations.length > 1 ? "cross" : "single";
-function askFix() {                               // keep the question's wells and formations to what the conversation has
-  const a = S.ask, all = convWells(), ready = readyWells().map(w => w.key);
+const askMode = () => S.ask.kind || "single";     // the kind of question is the user's choice; the wells and formations follow it
+const askCommon = () => { const a = S.ask; return a.wells.length ? fmsOf(a.wells[0]).map(f => f.name).filter(n => a.wells.every(k => fmsOf(k).some(f => f.name === n))) : []; };
+const KIND_SAYS = {single: "One formation of one well", cross: "Two or more formations of one well, compared", multi: "One formation, compared across two or more wells"};
+function askFix() {                               // keep the question's wells and formations to what its kind takes and the conversation has
+  const a = S.ask, mode = askMode(), all = convWells(), ready = readyWells().map(w => w.key);
   a.wells = a.wells.filter(k => all.includes(k));
   if (!a.wells.length) a.wells = all.includes(S.sel) ? [S.sel] : all.slice(-1);
-  const common = a.wells.length ? fmsOf(a.wells[0]).map(f => f.name).filter(n => a.wells.every(k => fmsOf(k).some(f => f.name === n))) : [];
+  if (mode !== "multi") a.wells = a.wells.slice(0, 1);
+  const common = askCommon();
   a.formations = a.formations.filter(n => common.includes(n));
-  if (a.wells.length > 1) a.formations = a.formations.slice(0, 1);
+  if (mode !== "cross") a.formations = a.formations.slice(0, 1);
   if (!a.formations.length && a.auto !== false && common.length && a.wells.every(k => ready.includes(k))) {
     const pay = fmsOf(a.wells[0]).filter(f => common.includes(f.name) && f.net_pay > 0).sort((x, y) => y.net_pay - x.net_pay)[0];
     a.formations = [pay ? pay.name : common[0]]; a.auto = true;
   }
   return common;
 }
+function askKind(kind) {                          // the user changes the kind of question
+  const a = S.ask; if (kind === askMode()) return;
+  a.kind = kind; S.askErr = ""; if (!a.formations.length) a.auto = true;
+  if (kind === "multi") a.wells = [...new Set([...a.wells, ...convWells()])];            // every well of the conversation, to start with
+  S.open.delete("fmpop"); S.open.delete("expop");
+  askRender();
+}
 async function catsLoad() {
   const a = S.ask, k = `${askMode()}/${a.category}`;
   if (!S.cats[k]) { try { S.cats[k] = await api(`/api/categories?type=${askMode()}&category=${a.category}`); } catch (e) { S.cats[k] = []; } askRender(); }
 }
-function askProblem() {
-  const a = S.ask, ready = readyWells().map(w => w.key), waiting = a.wells.filter(k => !ready.includes(k)).map(k => S.wells.get(k));
+function askProblem() {                           // what is still to choose before the question can be asked ("" when nothing is)
+  const a = S.ask, mode = askMode(), common = askCommon(), ready = readyWells().map(w => w.key), waiting = a.wells.filter(k => !ready.includes(k)).map(k => S.wells.get(k));
+  if (mode === "multi" && convWells().length < 2) return "Comparing wells takes two or more wells in this conversation: add a well.";
+  if (mode === "multi" && a.wells.length < 2) return "Choose two or more wells to compare.";
   if (waiting.length) { const bad = waiting.find(w => w && w.view && (w.view.state === "error" || w.view.contexts.state === "error")); return bad ? `${wellName(bad)} has no contexts to ask about.` : `Petrophys is still writing the contexts of ${waiting.map(wellName).join(" and ")}.`; }
   if (!S.cfg.model.endpoint) return "Connect a model first (Model, bottom left).";
-  if (a.wells.length > 1 && !a.formations.length) return "These wells share no formation name, so there is nothing to compare.";
+  if (mode === "multi" && !common.length) return "These wells share no formation name, so there is nothing to compare.";
+  if (mode === "cross" && common.length < 2) return `${wellName(S.wells.get(a.wells[0]))} is one interval, so it has no formations to compare. A formation tops file divides a well into formations.`;
+  if (mode === "cross" && a.formations.length < 2) return a.formations.length ? `Choose a second formation to compare with ${fmName(a.formations[0])}.` : "Choose two or more formations to compare.";
   if (!a.formations.length) return "Choose a formation.";
   if (!a.category) return "Choose a category.";
   return "";
@@ -1337,7 +1365,7 @@ function askRender() {
   const keys = convWells();
   box.hidden = !keys.length;
   if (!keys.length) return;
-  const a = S.ask, common = askFix(), mode = askMode(), cats = a.category ? S.cats[`${mode}/${a.category}`] : null;
+  const a = S.ask, common = askFix(), mode = askMode(), multi = mode === "multi", cross = mode === "cross", cats = a.category ? S.cats[`${mode}/${a.category}`] : null;
   if (a.category && !cats) catsLoad();
   const names = a.wells.map(k => wellName(S.wells.get(k))), list = x => x.length > 2 ? `${x.slice(0, -1).join(", ")} and ${x[x.length - 1]}` : x.join(" and ");
   const whole = a.formations[0] === "WHOLE_WELL";
@@ -1347,26 +1375,43 @@ function askRender() {
   const examples = [0, 1, 2].flatMap(k => (cats || []).map(c => c.examples[k]).filter(Boolean)).map(fill).filter(e => !e.includes("{")).slice(0, 8);
   const problem = askProblem(), busy = [...S.runs.values()].some(r => r.status === "running" || r.status === "queued");
   const sentence = mode === "single" ? `${whole ? "The whole logged interval" : "One formation"} of ${names[0] || "the well"}, answered in one pass.`
-    : mode === "cross" ? `Comparing ${a.formations.length} formations of ${names[0]}: each is analysed on its own, in parallel, then one synthesis compares them.`
+    : cross ? `Comparing ${a.formations.length} formations of ${names[0]}: each is analysed on its own, in parallel, then one synthesis compares them.`
     : `Comparing ${a.wells.length} wells: ${fmName(a.formations[0] || "the formation")} is analysed in each well, in parallel, then one synthesis compares them.`;
-  const fmLabel = a.formations.length ? a.formations.map(fmName).join(", ") : "choose";
+  const kinds = Object.entries(TYPES).map(([k, v]) => `<button class="${k === mode ? "on" : ""}" data-kind="${k}" role="radio" aria-checked="${k === mode}" title="${KIND_SAYS[k]}">${v[0]}</button>`).join("");
+  const wellChips = keys.map(k => `<button class="chip${a.wells.includes(k) ? " on" : ""}" data-aw="${k}" title="${multi ? "In or out of the comparison" : "Ask about this well"}">${esc(wellName(S.wells.get(k)))}</button>`).join("");
+  const fmChips = common.map(n => `<button class="chip${a.formations.includes(n) ? " on" : ""}" data-af="${esc(n)}">${esc(fmName(n))}</button>`).join("") || `<span class="hint">${multi ? "The wells share no formation name." : "The formations appear when the contexts are written."}</span>`;
+  const fmPop = (cls, label, hint) => `<details class="pop" ${S.open.has("fmpop") ? "open" : ""} data-open="fmpop"><summary class="${cls}">${label}</summary><div class="popbox"><span class="hint">${hint}</span><div class="chips">${fmChips}</div></div></details>`;
+  const fmPick = cross ? fmChips                  // formations compared: every formation of the well in the row, each in or out
+    : fmPop(`chip${a.formations.length ? " on" : " next"}`, `${esc(fitText(a.formations.length ? fmName(a.formations[0]) : "Choose a formation", 48))} ▾`, multi ? "One formation the wells share." : "The formation to ask about.");
+  const m = S.cfg.model, level = EFFORTS.includes(m.select_effort) ? m.select_effort : "low";
+  const think = m.profile !== "welllog-llm-grpo" ? "" : `<label class="tk" title="How long the model reasons while it chooses which context keys to keep. Low is the fastest; High is the level of the published runs."><span class="clab">Thinking in feature selection</span><input type="range" id="a-think" min="0" max="2" step="1" value="${EFFORTS.indexOf(level)}" aria-valuetext="${EFFORT_NAMES[level]}"><output for="a-think">${EFFORT_NAMES[level]}</output></label><span class="hint">The answer is always written at High, as in the benchmark.</span>`;
   box.innerHTML = `<div class="composer-in">
-    <div class="crow"><span class="clab">${keys.length > 1 ? "Wells" : "Well"}</span>${keys.map(k => `<button class="chip${a.wells.includes(k) ? " on" : ""}" data-aw="${k}" title="${keys.length > 1 ? "In or out of the question: two or more wells are compared" : ""}">${esc(wellName(S.wells.get(k)))}</button>`).join("")}<button class="chip" id="c-addwell" title="Upload another LAS file into this conversation, to compare wells">+ Add a well</button>
-      <span class="clab" style="margin-left:8px">${a.wells.length > 1 ? "Formation they share" : "Formation"}</span>
-      <details class="pop" ${S.open.has("fmpop") ? "open" : ""} data-open="fmpop"><summary class="chip${a.formations.length ? " on" : ""}">${esc(fitText(fmLabel, 48))} ▾</summary><div class="popbox"><span class="hint">${a.wells.length > 1 ? "One formation the wells share." : "One formation, or two or more to compare them."}</span><div class="chips">${common.map(n => `<button class="chip${a.formations.includes(n) ? " on" : ""}" data-af="${esc(n)}">${esc(fmName(n))}</button>`).join("") || `<span class="hint">${a.wells.length > 1 ? "The wells share no formation name." : "The formations appear when the contexts are written."}</span>`}</div></div></details>
-      <span class="clab" style="margin-left:8px">Category</span>${S.cfg.categories.map(c => `<button class="chip${a.category === c ? " on" : ""}" data-cat="${c}">${cap(c)}</button>`).join("")}</div>
-    <div class="cbox"><textarea id="a-q" rows="2" placeholder="${esc(a.formations.length && a.category ? `Ask about ${a.formations.map(fmName).join(" and ")}: ${examples[0] || `its ${a.category}`}` : "Choose a formation and a category, then ask your question")}">${esc(a.question)}</textarea><button class="btn primary" id="a-go" ${problem || busy || !a.question.trim() ? "disabled" : ""}>${busy ? "Answering…" : "Ask"}</button></div>
-    <div class="crow"><span class="${S.askErr ? "err" : "hint"}" id="a-msg">${esc(S.askErr || problem || sentence)}</span><span class="grow" style="flex:1"></span>${examples.length ? `<details class="pop right" ${S.open.has("expop") ? "open" : ""} data-open="expop"><summary class="link">Example questions</summary><div class="popbox"><div class="ex">${examples.map(e => `<button data-ex="${esc(e)}">${esc(e)}</button>`).join("")}</div></div></details>` : ""}</div></div>`;
-  $$("#composer [data-aw]").forEach(b => b.onclick = () => { const k = b.dataset.aw; a.wells = a.wells.includes(k) ? (a.wells.length > 1 ? a.wells.filter(x => x !== k) : a.wells) : [...a.wells, k]; a.formations = a.wells.length > 1 ? a.formations.slice(0, 1) : a.formations; a.auto = true; S.askErr = ""; askRender(); });
+    <div class="ask-kind"><div class="seg" role="radiogroup" aria-label="The kind of question">${kinds}</div><span class="ask-says${S.askErr ? " err" : problem ? " todo" : ""}" id="a-msg">${esc(S.askErr || problem || sentence)}</span></div>
+    <div class="ask-rows">
+      <span class="clab">${multi ? "Wells" : "Well"}</span><div class="crow${cross ? " wide" : ""}">${wellChips}<button class="chip${multi && keys.length < 2 ? " next" : ""}" id="c-addwell" title="Upload another LAS file into this conversation">+ Add a well</button></div>
+      <span class="clab${cross ? "" : " second"}">${cross ? "Formations" : multi ? "Formation they share" : "Formation"}</span><div class="crow${cross ? " wide many" : ""}">${fmPick}</div>
+      <span class="clab">Category</span><div class="crow wide">${S.cfg.categories.map(c => `<button class="chip${a.category === c ? " on" : ""}" data-cat="${c}">${cap(c)}</button>`).join("")}</div>
+    </div>
+    <div class="cbox"><textarea id="a-q" rows="2" placeholder="${esc(a.formations.length && a.category ? `Ask about ${list(a.formations.map(fmName))}: ${examples[0] || `its ${a.category}`}` : "Choose a formation and a category, then ask your question")}">${esc(a.question)}</textarea><button class="btn primary" id="a-go" ${problem || busy || !a.question.trim() ? "disabled" : ""}>${busy ? "Answering…" : "Ask"}</button></div>
+    <div class="crow">${think}<span class="grow" style="flex:1"></span>${examples.length ? `<details class="pop right" ${S.open.has("expop") ? "open" : ""} data-open="expop"><summary class="link">Example questions</summary><div class="popbox"><div class="ex">${examples.map(e => `<button data-ex="${esc(e)}">${esc(e)}</button>`).join("")}</div></div></details>` : ""}</div></div>`;
+  $$("#composer [data-kind]").forEach(b => b.onclick = () => askKind(b.dataset.kind));
+  $$("#composer [data-aw]").forEach(b => b.onclick = () => { const k = b.dataset.aw;
+    a.wells = !multi ? [k] : !a.wells.includes(k) ? [...a.wells, k] : a.wells.length > 1 ? a.wells.filter(x => x !== k) : a.wells;
+    a.auto = true; S.askErr = ""; askRender(); });
   $$("#composer [data-af]").forEach(b => b.onclick = () => { const n = b.dataset.af; a.auto = false; S.askErr = "";
-    if (a.wells.length > 1) { a.formations = [n]; S.open.delete("fmpop"); } else a.formations = a.formations.includes(n) ? a.formations.filter(x => x !== n) : [...a.formations, n];
+    if (cross) a.formations = a.formations.includes(n) ? a.formations.filter(x => x !== n) : [...a.formations, n]; else { a.formations = [n]; S.open.delete("fmpop"); }
     askRender(); });
   $$("#composer [data-cat]").forEach(b => b.onclick = () => { a.category = b.dataset.cat; store.set("welllogllm.category", a.category); S.askErr = ""; askRender(); });
   $$("#composer [data-ex]").forEach(b => b.onclick = () => { a.question = b.dataset.ex; S.open.delete("expop"); askRender(); $("#a-q").focus(); });
   $$("#composer details[data-open]").forEach(dl => dl.ontoggle = () => { if (dl.open) S.open.add(dl.dataset.open); else S.open.delete(dl.dataset.open); });
   $("#c-addwell").onclick = () => { if (!S.conv.setup) { S.conv.setup = setupNew(); setupRender(); } threadBottom(); };
+  const tk = $("#a-think");
+  if (tk) {                                       // the thinking level of feature selection: a model setting, kept by the server
+    tk.oninput = () => { const name = EFFORT_NAMES[EFFORTS[+tk.value]]; $("output", tk.parentNode).textContent = name; tk.setAttribute("aria-valuetext", name); };
+    tk.onchange = async () => { try { S.cfg.model = await post("/api/model", {select_effort: EFFORTS[+tk.value]}); modelRender(); } catch (e) { S.askErr = e.message; askRender(); } };
+  }
   const q = $("#a-q");
-  q.oninput = () => { a.question = q.value; S.askErr = ""; const p = askProblem(); $("#a-msg").className = "hint"; $("#a-msg").textContent = p || sentence; $("#a-go").disabled = !!p || busy || !q.value.trim(); };
+  q.oninput = () => { a.question = q.value; S.askErr = ""; const p = askProblem(); $("#a-msg").className = `ask-says${p ? " todo" : ""}`; $("#a-msg").textContent = p || sentence; $("#a-go").disabled = !!p || busy || !q.value.trim(); };
   q.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !$("#a-go").disabled) { e.preventDefault(); askGo(); } };
   $("#a-go").onclick = askGo;
 }
