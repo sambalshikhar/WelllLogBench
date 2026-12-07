@@ -65,6 +65,9 @@ LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1"})
 MAX_UPLOAD, MAX_JSON = 400 * 2 ** 20, 2 * 2 ** 20
 UPLOAD_KINDS = {"las": (".las", ".dlis", ".csv", ".tsv"), "tops": (".csv", ".tsv", ".txt", ".xlsx", ".xls"),
                 "lithology": (".csv", ".tsv", ".txt", ".xlsx", ".xls"), "codes": (".csv", ".tsv", ".txt", ".xlsx", ".xls", ".json")}
+#: The thinking levels WellLogLLM's chat template has, for the feature-selection calls (the answer is always written at
+#: "high"). The page selects at "low" unless the Model dialog says otherwise; the published runs selected at "high".
+SELECT_EFFORTS = ("low", "medium", "high")
 PROFILES = {"welllog-llm-grpo": "WellLogLLM: the post-trained prompt builder with Dynamic Feature Selection",
             "dfs": "Any model, with Dynamic Feature Selection",
             "full-context": "Any model, with the full context"}
@@ -137,7 +140,7 @@ class App:
             if job:
                 self.jobs[job.id] = job
         self.model = {"endpoint": "", "api_key": "", "served": "", "profile": "welllog-llm-grpo", "tokenizer": "",
-                      "max_model_len": None}
+                      "max_model_len": None, "select_effort": "low"}     # select_effort: the thinking level of feature selection
         saved = self.runs / "model.json"
         if saved.exists():
             self.model.update({k: v for k, v in json.load(open(saved)).items() if k in self.model and k != "api_key"})
@@ -181,6 +184,11 @@ class App:
                 self.model[k] = str(body[k] or "").strip()
         if "max_model_len" in body:
             self.model["max_model_len"] = int(body["max_model_len"]) if body["max_model_len"] else None
+        if "select_effort" in body:
+            if body["select_effort"] not in SELECT_EFFORTS:
+                raise P.InputError(f"WHAT: thinking level {body['select_effort']!r} for feature selection. "
+                                   f"FIX: choose one of {', '.join(SELECT_EFFORTS)}.")
+            self.model["select_effort"] = body["select_effort"]
         if self.model["profile"] not in PROFILES:
             raise P.InputError(f"WHAT: profile {self.model['profile']!r}. FIX: choose one of {', '.join(PROFILES)}.")
         self._name_model()
@@ -509,6 +517,7 @@ class App:
             if m["profile"] == "welllog-llm-grpo":                 # the profile's own name for the drivers; the server's on the wire
                 if m.get("served"):
                     env["WELLLOGBENCH_SERVED_AS"] = m["served"]
+                cmd += ["--select-reasoning-effort", m.get("select_effort") or "low"]   # feature selection thinks at this level
             elif m.get("served"):
                 cmd += ["--served-model-name", m["served"]]
             job.emit("phase", name="started", units=names if i["type"] == "multi" else i["formations"])

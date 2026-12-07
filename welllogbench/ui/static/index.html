@@ -181,7 +181,9 @@ table.t tr.click { cursor: pointer; } table.t tr.click:hover td { background: va
 .unit .h b { font-size: 15px; font-weight: 700; }
 .unit .out { max-height: 380px; overflow-y: auto; border-top: 1px solid var(--line-2); padding-top: 8px; }
 .unit .out.open { max-height: none; }
-.answer { font-size: 15px; line-height: 1.62; color: var(--ink); max-width: 96ch; }
+.answer { font-size: 15px; line-height: 1.62; color: var(--ink); max-width: min(96ch, 100%); }
+.answer, .md { min-width: 0; }                       /* a wide table scrolls in its own frame and never widens the answer's box */
+.md { overflow-wrap: break-word; }
 .md h2 { font-size: 1.22em; font-weight: 700; margin: 1.1em 0 .4em; letter-spacing: -.01em; }
 .md h3 { font-size: 1.08em; font-weight: 700; margin: 1em 0 .35em; }
 .md h4 { font-size: 1em; font-weight: 700; margin: .9em 0 .3em; }
@@ -516,6 +518,7 @@ function unitStrip(u, unit, showWell) {      // a formation's lithology groups a
     <div class="chips">${[...by.entries()].sort((a, b) => b[1].t - a[1].t).map(([k, r]) => `<span class="chip"><span class="sw" style="background:${lithColor(k)}"></span>${esc(cap(k.toLowerCase()))} · ${fmtD(r.t)} ${esc(unit)}</span>`).join("")}${gs.length && span - covered > 0.5 ? `<span class="chip"><span class="sw" style="background:var(--line-2)"></span>In no group · ${fmtD(span - covered)} ${esc(unit)}</span>` : ""}</div></div>`;
 }
 const SAMPLE_GROUPS = {geolink: "Geolink", costa: "COSTA", taranaki: "Taranaki", kgs: "KGS", teapot: "Teapot Dome"};
+const EFFORT_NAMES = {low: "Low: fastest", medium: "Medium", high: "High: as in the published runs"};   // thinking in feature selection
 const PROFILE_NAMES = {"welllog-llm-grpo": "WellLogLLM: post-trained prompt builder with Dynamic Feature Selection", "dfs": "Any model, with Dynamic Feature Selection", "full-context": "Any model, with the full context"};
 
 // ---------- dialogs ----------
@@ -545,6 +548,7 @@ function modelOpen() {
       <div class="row"><label class="f grow">Model name on the server<input type="text" id="m-served" spellcheck="false" value="${esc(m.served)}" placeholder="as the server lists it"></label>
         <label class="f">Context length (tokens)<input type="number" id="m-len" value="${esc(m.max_model_len ?? "")}" placeholder="from the profile"></label></div>
       <label class="f">How the prompt is built<select id="m-profile">${Object.entries(PROFILE_NAMES).map(([k, v]) => `<option value="${k}"${k === m.profile ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
+      <label class="f" id="m-effort-row"${m.profile === "welllog-llm-grpo" ? "" : " hidden"}>Thinking while it selects the context keys<select id="m-effort">${Object.entries(EFFORT_NAMES).map(([k, v]) => `<option value="${k}"${k === (m.select_effort || "low") ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
       ${S.cfg.templates ? "" : `<div class="banner info">The post-trained prompt templates are not on this computer, and the WellLogLLM prompt builder needs them. Get them with <code>welllogbench download</code>.</div>`}
       <div class="row"><label class="f grow">Tokenizer folder, for exact prompt budgeting (optional)<input type="text" id="m-tok" spellcheck="false" value="${esc(m.tokenizer)}" placeholder="a local checkpoint or tokenizer folder"></label>
         <label class="f">API key (optional)<input type="password" id="m-key" placeholder="${m.has_key ? "kept for this session" : "none"}" autocomplete="off"></label></div>
@@ -552,6 +556,7 @@ function modelOpen() {
     </div>
     <div class="df"><span class="grow"></span><button class="btn" data-close>Cancel</button><button class="btn primary" id="m-save">Use this model</button></div>`);
   const el = d.el;
+  $("#m-profile", el).onchange = () => { $("#m-effort-row", el).hidden = $("#m-profile", el).value !== "welllog-llm-grpo"; };
   $("#m-check", el).onclick = async () => {
     $("#m-err", el).textContent = ""; $("#m-list", el).innerHTML = `<span class="spin"></span> Asking the server…`;
     try {
@@ -563,7 +568,7 @@ function modelOpen() {
   };
   $("#m-save", el).onclick = async () => {
     const body = {endpoint: $("#m-end", el).value.trim(), served: $("#m-served", el).value.trim(), profile: $("#m-profile", el).value,
-                  tokenizer: $("#m-tok", el).value.trim(), max_model_len: $("#m-len", el).value.trim()};
+                  tokenizer: $("#m-tok", el).value.trim(), max_model_len: $("#m-len", el).value.trim(), select_effort: $("#m-effort", el).value};
     if ($("#m-key", el).value) body.api_key = $("#m-key", el).value;
     try { S.cfg.model = await post("/api/model", body); modelRender(); askRender(); d.close(); } catch (e) { $("#m-err", el).textContent = e.message; }
   };
@@ -1424,7 +1429,7 @@ function selectionHtml(run) {
   const sel = lastBy(callsOf(run, "select"), "section"); if (!sel.length) return "";
   const final = run.record.selected_keys || {};
   return `<div class="card"><div class="head"><span class="tag llm">Dynamic Feature Selection</span><h3>The keys the question needs</h3></div><div class="body" style="display:grid;gap:12px">
-    <p class="lead">The model reads the question and the names of the contexts' keys, not their values, and names the keys to keep. Only those go into the prompt.</p>
+    <p class="lead">The model reads the question and the names of the contexts' keys, not their values, and names the keys to keep. Only those go into the prompt.${run.inputs && run.inputs.model && run.inputs.model.select_effort ? ` Thinking level for this step: ${esc(run.inputs.model.select_effort)}.` : ""}</p>
     <div class="sel2">${sel.map(c => {
       const used = final[c.section] && final[c.section].length ? final[c.section] : (c.selected || []), kept = new Set(used), named = c.selected || [];
       const left = c.available.filter(k => !kept.has(k)), dropped = named.filter(k => !kept.has(k)), added = used.filter(k => !named.includes(k));

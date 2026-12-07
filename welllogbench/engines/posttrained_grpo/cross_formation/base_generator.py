@@ -975,7 +975,7 @@ class BaseCrossFormationQAGenerator:
                     messages=messages,
                     extra_body={
                         "chat_template_kwargs": {
-                            "reasoning_effort": __import__("os").environ.get("REASONING_EFFORT_OVERRIDE", "high")
+                            "reasoning_effort": __import__("_reasoning_effort").effort(messages)
                         },
                         **_k2cot_stop_ids(ans_gen_model),
                     }

@@ -146,6 +146,12 @@ def main():
         code, cfg = call("/api/config")
         check("config: the model, the categories, Petrophys", code == 200 and cfg["model"]["served"] == "my-served-name"
               and len(cfg["categories"]) == 6 and bool(cfg["petrophys"]), str(cfg)[:300])
+        check("model: feature selection thinks at the low level unless set", cfg["model"].get("select_effort") == "low", str(cfg["model"]))
+        code, set_m = call("/api/model", {"select_effort": "high"})
+        code_bad, _ = call("/api/model", {"select_effort": "none"})
+        code_back, back = call("/api/model", {"select_effort": "low"})
+        check("model: the thinking level of feature selection is set, and a level the model has not is refused",
+              code == 200 and set_m["select_effort"] == "high" and code_bad == 400 and code_back == 200 and back["select_effort"] == "low", str((code, code_bad, code_back)))
         code, found = call("/api/model/check", {"endpoint": model["endpoint"]})
         check("model: the server's models are listed", code == 200 and [m["id"] for m in found["models"]] == ["my-served-name"], str(found))
         code, samples = call("/api/samples")

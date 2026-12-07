@@ -48,6 +48,8 @@ def _model(p):
     i.add_argument("--tokenizer", help="local HF tokenizer / checkpoint dir for exact prompt budgeting (default: tiktoken o200k); "
                                        "welllog-llm-grpo: pass the checkpoint dir to reproduce the published prompts (transformers >= 5.13)")
     i.add_argument("--reasoning-effort", help="chat_template_kwargs.reasoning_effort sent with every request (default: high)")
+    i.add_argument("--select-reasoning-effort", help="welllog-llm-grpo: the reasoning effort of the feature-selection calls only "
+                                                     "(default: the same as the answer calls, as in the published runs)")
     i.add_argument("--no-notes-union", action="store_true",
                    help="welllog-llm-grpo: repeat the processing notes in every lithological interval instead of stating them "
                         "once (the layout of the paper's runs)")
@@ -374,7 +376,7 @@ def _wells(a):
         return
     argv = ["run", "--data", a.data, "--profile", a.profile, "--run-dir", a.run_dir, "--mode", "infer", "--basins", name,
             "--endpoint", *a.endpoint]
-    for flag in ("served_model_name", "max_model_len", "tokenizer", "reasoning_effort", "api_key"):
+    for flag in ("served_model_name", "max_model_len", "tokenizer", "reasoning_effort", "select_reasoning_effort", "api_key"):
         if getattr(a, flag, None):
             argv += [f"--{flag.replace('_', '-')}", str(getattr(a, flag))]
     if a.no_notes_union:

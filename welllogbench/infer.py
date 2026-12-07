@@ -87,6 +87,8 @@ def _driver_env(prof, cfg, basin, cat, endpoint, args, run_dir):
         env["MODEL_PATH"] = env["TOKENIZER_MODEL_PATH"] = args["tokenizer"]
     if args.get("reasoning_effort"):
         env["REASONING_EFFORT_OVERRIDE"] = args["reasoning_effort"]
+    if args.get("select_reasoning_effort"):                      # the feature-selection calls only (engines' _reasoning_effort.py)
+        env["SELECT_REASONING_EFFORT"] = args["select_reasoning_effort"]
     if args.get("no_proxy_for_endpoints"):
         env["no_proxy"] = env["NO_PROXY"] = "*"
     if basin in B.BASINS and env["DEPTH_UNIT"] == "m":            # GeoLink: prompts as run

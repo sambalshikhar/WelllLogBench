@@ -7,11 +7,12 @@ for individual formations within a single well.
 
 import os
 
-def _os_env_reff():
+def _os_env_reff(messages=None):
     """REASONING_EFFORT_OVERRIDE (2026-08-19): qwen3.8 template rejects "high"
-    (accepts xhigh/medium/low; xhigh=default). Unset -> "high" (byte-identical legacy)."""
-    import os as _o
-    return _o.environ.get("REASONING_EFFORT_OVERRIDE", "high")
+    (accepts xhigh/medium/low; xhigh=default). Unset -> "high" (byte-identical legacy).
+    A feature-selection call takes SELECT_REASONING_EFFORT when that is set (_reasoning_effort.py)."""
+    from _reasoning_effort import effort
+    return effort(messages)
 
 
 def _k2cot_stop_ids(model_name):
@@ -538,7 +539,7 @@ class BaseSingleFormationQAGenerator:
                         model=model_name_for_call,
                         messages=messages,
                         **_samp,
-                        extra_body={"chat_template_kwargs": {"reasoning_effort": _os_env_reff()}, **_k2cot_stop_ids(model_name_for_call)},
+                        extra_body={"chat_template_kwargs": {"reasoning_effort": _os_env_reff(messages)}, **_k2cot_stop_ids(model_name_for_call)},
                     )
             
             raw_content = response.choices[0].message.content
@@ -627,12 +628,12 @@ class BaseSingleFormationQAGenerator:
                         from _grco_experience import completion
                         response = completion(self.client, model=model_name_for_call,
                             messages=messages,
-                            extra_body={"chat_template_kwargs": {"reasoning_effort": _os_env_reff()}, **_k2cot_stop_ids(model_name_for_call)})
+                            extra_body={"chat_template_kwargs": {"reasoning_effort": _os_env_reff(messages)}, **_k2cot_stop_ids(model_name_for_call)})
                     else:
                         response = self.client.chat.completions.create(
                             model=model_name_for_call,
                             messages=messages,
-                            extra_body={"chat_template_kwargs": {"reasoning_effort": _os_env_reff()}, **_k2cot_stop_ids(model_name_for_call)},
+                            extra_body={"chat_template_kwargs": {"reasoning_effort": _os_env_reff(messages)}, **_k2cot_stop_ids(model_name_for_call)},
                         )
             
             raw_content = response.choices[0].message.content

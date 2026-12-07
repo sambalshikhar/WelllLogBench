@@ -169,7 +169,7 @@ def build(args):
             json.dump({"id": cid, "type": typ, "basin": basin, "category": cat, "num_shards": shards, "shard_index": i},
                       open(os.path.join(Q.q, "cells", f"{cid}.json"), "w"))
             n += 1
-    keep = {k: args.get(k) for k in ("served_model_name", "max_model_len", "tokenizer", "reasoning_effort", "hash_seed",
+    keep = {k: args.get(k) for k in ("served_model_name", "max_model_len", "tokenizer", "reasoning_effort", "select_reasoning_effort", "hash_seed",
                                      "no_notes_union", "basins", "types", "categories", "split", "limit")}
     json.dump({"profile": os.path.join(run, "profile.yaml"), "args": keep, "questions": [q.key for q in qas], "created": time.strftime("%F %T")},
               open(os.path.join(Q.q, "meta.json"), "w"), indent=1)

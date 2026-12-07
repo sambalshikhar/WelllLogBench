@@ -62,6 +62,11 @@ default unless the network is yours.
 With the WellLogLLM profile your server may list the model under any name: the page sends the name the server
 lists.
 
+**Thinking while it selects the context keys** (WellLogLLM profile) sets how much the model thinks in the
+feature-selection step: low, medium or high, the three levels of the model's chat template. The page uses low, which
+takes a second or two for each selection; high is the level of the published runs. The answer is always written at
+the high level.
+
 ## A conversation
 
 The left side lists your conversations. **New conversation** starts one. A conversation holds one or more wells

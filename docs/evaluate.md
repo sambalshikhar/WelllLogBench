@@ -53,6 +53,7 @@ Options worth knowing:
 | `--tokenizer DIR` | count prompt tokens with the model's tokenizer (default: tiktoken o200k) |
 | `--endpoint URL [URL ...]` | several servers: cells are sharded across them; `--cells-per-endpoint` sets concurrency |
 | `--reasoning-effort` | `chat_template_kwargs.reasoning_effort` sent with requests (default `high`) |
+| `--select-reasoning-effort` | `welllog-llm-grpo`: the reasoning effort of the feature-selection calls only (default: the same as the answer calls, as in the published runs) |
 | `--judge-mode sync\|batch\|batch-collect\|skip` | reference judge (see [scoring.md](scoring.md)) |
 | `--judge-base-url` | any OpenAI-compatible endpoint for the reference judge |
 | `--numerical-endpoint` | the numerical judge server; omit to skip it (Trust then averages three criteria and is not comparable to the leaderboard) |

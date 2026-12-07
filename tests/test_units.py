@@ -175,6 +175,30 @@ def test_profiles_and_notes_union():
             pass
 
 
+def test_select_reasoning_effort():
+    """The feature-selection calls take their own thinking level when one is set; every other call keeps the run's."""
+    sys.path.insert(0, os.path.join(ROOT, "welllogbench", "engines", "posttrained_grpo"))
+    import _reasoning_effort as R
+    select = [{"role": "system", "content": "Your task is to select the most relevant key paths from the statistics section of a dataset."},
+              {"role": "user", "content": "Question and keys"}]
+    answer = [{"role": "system", "content": "You are a petrophysicist."}, {"role": "user", "content": "Question and context"}]
+    saved = {k: os.environ.pop(k, None) for k in ("SELECT_REASONING_EFFORT", "REASONING_EFFORT_OVERRIDE")}
+    try:
+        assert R.is_selection(select) and not R.is_selection(answer) and not R.is_selection(None)
+        assert (R.effort(select), R.effort(answer), R.effort()) == ("high", "high", "high")       # unset: as the published runs
+        os.environ["SELECT_REASONING_EFFORT"] = "low"
+        assert (R.effort(select), R.effort(answer), R.effort()) == ("low", "high", "high")
+        os.environ["REASONING_EFFORT_OVERRIDE"] = "medium"
+        assert (R.effort(select), R.effort(answer)) == ("low", "medium")
+        del os.environ["SELECT_REASONING_EFFORT"]
+        assert (R.effort(select), R.effort(answer)) == ("medium", "medium")
+    finally:
+        for k, v in saved.items():
+            os.environ.pop(k, None)
+            if v is not None:
+                os.environ[k] = v
+
+
 def test_cli_help():
     out = subprocess.run([sys.executable, "-m", "welllogbench", "--help"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     for cmd in ("download", "setup-data", "serve", "run", "queue", "worker", "submit-file", "scores", "wells"):
