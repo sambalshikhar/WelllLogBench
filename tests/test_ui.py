@@ -152,6 +152,14 @@ def main():
         by = {s["name"]: s for s in samples} if code == 200 else {}
         check("samples: 30/6-5 with its tops, the COSTA wells with theirs",
               all(by.get(n, {}).get("tops") for n in ("30_6-5", "HW-3", "HW-4")), str(sorted(by))[:300])
+        north = [s for s in samples if s["group"] == "geolink"] if code == 200 else []
+        check("samples: every North Sea example has a tops table (Petrophys's, or the page's own)",
+              len(north) >= 2 and all(s["tops"] for s in north), str([(s["name"], bool(s["tops"])) for s in north]))
+        other = next((s for s in north if "examples" in (s["tops"] or "")), None)
+        if other:
+            code2, c = call("/api/check", {"kind": "tops", "path": other["tops"], "las": other["las"]})
+            check("samples: the page's own tops give a North Sea example its formations",
+                  code2 == 200 and c["ok"] and c["inside"] >= 5 and len(c["formations"]) >= 5, str(c)[:300])
         code, schema = call("/api/settings")
         fields = {f["key"] for g in schema.get("groups", []) for f in g["fields"]} if code == 200 else set()
         check("settings: Petrophys's interpretation settings, grouped", {"rw", "sw_model", "gr_method"} <= fields, str(sorted(fields))[:300])

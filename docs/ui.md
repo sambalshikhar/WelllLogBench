@@ -116,8 +116,10 @@ The layouts, each with Petrophys's template to download from the page:
 | Lithology intervals | `top`, `bottom`, `lithology` | CSV or Excel. One row per interval |
 | Lithology codebook | `code`, `lithology` | CSV or Excel. Only when the curve's codes are not Petrophys's own |
 
-Files are uploaded and shown by name. The example wells are open data that comes with Petrophys: North Sea wells
-(30/6-5 with its formation tops), the COSTA wells, which share the Kharaib-2, and two Taranaki wells.
+Files are uploaded and shown by name. The example wells are open data that comes with Petrophys: North Sea wells,
+the COSTA wells, which share the Kharaib-2, and two Taranaki wells. Each comes with its formation tops: 30/6-5 with
+the table Petrophys ships, the other North Sea wells with the Norwegian Offshore Directorate's picks, which the page
+carries.
 
 ## The well's card
 

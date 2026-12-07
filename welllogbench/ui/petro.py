@@ -57,9 +57,27 @@ def _num(x):
 
 
 # ------------------------------------------------------------------ sample wells
+#: Tops tables the page ships for the sample wells Petrophys ships without one: examples/formations_<dataset>.csv,
+#: one table per dataset with a `well` column.
+EXAMPLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "examples")
+
+
+def _example_tops(group: str, name: str):
+    """The page's own tops table for a sample dataset, when it has rows for this well."""
+    path = os.path.join(EXAMPLES, f"formations_{group}.csv")
+    if not os.path.exists(path):
+        return None
+    key = re.sub(r"[^a-z0-9]", "", name.lower())
+    with open(path, encoding="utf-8") as fh:
+        next(fh, None)
+        wells = {re.sub(r"[^a-z0-9]", "", line.split(",", 1)[0].lower()) for line in fh}
+    return path if key in wells else None
+
+
 def samples() -> list:
     """Petrophys's sample wells, by dataset: [{"name", "group", "las", "tops", "lithology"}] (tops, lithology: the
-    sample's own formation tops and lithology intervals, where Petrophys ships them)."""
+    sample's own formation tops and lithology intervals, where Petrophys ships them; else the page's tops table for
+    the dataset, where it has the well)."""
     P = pp()
     paths = {}
     for name in P.list_samples():
@@ -72,7 +90,8 @@ def samples() -> list:
         if os.path.splitext(path)[1].lower() != ".las":
             continue
         group = os.path.basename(os.path.dirname(path))
-        tops = paths.get(f"formations_{name}") or paths.get(f"{name}_formation_tops") or paths.get(f"formations_{group}")
+        tops = (paths.get(f"formations_{name}") or paths.get(f"{name}_formation_tops") or paths.get(f"formations_{group}")
+                or _example_tops(group, name))
         out.append({"name": name, "group": group, "las": path, "tops": tops, "lithology": paths.get(f"lithology_{name}")})
     return sorted(out, key=lambda s: (s["group"], s["name"]))
 

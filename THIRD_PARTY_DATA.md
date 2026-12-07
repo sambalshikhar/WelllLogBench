@@ -68,6 +68,9 @@ Source of the well data: the Geological Survey of Denmark and Greenland (GEUS).
 
 The pictures in `README.md` and `docs/` show the page working on well 30/6-5, a GeoLink well that ships with
 Petrophys, not with this repository. The page's other example wells (GeoLink, COSTA, Taranaki) ship with Petrophys too.
+For the North Sea example wells that Petrophys ships without formation tops (15/9-14, 16/7-1, 25/5-1), the page carries
+them in `welllogbench/ui/examples/formations_geolink.csv`: the stratigraphic picks of the Norwegian Offshore
+Directorate ([FactPages](https://factpages.sodir.no/)), from the workbook of the GeoLink release, under NLOD.
 Their full notices are in Petrophys's
 [THIRD_PARTY_DATA.md](https://github.com/sambalshikhar/petrophys/blob/main/THIRD_PARTY_DATA.md). For 30/6-5 the
 GeoLink terms above apply: the pictures contain data under the Norwegian licence for Open Government data (NLOD)
