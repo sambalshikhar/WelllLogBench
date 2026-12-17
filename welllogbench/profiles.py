@@ -2,7 +2,7 @@
 
   full-context      any model, the full structured context (the leaderboard setting for external models)
   dfs               any model, Dynamic Feature Selection (the model first selects the context keys it needs)
-  welllog-llm-grpo  WellLog-LLM GRPO checkpoints (K2-Horizon-7B / K2-Horizon-3.7B): training-layout prompts, DFS,
+  welllog-llm-grpo  WellLogLLM-3.7B, the post-trained (GRPO) K2-Horizon-3.7B: training-layout prompts, DFS,
                     two-stage multi/cross with the stage-2 synthesis run by the harness
 """
 import copy

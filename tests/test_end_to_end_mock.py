@@ -3,8 +3,8 @@
 (stage-2) -> reference judge -> numerical judge -> scoring -> submission file on questions from both splits.
 
 Checks per profile: every public60 question is answered and scored; no private40 question (no reference answer) is sent
-to either judge or scored; the submission file holds every answered question of both splits; `welllogbench scores`
-reproduces results.json.
+to either judge or scored; the reference judge's requests carry the leaderboard's judge (Qwen4-35B-A3B) and its settings;
+the submission file holds every answered question of both splits; `welllogbench scores` reproduces results.json.
 
     python tests/test_end_to_end_mock.py [profile ...]     # profiles: full-context dfs welllog-llm-grpo welllog-llm-grpo:no-notes-union
 """
@@ -21,6 +21,8 @@ sys.path.insert(0, ROOT)
 from welllogbench import benchmark as B  # noqa: E402
 
 PROFILES = ["full-context", "dfs", "welllog-llm-grpo", "welllog-llm-grpo:no-notes-union"]
+JUDGE_REQUEST = {"temperature": 1.0, "top_p": 0.95, "presence_penalty": 0.0, "max_tokens": 114688, "top_k": 20, "min_p": 0.0,
+                 "chat_template_kwargs": {"reasoning_effort": "high"}}
 NU_POINTER = json.dumps({"derived_log_computation_notes": "see FORMATION PROCESSING NOTES above"})[1:-1]
 SEL = ["--basins", "costa", "danish", "--categories", "porosity", "--limit", "2"]
 
@@ -90,6 +92,10 @@ def main(profiles):
             n0 = len(read(log))
             r = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=3600)
             bad, pm, npub, nprv = check(rd, served) if r.returncode == 0 else (["rc != 0"], {}, 0, 0)
+            judge_calls = [q for q in read(log)[n0:] if "Ground Truth:" in str(q["messages"][-1].get("content"))]
+            if not judge_calls or any(q["model"] != "Qwen/Qwen4-35B-A3B" or
+                                      {k: q["extra"].get(k) for k in JUDGE_REQUEST} != JUDGE_REQUEST for q in judge_calls):
+                bad.append(f"reference judge requests: {[(q['model'], q['extra']) for q in judge_calls[:1]]}")
             if p == "welllog-llm-grpo":                  # notes union on by default, off with --no-notes-union
                 nu = sum(NU_POINTER in "\n".join(str(m.get("content")) for m in q["messages"]) for q in read(log)[n0:])
                 if (nu == 0) != (opt == "no-notes-union"):

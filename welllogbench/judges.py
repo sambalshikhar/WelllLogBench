@@ -2,8 +2,14 @@
 
 Prompts are the text files in judge/prompts/ (system prompt + user-message template per judge; see judge/prompts/README.md).
 
-1. Reference judge (GPT-5): the benchmark's 17-criterion rubric (reference_system.txt), user message reference_user.txt
-   (question / ground truth / answer), model gpt-5 with provider defaults (no temperature / reasoning settings). Modes: `sync` (concurrent chat-completions calls) or `batch` (OpenAI Batch API: submit, then collect).
+1. Reference judge (Qwen4-35B-A3B, open weights, served on your own OpenAI-compatible server): the benchmark's
+   17-criterion rubric (reference_system.txt), user message reference_user.txt (question / ground truth / answer).
+   REFERENCE_JUDGES holds the request settings of the leaderboard's judging (December 2026): the model card's
+   thinking-mode sampling, reasoning effort "high" and a 114,688-token reply budget. A reply that is not a complete
+   judgment is asked again, at most five times in all; the first complete judgment is kept. Any other --judge-model is
+   sent with the provider's defaults. GPT-5, the reference judge of the paper, was retired by OpenAI on 11 December 2026.
+   Modes: `sync` (concurrent chat-completions calls) or `batch` (OpenAI Batch API, OpenAI models only: submit, then
+   collect).
 2. Numerical judge (Qwen3-Next-80B-A3B-Instruct on any OpenAI-compatible server, default served name `qwen3next-judge`):
    - single-formation: GT + reference context (the answer's selected feature keys, else the full context), prompt
      numerical_single_{system,user}.txt, max_tokens 3072, thinking off, server-default temperature, context budget 120k;
@@ -27,6 +33,16 @@ from .infer import log
 from .judge import core as J
 
 _lock = threading.Lock()
+
+# The leaderboard's reference judge since December 2026, served by configs/vllm/nvidia/qwen4-reference-judge.yaml.
+REFERENCE_JUDGE = "Qwen/Qwen4-35B-A3B"
+# Request settings per reference-judge model; a model not listed here is sent with the provider's defaults.
+REFERENCE_JUDGES = {
+    REFERENCE_JUDGE: {"temperature": 1.0, "top_p": 0.95, "presence_penalty": 0.0, "max_tokens": 114688,
+                      "extra_body": {"top_k": 20, "min_p": 0.0, "chat_template_kwargs": {"reasoning_effort": "high"}}},
+}
+SERVE_HINT = ("start it with `welllogbench serve --vllm-config nvidia/qwen4-reference-judge` and pass "
+              "--judge-base-url http://<host>:8002/v1")
 
 
 def _append(path, row):
@@ -91,19 +107,22 @@ def _openai(api_key=None, base_url=None):
     if not key:
         raise SystemExit("the reference judge needs OPENAI_API_KEY (or --judge-base-url for another OpenAI-compatible endpoint; "
                          "--judge-mode skip to skip it)")
-    kw = {"api_key": key, "timeout": 1800}
+    kw = {"api_key": key, "timeout": 3600}                 # a judgment can take up to 114,688 reply tokens
     if base_url:
         kw["base_url"] = base_url
     return OpenAI(**kw)
 
 
-def primary_sync(rows, run_dir, model="gpt-5", concurrency=16, api_key=None, base_url=None, attempts=3):
+def primary_sync(rows, run_dir, model=REFERENCE_JUDGE, concurrency=16, api_key=None, base_url=None, attempts=5):
     out = os.path.join(run_dir, "judge_primary.jsonl")
     done = {k: v for k, v in _done(out).items() if v.get("scores")}      # a failed judgement is retried on the next run
     todo = [r for r in judgeable(rows) if B.norm(r["question"]) not in done]
     if not todo:
         log(f"reference judge: nothing to judge ({len(done)} already judged)")
         return
+    if model in REFERENCE_JUDGES and not base_url:
+        raise SystemExit(f"the reference judge {model} runs on your own server: {SERVE_HINT} (or --judge-mode skip)")
+    settings = REFERENCE_JUDGES.get(model, {})
     bench = B.load()
     cli = _openai(api_key, base_url)
 
@@ -112,13 +131,13 @@ def primary_sync(rows, run_dir, model="gpt-5", concurrency=16, api_key=None, bas
         for a in range(attempts):
             try:
                 resp = cli.chat.completions.create(model=model, messages=[{"role": "system", "content": J.REFERENCE_SYSTEM_PROMPT},
-                                                                          {"role": "user", "content": user_message(r["question"], gt, r["answer"])}])
+                                                                          {"role": "user", "content": user_message(r["question"], gt, r["answer"])}],
+                                                   **settings)
                 p = parse_primary(resp.choices[0].message.content)
                 if p:
                     _append(out, {"question": r["question"], "scores": p, "judge_model": model})
                     return True
-            except Exception as e:
-                err = repr(e)[:200]
+            except Exception:
                 time.sleep(5 * (a + 1))
         _append(out, {"question": r["question"], "scores": None, "error": "unparseable or failed", "judge_model": model})
         return False
@@ -129,7 +148,10 @@ def primary_sync(rows, run_dir, model="gpt-5", concurrency=16, api_key=None, bas
     log(f"reference judge: {ok}/{len(todo)} judged")
 
 
-def primary_batch_submit(rows, run_dir, model="gpt-5", api_key=None, chunk=100):
+def primary_batch_submit(rows, run_dir, model=REFERENCE_JUDGE, api_key=None, chunk=100):
+    if model in REFERENCE_JUDGES:
+        raise SystemExit(f"--judge-mode batch sends the requests to the OpenAI Batch API; {model} runs on your own server: "
+                         f"use --judge-mode sync ({SERVE_HINT})")
     state = os.path.join(run_dir, "judge_primary_batch.json")
     if os.path.exists(state):
         log(f"batch already submitted ({state}); use --judge-mode batch-collect")

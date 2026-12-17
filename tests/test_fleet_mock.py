@@ -6,7 +6,7 @@ public60 question scored, no private40 question judged.
 Servers are started through a fake `vllm` executable put first on PATH (it checks that every JSON option parses, then starts
 the mock server on --port):
   full-context     : worker --serve-cmd "<template with {port} and a JSON argument>"   (brace-safe template rendering)
-  welllog-llm-grpo : worker --vllm-config configs/vllm/k2-horizon-7b-grpo.yaml --model mock   (config-built serve command,
+  welllog-llm-grpo : worker --vllm-config configs/vllm/k2-horizon-3.7b-grpo.yaml --model mock   (config-built serve command,
                      vLLM version guard, gpus-per-replica from tensor_parallel_size)
 
     python tests/test_fleet_mock.py [profile ...]
@@ -63,7 +63,7 @@ def main(profiles):
                 build += ["--served-model-name", "mock-model"]
             subprocess.run(build, cwd=ROOT, env=env, check=True, capture_output=True)
             if p == "welllog-llm-grpo":
-                server = ["--vllm-config", "configs/vllm/k2-horizon-7b-grpo.yaml", "--model", "mock"]
+                server = ["--vllm-config", "configs/vllm/k2-horizon-3.7b-grpo.yaml", "--model", "mock"]
             else:
                 server = ["--serve-cmd", "vllm serve mock --served-model-name mock-model --port {port} --tensor-parallel-size {tp} "
                                          "--hf-overrides '{\"base_model_tp_plan\": {\"layers.*.mlp.up_proj\": \"colwise\"}}'"]

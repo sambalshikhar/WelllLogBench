@@ -3,8 +3,11 @@
 typical use:
   welllogbench download                                       # benchmark + contexts from Hugging Face into data/
   welllogbench serve --vllm-config configs/vllm/custom-model.example.yaml --port 8000
+  welllogbench serve --vllm-config nvidia/qwen4-reference-judge                # reference judge, port 8002
+  welllogbench serve --vllm-config nvidia/qwen3-next-numerical-judge --port 8001  # numerical judge
   welllogbench run --profile full-context --served-model-name my-model --endpoint http://localhost:8000/v1 \\
-      --split public60 --run-dir runs/my-model --numerical-endpoint http://localhost:8001/v1
+      --split public60 --run-dir runs/my-model --judge-base-url http://localhost:8002/v1 \\
+      --numerical-endpoint http://localhost:8001/v1
   welllogbench submit-file --run-dir runs/my-model             # leaderboard submission (upload on welllogbench.com)
   welllogbench wells context my_logs/ --out my_wells --formations tops.csv     # your own wells (Petrophys contexts)
   welllogbench wells ask --data my_wells --category porosity --well W --formation F --question "..." \
@@ -12,7 +15,7 @@ typical use:
   welllogbench ui --endpoint http://localhost:8000/v1 --open  # the WellLogLLM page: upload a LAS file, see what Petrophys did, ask
 
 profiles: full-context (any model, full context) | dfs (any model, Dynamic Feature Selection) |
-          welllog-llm-grpo (WellLog-LLM GRPO, K2-Horizon-7B / 3.7B)
+          welllog-llm-grpo (WellLogLLM-3.7B, the post-trained K2-Horizon-3.7B)
 docs: README.md and docs/ (evaluate, reproduce, vllm, scoring, leaderboard, cluster, data, wells, ui)
 """
 import argparse
@@ -26,7 +29,8 @@ import time
 from . import benchmark as B
 from .infer import log
 
-HF_REPO = "sambal/WellLogBench"
+HF_REPO = "EnergyAI-MBZUAI/WellLogBench"
+REFERENCE_JUDGE = "Qwen/Qwen4-35B-A3B"     # judges.REFERENCE_JUDGE (repeated here so that parsing arguments imports no judge code)
 
 
 # ------------------------------------------------------------------ argument groups
@@ -81,7 +85,7 @@ def _parse(argv=None):
     v = sub.add_parser("serve", help="start a vLLM server from a config in configs/vllm/ (or print the command)",
                        description="Build `vllm serve` from a YAML config (configs/vllm/) and run it. Arguments after `--` "
                                    "are appended to the vllm command.")
-    v.add_argument("--vllm-config", required=True, help="YAML file, or the name of a config in configs/vllm/ (e.g. k2-horizon-7b-grpo)")
+    v.add_argument("--vllm-config", required=True, help="YAML file, or the name of a config in configs/vllm/ (e.g. nvidia/k2-horizon-3.7b-grpo)")
     v.add_argument("--model", help="override the config's model (e.g. a local checkpoint directory)")
     v.add_argument("--port", type=int, help="override the config's port (default 8000)")
     v.add_argument("--gpus", help="GPU ids for this server, e.g. 0,1 (sets --visible-devices-env)")
@@ -107,9 +111,14 @@ def _parse(argv=None):
     i.add_argument("--no-proxy-for-endpoints", action="store_true", help="bypass HTTP(S) proxies for the model endpoint(s)")
     e = r.add_argument_group("evaluation (public60 only; private40 is scored by the leaderboard)")
     e.add_argument("--judge-mode", choices=["sync", "batch", "batch-collect", "skip"], default="sync",
-                   help="reference judge: sync calls, OpenAI Batch API (submit; re-run with batch-collect), or skip")
-    e.add_argument("--judge-model", default="gpt-5")
-    e.add_argument("--judge-base-url", help="OpenAI-compatible base URL for the reference judge (default: OpenAI)")
+                   help="reference judge: sync calls, OpenAI Batch API for OpenAI models (submit; re-run with "
+                        "batch-collect), or skip")
+    e.add_argument("--judge-model", default=REFERENCE_JUDGE,
+                   help=f"reference judge model (default {REFERENCE_JUDGE}, the leaderboard's judge, served with "
+                        "configs/vllm/nvidia/qwen4-reference-judge.yaml)")
+    e.add_argument("--judge-base-url", help="OpenAI-compatible base URL of the reference judge's server, e.g. "
+                                            "http://localhost:8002/v1 (required for the default judge; leave out for an "
+                                            "OpenAI model)")
     e.add_argument("--judge-concurrency", type=int, default=16)
     e.add_argument("--numerical-endpoint", help="base URL of the numerical judge (Qwen3-Next-80B-A3B-Instruct); omit to skip")
     e.add_argument("--numerical-model", default="qwen3next-judge")

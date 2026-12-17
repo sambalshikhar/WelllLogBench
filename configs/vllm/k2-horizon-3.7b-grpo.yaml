@@ -1,4 +1,5 @@
-# WellLog-LLM GRPO: K2-Horizon-3.7B GRPO (checkpoint 320), the recipe the paper's numbers were produced with.
+# WellLogLLM-3.7B (EnergyAI-MBZUAI/WellLogLLM-3.7B): K2-Horizon-3.7B post-trained with GRPO (checkpoint 320), on AMD GPUs
+# (ROCm), the recipe the paper's numbers were produced with.
 #   welllogbench serve --vllm-config configs/vllm/k2-horizon-3.7b-grpo.yaml [--model /path/to/local/checkpoint] [--port 8000]
 # Evaluate with --profile welllog-llm-grpo (it sends requests to the pinned served name below) and pass
 # --tokenizer <local checkpoint dir> for exact prompt budgeting (needs transformers >= 5.13).
@@ -13,8 +14,8 @@
 # - hf_overrides supplies the standard Llama tensor-parallel plan, which the remote code lacks; it is needed for
 #   tensor_parallel_size > 1 (drop it if you serve with tensor_parallel_size: 1).
 # - VLLM_ROCM_USE_AITER=0 is the ROCm setting of the published runs; it has no effect on CUDA.
-model: sambal/WellLogLLM-3.7B
-served_model_name: k2think-horizon7b-grpo        # pinned by the welllog-llm-grpo profile (same name for 7B and 3.7B)
+model: EnergyAI-MBZUAI/WellLogLLM-3.7B
+served_model_name: k2think-horizon7b-grpo        # pinned by the welllog-llm-grpo profile (the name of the published runs)
 tensor_parallel_size: 2
 max_model_len: 262144
 dtype: bfloat16

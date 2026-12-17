@@ -703,7 +703,7 @@ def call_chat_json(
         # answer JSON lands in content. On hard QAs the judge over-reasoned, hit the token cap MID-<think>,
         # never closed it -> content=None -> .strip() crashed -> empty Numerical Accuracy (37/343 rows).
         # Scoring numerical accuracy is a numeric comparison, not a task that needs long CoT, so emit the
-        # JSON directly. Keep a modest cap; GPT-5 primary is untouched (needs its reasoning).
+        # JSON directly. Keep a modest cap; the reference judge has its own settings (judges.REFERENCE_JUDGES).
         _extra = {"max_tokens": 3072, "extra_body": {"chat_template_kwargs": {"enable_thinking": False}}} if _qwen else {}
         # welllogbench: optional fixed temperature for the single-formation numerical judge (unset = server default,
         # which is how the published scores were produced).

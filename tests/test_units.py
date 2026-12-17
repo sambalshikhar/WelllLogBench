@@ -49,8 +49,7 @@ def k2h_expected(model, plugin, port="8000"):
 
 def test_vllm_configs():
     plugin = os.path.join(ROOT, "configs", "vllm", "ifm_think_reasoning_parser.py")
-    for name, model in (("k2-horizon-7b-grpo", "sambal/WellLogLLM-7B"),
-                        ("k2-horizon-3.7b-grpo", "sambal/WellLogLLM-3.7B")):
+    for name, model in (("k2-horizon-3.7b-grpo", "EnergyAI-MBZUAI/WellLogLLM-3.7B"),):
         cfg = serve.load_config(name)
         assert serve.build_argv(cfg) == k2h_expected(model, plugin), name
         assert serve.build_argv(cfg, port=8123, model="/ckpt") == k2h_expected("/ckpt", plugin, "8123")
@@ -64,13 +63,13 @@ def test_vllm_configs():
 
 
 def test_serve_dry_run():
-    out = subprocess.run([sys.executable, "-m", "welllogbench", "serve", "--vllm-config", "k2-horizon-7b-grpo", "--port", "8005",
+    out = subprocess.run([sys.executable, "-m", "welllogbench", "serve", "--vllm-config", "k2-horizon-3.7b-grpo", "--port", "8005",
                           "--gpus", "0,1", "--dry-run", "--", "--seed", "1"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     toks = shlex.split(out)
     env = dict(t.split("=", 1) for t in toks[:2])
     assert env == {"VLLM_ROCM_USE_AITER": "0", "CUDA_VISIBLE_DEVICES": "0,1"}, env
     plugin = os.path.join(ROOT, "configs", "vllm", "ifm_think_reasoning_parser.py")
-    assert toks[2:] == k2h_expected("sambal/WellLogLLM-7B", plugin, "8005") + ["--seed", "1"], toks
+    assert toks[2:] == k2h_expected("EnergyAI-MBZUAI/WellLogLLM-3.7B", plugin, "8005") + ["--seed", "1"], toks
 
 
 def test_serve_cmd_template_braces():
@@ -85,7 +84,7 @@ def test_serve_cmd_template_braces():
 
 
 def test_vllm_guard():
-    cfg = serve.load_config("k2-horizon-7b-grpo")
+    cfg = serve.load_config("k2-horizon-3.7b-grpo")
     for bad in ("0.21.0", "0.21.3rc1"):
         try:
             serve.check_vllm(cfg, bad, env={})
@@ -100,8 +99,7 @@ def test_vllm_guard():
 
 def test_nvidia_configs():
     """configs/vllm/nvidia: vLLM >= 0.30 native K2-Horizon, one GPU per copy, data parallel behind one port."""
-    for name, model in (("nvidia/k2-horizon-7b-grpo", "sambal/WellLogLLM-7B"),
-                        ("nvidia/k2-horizon-3.7b-grpo", "sambal/WellLogLLM-3.7B")):
+    for name, model in (("nvidia/k2-horizon-3.7b-grpo", "EnergyAI-MBZUAI/WellLogLLM-3.7B"),):
         cfg = serve.load_config(name)
         argv = serve.build_argv(cfg)
         assert argv[:5] == ["vllm", "serve", model, "--served-model-name", "k2think-horizon7b-grpo"], argv
@@ -125,8 +123,37 @@ def test_nvidia_configs():
             serve.check_vllm(cfg, ok, env={})
     judge = serve.load_config("nvidia/qwen3-next-numerical-judge")
     assert "--enforce-eager" not in serve.build_argv(judge) and judge["tensor_parallel_size"] == 4
+    # the reference judge: the serve command of the leaderboard's judging
+    ref = serve.load_config("nvidia/qwen4-reference-judge")
+    assert serve.build_argv(ref) == ["vllm", "serve", "Qwen/Qwen4-35B-A3B", "--served-model-name", "Qwen/Qwen4-35B-A3B",
+                                     "--trust-remote-code", "--dtype", "bfloat16", "--tensor-parallel-size", "2", "--port", "8002",
+                                     "--data-parallel-size", "4", "--data-parallel-rpc-port", str(29500 + 8002 % 500),
+                                     "--max-model-len", "262144", "--reasoning-parser", "qwen4", "--enable-prefix-caching",
+                                     "--gpu-memory-utilization", "0.9", "--limit-mm-per-prompt", '{"image": 0, "video": 0}']
+    assert serve.server_env(ref)["VLLM_ENGINE_READY_TIMEOUT_S"] == "3600"
+    serve.check_vllm(ref, "0.30.0", env={})                     # another build: a note only
     out = subprocess.run([sys.executable, "-m", "welllogbench", "worker", "--help"], cwd=ROOT, capture_output=True, text=True).stdout
     assert "--endpoint" in out
+
+
+def test_reference_judge():
+    """The default reference judge is Qwen4-35B-A3B with the leaderboard's request settings, on your own server."""
+    from welllogbench import cli, judges
+    from welllogbench import benchmark as B
+    assert cli.REFERENCE_JUDGE == judges.REFERENCE_JUDGE == "Qwen/Qwen4-35B-A3B"
+    s = judges.REFERENCE_JUDGES[judges.REFERENCE_JUDGE]
+    assert (s["temperature"], s["top_p"], s["presence_penalty"], s["max_tokens"]) == (1.0, 0.95, 0.0, 114688)
+    assert s["extra_body"] == {"top_k": 20, "min_p": 0.0, "chat_template_kwargs": {"reasoning_effort": "high"}}
+    out = subprocess.run([sys.executable, "-m", "welllogbench", "run", "--help"], cwd=ROOT, capture_output=True, text=True).stdout
+    assert "Qwen/Qwen4-35B-A3B" in " ".join(out.split())
+    qa = next(q for q in B.load().values() if q.scorable)
+    rows = [{"question": qa.question, "answer": "x" * 300, "status": "ok", "type": qa.type}]
+    for call in (lambda d: judges.primary_sync(rows, d), lambda d: judges.primary_batch_submit(rows, d)):
+        try:
+            call(tempfile.mkdtemp())
+            raise AssertionError("the Qwen4 judge needs --judge-base-url and sync mode")
+        except SystemExit as e:
+            assert "qwen4-reference-judge" in str(e), e
 
 
 def test_depth_unit_per_basin():

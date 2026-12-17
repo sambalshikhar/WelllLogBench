@@ -1,0 +1,25 @@
+# Reference judge on NVIDIA GPUs (CUDA): Qwen4-35B-A3B, the leaderboard's reference judge since December 2026.
+#   welllogbench serve --vllm-config nvidia/qwen4-reference-judge            # port 8002, all 8 GPUs of a node
+# then pass --judge-base-url http://<host>:8002/v1 to welllogbench run (--judge-model defaults to Qwen/Qwen4-35B-A3B).
+#
+# The settings of the leaderboard's judging: four copies of two GPUs each (TP2, DP4) on one 8-GPU node behind one port,
+# a 262,144-token context (the longest judge prompt of the leaderboard is about 147,000 tokens, and a judgment may use up
+# to 114,688 reply tokens), and Qwen4's reasoning parser, so that the judgment and its reasoning arrive separately. Text
+# only. Fewer GPUs: data_parallel_size 1 (or `-- --data-parallel-size N`) runs one copy on two GPUs.
+model: Qwen/Qwen4-35B-A3B
+served_model_name: Qwen/Qwen4-35B-A3B
+tensor_parallel_size: 2
+data_parallel_size: 4
+max_model_len: 262144
+dtype: bfloat16
+trust_remote_code: true
+reasoning_parser: qwen4
+enable_prefix_caching: true
+gpu_memory_utilization: 0.9
+port: 8002
+extra_args: ["--limit-mm-per-prompt", "{\"image\": 0, \"video\": 0}"]
+env: {VLLM_ENGINE_READY_TIMEOUT_S: "3600"}       # loading the 35B weights into four copies can take longer than the default
+vllm_guard:
+  validated: 0.36.0rc1.dev16+gc2ef45c8a
+  reason: the leaderboard's judging ran on this vLLM nightly build
+  override_env: ALLOW_OLD_VLLM

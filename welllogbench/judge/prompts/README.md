@@ -6,7 +6,7 @@ single pass, so answer text containing braces is left as it is).
 
 | Judge | System prompt | User template | Placeholders |
 |---|---|---|---|
-| Reference (GPT-5), all question types | `reference_system.txt` | `reference_user.txt` | `question`, `ground_truth`, `llm_response` |
+| Reference (Qwen4-35B-A3B; GPT-5 in the paper), all question types | `reference_system.txt` | `reference_user.txt` | `question`, `ground_truth`, `llm_response` |
 | Numerical, single-formation | `numerical_single_system.txt` | `numerical_single_user.txt` | `question`, `ground_truth`, `reference_label`, `reference`, `llm_response` |
 | Numerical, multi-well / cross-formation (one request per well or formation) | `numerical_crossmulti_system.txt` | `numerical_crossmulti_user.txt` | `label`, `question`, `context`, `answer` |
 
