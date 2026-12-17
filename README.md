@@ -120,13 +120,13 @@ column is the score reported in the paper, by its GPT-5 judge.
 |:-:|---|:-:|:-:|:-:|:-:|:-:|
 | 1 | GPT-5.6 Luna | Full | 70.9 | 70.3 | **70.7** | 71.4 |
 | 2 | DeepSeek V4.1 Flash | Full | 67.7 | 67.7 | **67.7** | 67.4 |
-| 3 | WellLogLLM-27B | DFS | 67.6 | 67.8 | **67.7** | 66.0 |
+| 3 | WellLogLLM-27B | DFS | 67.6 | 67.8 | **67.7** | 66.9 |
 | 4 | Kimi-K2.6 | Full | 65.8 | 66.5 | **66.1** | 65.3 |
-| 5 | WellLogLLM-7B | DFS | 65.6 | 65.0 | **65.3** | 65.7 |
+| 5 | WellLogLLM-7B | DFS | 65.6 | 65.0 | **65.3** | 66.6 |
 | 6 | Qwen3.8-27B | Full | 64.5 | 63.9 | **64.2** | 65.4 |
 | 7 | Gemini 2.5 Pro | Full | 63.7 | 64.5 | **64.0** | 65.9 |
 | 8 | Gemini 3.8 Flash | Full | 62.8 | 62.9 | **62.9** | 62.9 |
-| 9 | WellLogLLM-3.7B | DFS | 62.0 | 61.7 | **61.9** | 64.1 |
+| 9 | WellLogLLM-3.7B | DFS | 62.0 | 61.7 | **61.9** | 64.6 |
 | 10 | Gemma 4 31B IT | Full | 60.0 | 60.0 | **60.0** | 60.1 |
 | 11 | Qwen3.5-27B base | Full | 57.0 | 57.1 | **57.1** | 58.1 |
 | 12 | K2-Horizon-7B base | DFS | 56.6 | 55.7 | **56.2** | 57.4 |
@@ -284,7 +284,7 @@ welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 
   262,144-token context.
 - **AMD:** the ROCm recipe the paper's numbers were produced with, two GPUs per copy, on the validated vLLM build.
 
-In the paper, WellLogLLM-3.7B evaluated this way scores 63.9 on public60 and 64.3 on private40 (GPT-5 judge). The
+In the paper, the GRPO checkpoint evaluated this way scores 63.9 on public60 and 64.3 on private40 (GPT-5 judge). The
 prompt details, the serving recipes and the validated versions: [docs/reproduce.md](docs/reproduce.md).
 
 ## Your own wells
