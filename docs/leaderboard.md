@@ -59,7 +59,7 @@ measures the same task on unseen references. The split holds about 40% of every 
 
 Overall (0–100) of the 14 models of the leaderboard, ranked by the Qwen4 judge on the whole benchmark. Context: **Full** =
 the full structured context; **DFS** = Dynamic Feature Selection. Qwen3.8-27B is scored on the 1,053 questions it
-answered. † The paper scored the K2-Horizon base models with the full context; their GPT-5 scores are for that setting.
+answered.
 
 | Model | Context | Qwen4: public60 | private40 | all | GPT-5 (paper): public60 | private40 | all |
 |---|---|---|---|---|---|---|---|
@@ -74,9 +74,9 @@ answered. † The paper scored the K2-Horizon base models with the full context;
 | WellLog-LLM-3.7B | DFS | 62.0 | 61.7 | **61.9** | 63.9 | 64.3 | 64.1 |
 | Gemma 4 31B IT | Full | 60.0 | 60.0 | **60.0** | 60.2 | 60.1 | 60.1 |
 | Qwen3.5-27B base | Full | 57.0 | 57.1 | **57.1** | 58.1 | 58.2 | 58.1 |
-| K2-Horizon-7B base | DFS | 56.6 | 55.7 | **56.2** | 57.9† | 56.6† | 57.4† |
+| K2-Horizon-7B base | DFS | 56.6 | 55.7 | **56.2** | 57.9 | 56.6 | 57.4 |
 | Qwen3.5-27B base | DFS | 54.6 | 54.6 | **54.6** | 56.2 | 56.5 | 56.3 |
-| K2-Horizon-3.7B base | DFS | 49.3 | 48.8 | **49.1** | 54.4† | 54.0† | 54.2† |
+| K2-Horizon-3.7B base | DFS | 49.3 | 48.8 | **49.1** | 54.4 | 54.0 | 54.2 |
 
 > **GPT-5 has been retired.** GPT-5, the reference judge of the paper, was retired by OpenAI on 11 December 2026 and can
 > no longer be called, so its scores can neither be reproduced nor extended to new submissions. WellLogBench therefore
@@ -88,7 +88,8 @@ answered. † The paper scored the K2-Horizon base models with the full context;
 
 Overall (0–100) as reported in the paper. Public: Table 2; private: Table 27; the private scores of the two K2-Horizon
 base models are from Table 18. The WellLogLLM rows are the post-trained (GRPO) checkpoints with DFS, as the
-`welllog-llm-grpo` profile runs them; all other models use the full structured context.
+`welllog-llm-grpo` profile runs them, and the two K2-Horizon base models answered with DFS too; all other models use
+the full structured context.
 
 | Model | Params | Context | RA | Trust | Style | RQ | Public | Private |
 |---|---|---|---|---|---|---|---|---|
@@ -101,8 +102,8 @@ base models are from Table 18. The WellLogLLM rows are the post-trained (GRPO) c
 | Kimi-K2.6 | 1T | Full | 59.6 | 65.1 | 65.4 | 75.1 | 65.0 | 65.7 |
 | Gemma 4 31B IT | 31B | Full | 51.7 | 61.9 | 66.5 | 69.1 | 60.2 | 60.1 |
 | Qwen3.5-27B | 27B | Full | 50.7 | 60.5 | 61.0 | 67.5 | 58.1 | 58.2 |
-| K2-Horizon-7B | 7B | Full | 53.2 | 60.3 | 55.8 | 66.8 | 57.9 | 56.6 |
-| K2-Horizon-3.7B | 3.7B | Full | 49.7 | 58.9 | 52.5 | 61.3 | 54.4 | 54.0 |
+| K2-Horizon-7B | 7B | DFS | 53.2 | 60.3 | 55.8 | 66.8 | 57.9 | 56.6 |
+| K2-Horizon-3.7B | 3.7B | DFS | 49.7 | 58.9 | 52.5 | 61.3 | 54.4 | 54.0 |
 | Qwen3 235B A22B Inst. | 235B | Full | 43.0 | 55.6 | 57.7 | 63.0 | 52.4 | 53.0 |
 | GPT-OSS-120B | 117B | Full | 43.5 | 55.6 | 57.4 | 61.2 | 52.2 | 52.8 |
 | Qwen3 Next 80B A3B | 80B | Full | 40.0 | 53.1 | 58.5 | 58.1 | 49.9 | 49.9 |
