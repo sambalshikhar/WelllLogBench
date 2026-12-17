@@ -341,8 +341,8 @@ most under the Qwen4 judge (1.3 under the paper's GPT-5 judge).
    without a usable answer (empty, shorter than 200 characters, or unfinished). On the leaderboard these count as
    missing, so check that private40 shows 429 of 429 before you upload.
 
-3. **Upload it.** On [welllogbench.com](https://welllogbench.com), create an account, confirm your email and sign in,
-   then open **Submit** and give:
+3. **Upload it** on the [leaderboard page](https://welllogbench.com/leaderboard): sign up with your email (or sign in),
+   then submit with:
 
    | Field | What to enter |
    |---|---|
@@ -354,16 +354,11 @@ most under the Qwen4 judge (1.3 under the paper's GPT-5 judge).
 
 ### After you submit
 
-- **Scoring.** The team scores the file against the held-out references with the judges of this repository, typically
-  within two weeks.
-- **Where you see it.** [My Submissions](https://welllogbench.com/submissions) shows each submission as *Submitted*,
-  then *Evaluated* with its five scores (Overall, RA, Trust, Style, RQ) and any note from the team, or *Not accepted*
-  with the reason. The site sends no emails: the result appears on that page.
-- **On the leaderboard.** When the team lists a scored submission, it appears in the table of its split with a
-  *Community* mark, under a random name given at upload (for example *Amber Shale 41*). Your name, the model's name and
-  your notes are not shown; My Submissions tells you which name is yours.
-- **Limits.** Each account can submit twice in 30 days; the Submit page shows how many submissions you have left.
-  Submissions are open until 31 December 2026.
+- **Scoring.** The WellLogBench team scores the submission internally against the held-out reference answers, with the
+  leaderboard's judges: the Qwen4-35B-A3B reference judge and the numerical judge, with the settings of this repository.
+- **Results.** The scores (Overall, RA, Trust, Style, RQ) are sent to the email address you signed up with.
+- **On the leaderboard.** A submission whose Overall enters the top 10 is shown on the
+  [leaderboard](https://welllogbench.com/leaderboard).
 
 More in [docs/leaderboard.md](docs/leaderboard.md).
 
