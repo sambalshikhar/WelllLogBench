@@ -21,6 +21,7 @@ sys.path.insert(0, ROOT)
 from welllogbench import benchmark as B  # noqa: E402
 
 PROFILES = ["full-context", "dfs", "welllog-llm-grpo", "welllog-llm-grpo:no-notes-union"]
+REFERENCE_SYSTEM = open(os.path.join(ROOT, "welllogbench", "judge", "prompts", "reference_system.txt")).read()
 JUDGE_REQUEST = {"temperature": 1.0, "top_p": 0.95, "presence_penalty": 0.0, "max_tokens": 114688, "top_k": 20, "min_p": 0.0,
                  "chat_template_kwargs": {"reasoning_effort": "high"}}
 NU_POINTER = json.dumps({"derived_log_computation_notes": "see FORMATION PROCESSING NOTES above"})[1:-1]
@@ -92,7 +93,7 @@ def main(profiles):
             n0 = len(read(log))
             r = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=3600)
             bad, pm, npub, nprv = check(rd, served) if r.returncode == 0 else (["rc != 0"], {}, 0, 0)
-            judge_calls = [q for q in read(log)[n0:] if "Ground Truth:" in str(q["messages"][-1].get("content"))]
+            judge_calls = [q for q in read(log)[n0:] if q["messages"][0].get("content") == REFERENCE_SYSTEM]
             if not judge_calls or any(q["model"] != "Qwen/Qwen4-35B-A3B" or
                                       {k: q["extra"].get(k) for k in JUDGE_REQUEST} != JUDGE_REQUEST for q in judge_calls):
                 bad.append(f"reference judge requests: {[(q['model'], q['extra']) for q in judge_calls[:1]]}")
