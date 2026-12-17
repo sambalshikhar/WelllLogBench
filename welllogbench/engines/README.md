@@ -28,8 +28,8 @@ Behaviour switches (set from the profiles):
 Served-name switches of the original code: in `baseline/`, names containing `k2-qwen35cot` (and a few other model-specific
 substrings, see `NAME_GATES` in `welllogbench/profiles.py`) select model-specific prompt layouts, so the CLI refuses them for
 the open profiles; names containing `gemini` / `openrouter-` are routed to those providers' OpenAI-compatible APIs.
-The engines also contain code paths for experiments that are not part of this release (experience injection and similar);
-they are switched off unless their environment variables are set, which no profile does.
+The engines also contain code paths for research experiments that are not part of this release; they are switched off
+unless their environment variables are set, which no profile does.
 
 Cleanups relative to the original trees (no prompt changes): internal absolute paths replaced by engine-relative ones;
 the GRPO training templates frozen to `data/assets/` instead of being read from the training data; credentials and unused

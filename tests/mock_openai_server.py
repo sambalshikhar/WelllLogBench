@@ -34,7 +34,7 @@ def reply_for(body):
         return json.dumps(d)
     if "unit under review" in low or ("numerical accuracy" in low and "reference context" in low):   # numerical judge
         return json.dumps({"Numerical Accuracy": (int(h[0], 16) % 5) + 5, "Numerical Accuracy Reasoning": "mock"})
-    if "guidelines:" in low and "select" in low:                 # GRCO rule-selection call
+    if "guidelines:" in low and "select" in low:                 # rule-selection call (an env-gated engine path)
         return "GUIDELINES: [\"G0\", \"G1\"]"
     if "select" in low and ("keys" in low or "features" in low) and "json" in low:   # feature-selection calls
         return "[]"

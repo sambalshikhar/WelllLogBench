@@ -1,4 +1,4 @@
-"""Frozen GRPO-training prompt layout (TD3_GS480_ALIGN) for the K2H GRPO / GRCO singles.
+"""Frozen GRPO-training prompt layout (TD3_GS480_ALIGN) for the K2H GRPO single-formation prompts.
 
 The original pipeline read these templates from the GRPO training parquet through
 `convert_luna_gpt56_to_gs480_grpo.load_reference_assets`. They were frozen to

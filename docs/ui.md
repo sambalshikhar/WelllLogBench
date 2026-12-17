@@ -55,7 +55,7 @@ default unless the network is yours.
 
 | Profile | Use it for |
 |---|---|
-| WellLogLLM (`welllog-llm-grpo`) | WellLogLLM-7B or -3.7B: the post-trained prompt builder with Dynamic Feature Selection |
+| WellLogLLM (`welllog-llm-grpo`) | WellLogLLM-3.7B: the post-trained prompt builder with Dynamic Feature Selection |
 | `dfs` | any other model, with Dynamic Feature Selection |
 | `full-context` | any other model, given the whole context |
 

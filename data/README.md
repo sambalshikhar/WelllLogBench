@@ -1,7 +1,7 @@
 # Data
 
 Everything under `data/` except this file is downloaded from
-[huggingface.co/datasets/sambal/WellLogBench](https://huggingface.co/datasets/sambal/WellLogBench) by `welllogbench download`
+[huggingface.co/datasets/EnergyAI-MBZUAI/WellLogBench](https://huggingface.co/datasets/EnergyAI-MBZUAI/WellLogBench) by `welllogbench download`
 (set `WELLLOGBENCH_DATA` to keep it elsewhere). Benchmark version: **revised_4**.
 
 The questions, reference answers and contexts are released under CC BY 4.0. The well data they were built from

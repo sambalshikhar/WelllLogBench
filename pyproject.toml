@@ -29,7 +29,7 @@ vllm = ["vllm>=0.30.0"]            # NVIDIA: native K2-Horizon serving (configs/
 
 [project.urls]
 Homepage = "https://welllogbench.com"
-Dataset = "https://huggingface.co/datasets/sambal/WellLogBench"
+Dataset = "https://huggingface.co/datasets/EnergyAI-MBZUAI/WellLogBench"
 Petrophys = "https://welllogbench.com/petrophys/"
 
 [project.scripts]

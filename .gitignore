@@ -1,4 +1,4 @@
-# data/ is downloaded from huggingface.co/datasets/sambal/WellLogBench (welllogbench download)
+# data/ is downloaded from huggingface.co/datasets/EnergyAI-MBZUAI/WellLogBench (welllogbench download)
 data/*
 !data/README.md
 runs/

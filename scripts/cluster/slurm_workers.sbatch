@@ -2,8 +2,8 @@
 # Example Slurm array: every array task takes one node, serves the model there and drains the WellLogBench work queue.
 # Adapt the #SBATCH header to your cluster (partition, account, GPUs, time). Submit after `queue build` (docs/cluster.md):
 #
-#   welllogbench queue build --profile welllog-llm-grpo --run-dir $RUN --tokenizer /models/k2-horizon-7b-grpo
-#   RUN=$RUN VLLM_CONFIG=configs/vllm/k2-horizon-7b-grpo.yaml MODEL=/models/k2-horizon-7b-grpo \
+#   welllogbench queue build --profile welllog-llm-grpo --run-dir $RUN --tokenizer /models/WellLogLLM-3.7B
+#   RUN=$RUN VLLM_CONFIG=configs/vllm/nvidia/k2-horizon-3.7b-grpo.yaml MODEL=/models/WellLogLLM-3.7B \
 #       sbatch --array=0-15 scripts/cluster/slurm_workers.sbatch
 #
 #   # any other server: SERVE_CMD with the placeholders {port} {gpus} {tp} {replica}

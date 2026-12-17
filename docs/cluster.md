@@ -15,7 +15,7 @@ claims work until the queue is empty. Nothing is tied to a particular scheduler.
    with the queue and used by every worker):
 
    ```bash
-   welllogbench queue build --profile welllog-llm-grpo --run-dir /shared/runs/k2h7b --tokenizer /models/WellLogLLM-7B
+   welllogbench queue build --profile welllog-llm-grpo --run-dir /shared/runs/wl37 --tokenizer /models/WellLogLLM-3.7B
    ```
 
    One cell is one driver invocation; `--questions-per-cell 1` (default) balances load best.
@@ -24,13 +24,13 @@ claims work until the queue is empty. Nothing is tied to a particular scheduler.
 
    ```bash
    # NVIDIA (vLLM >= 0.30): 8 servers, one GPU each, on an 8-GPU node
-   welllogbench worker --run-dir /shared/runs/k2h7b --vllm-config nvidia/k2-horizon-7b-grpo \
-       --model /models/WellLogLLM-7B --replicas 8 --slots-per-server 4
+   welllogbench worker --run-dir /shared/runs/wl37 --vllm-config nvidia/k2-horizon-3.7b-grpo \
+       --model /models/WellLogLLM-3.7B --replicas 8 --slots-per-server 4
    # AMD (ROCm), the paper's recipe: 4 servers x TP2 on an 8-GPU node
-   welllogbench worker --run-dir /shared/runs/k2h7b --vllm-config configs/vllm/k2-horizon-7b-grpo.yaml \
-       --model /models/WellLogLLM-7B --replicas 4 --visible-devices-env HIP_VISIBLE_DEVICES
+   welllogbench worker --run-dir /shared/runs/wl37 --vllm-config configs/vllm/k2-horizon-3.7b-grpo.yaml \
+       --model /models/WellLogLLM-3.7B --replicas 4 --visible-devices-env HIP_VISIBLE_DEVICES
    # servers already running on the node (e.g. one data-parallel server per node)
-   welllogbench worker --run-dir /shared/runs/k2h7b --endpoint http://localhost:8000/v1 --slots-per-server 32
+   welllogbench worker --run-dir /shared/runs/wl37 --endpoint http://localhost:8000/v1 --slots-per-server 32
    ```
 
    - `--vllm-config` builds each server's command from the config (GPUs per server = its `tensor_parallel_size`);
@@ -39,14 +39,14 @@ claims work until the queue is empty. Nothing is tied to a particular scheduler.
    - Slurm: `scripts/cluster/slurm_workers.sbatch` (array job; edit the `#SBATCH` header):
 
      ```bash
-     RUN=/shared/runs/k2h7b VLLM_CONFIG=configs/vllm/k2-horizon-7b-grpo.yaml MODEL=/models/WellLogLLM-7B \
+     RUN=/shared/runs/wl37 VLLM_CONFIG=configs/vllm/k2-horizon-3.7b-grpo.yaml MODEL=/models/WellLogLLM-3.7B \
          sbatch --array=0-15 scripts/cluster/slurm_workers.sbatch
      ```
 
    - Other schedulers or plain machines: run the same `worker` command on each node (PBS job array, Kubernetes Job,
      an `ssh` loop).
 
-3. **Watch**: `welllogbench queue status --run-dir /shared/runs/k2h7b` (cells done / failed / running / pending / exhausted,
+3. **Watch**: `welllogbench queue status --run-dir /shared/runs/wl37` (cells done / failed / running / pending / exhausted,
    stage-2 finished).
 
 4. **Retry**: `welllogbench queue requeue --run-dir R --failed` re-runs failed cells; for `welllog-llm-grpo`,
@@ -56,9 +56,9 @@ claims work until the queue is empty. Nothing is tied to a particular scheduler.
 5. **Evaluate** from any machine with access to the run directory:
 
    ```bash
-   welllogbench run --run-dir /shared/runs/k2h7b --mode eval --judge-mode batch --numerical-endpoint http://judge:8001/v1
-   welllogbench run --run-dir /shared/runs/k2h7b --mode eval --judge-mode batch-collect --numerical-endpoint http://judge:8001/v1
-   welllogbench submit-file --run-dir /shared/runs/k2h7b
+   welllogbench run --run-dir /shared/runs/wl37 --mode eval --judge-base-url http://judge-node:8002/v1 \
+       --numerical-endpoint http://judge-node:8001/v1
+   welllogbench submit-file --run-dir /shared/runs/wl37
    ```
 
 ## Fault tolerance

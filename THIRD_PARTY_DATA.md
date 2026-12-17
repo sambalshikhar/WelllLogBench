@@ -7,9 +7,9 @@ have not granted. Keep the attributions below when you redistribute the benchmar
 the suppliers endorses WellLogBench, WellLogLLM or their interpretations.
 
 This repository stores no well log. `welllogbench download` fetches the benchmark from
-[huggingface.co/datasets/sambal/WellLogBench](https://huggingface.co/datasets/sambal/WellLogBench), and the example
+[huggingface.co/datasets/EnergyAI-MBZUAI/WellLogBench](https://huggingface.co/datasets/EnergyAI-MBZUAI/WellLogBench), and the example
 wells of the page (`welllogbench ui`) ship with [Petrophys](https://welllogbench.com/petrophys/). The LAS files of the
-40 benchmark wells, their formation tables and the lithology codes are in the dataset's [`wells/`](https://huggingface.co/datasets/sambal/WellLogBench/tree/main/wells) folder, with
+40 benchmark wells, their formation tables and the lithology codes are in the dataset's [`wells/`](https://huggingface.co/datasets/EnergyAI-MBZUAI/WellLogBench/tree/main/wells) folder, with
 the same terms beside them.
 
 ## The benchmark
@@ -78,12 +78,11 @@ distributed by GEOLINK and by the Norwegian Offshore Directorate, shown with Pet
 
 ## The models
 
-WellLogLLM-7B and WellLogLLM-3.7B ([sambal/WellLogLLM-7B](https://huggingface.co/sambal/WellLogLLM-7B),
-[sambal/WellLogLLM-3.7B](https://huggingface.co/sambal/WellLogLLM-3.7B)) are post-trained from
-[K2-Horizon-7B](https://huggingface.co/IFM/K2-Horizon-7B) and
-[K2-Horizon-3.7B](https://huggingface.co/IFM/K2-Horizon-3.7B) of the Institute of Foundation Models, Mohamed bin Zayed
-University of Artificial Intelligence, which are released under the Apache License 2.0. The model code, tokenizer and
-chat template on the WellLogLLM pages are K2-Horizon's and stay under the Apache License 2.0; the post-trained weights
+WellLogLLM-3.7B ([EnergyAI-MBZUAI/WellLogLLM-3.7B](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B), with GGUF
+builds at [EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF)) is
+post-trained from [K2-Horizon-3.7B](https://huggingface.co/IFM/K2-Horizon-3.7B) of the Institute of Foundation Models,
+Mohamed bin Zayed University of Artificial Intelligence, which is released under the Apache License 2.0. The model code,
+tokenizer and chat template on the WellLogLLM pages are K2-Horizon's and stay under the Apache License 2.0; the post-trained weights
 are released under CC BY 4.0. The post-training data were built with Petrophys from GeoLink wells outside the
 benchmark, under the GeoLink terms above.
 

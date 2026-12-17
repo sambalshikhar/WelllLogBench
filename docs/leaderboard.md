@@ -62,12 +62,40 @@ measures the same task on unseen references. The split holds about 40% of every 
 - Each account can submit twice in 30 days. The Submit page shows how many submissions you have left, when the next
   one opens, and whether submissions are open. They are open until 31 December 2026.
 
-## Results reported in the paper
+## Leaderboard
 
-Overall (0–100). Public: Table 2 of the paper; private: Table 27; the private scores of the two K2-Horizon base models are
-from Table 18. Post-trained models use DFS, all others the full structured context. The WellLogLLM rows are the post-trained
-checkpoints plus GRCO experience rules at inference time (not part of this repository); the post-trained rows are what
-the `welllog-llm-grpo` profile evaluates.
+Overall (0–100) of the 14 models of the leaderboard, ranked by the Qwen4 judge on the whole benchmark. Context: **Full** =
+the full structured context; **DFS** = Dynamic Feature Selection. Qwen3.8-27B is scored on the 1,053 questions it
+answered. † The paper scored the K2-Horizon base models with the full context; their GPT-5 scores are for that setting.
+
+| Model | Context | Qwen4: public60 | private40 | all | GPT-5 (paper): public60 | private40 | all |
+|---|---|---|---|---|---|---|---|
+| GPT-5.6 Luna | Full | 70.9 | 70.3 | **70.7** | 71.8 | 70.9 | 71.4 |
+| DeepSeek V4.1 Flash | Full | 67.7 | 67.7 | **67.7** | 67.4 | 67.6 | 67.4 |
+| WellLog-LLM-27B | DFS | 67.6 | 67.8 | **67.7** | 66.0 | 66.0 | 66.0 |
+| Kimi-K2.6 | Full | 65.8 | 66.5 | **66.1** | 65.0 | 65.7 | 65.3 |
+| WellLog-LLM-7B | DFS | 65.6 | 65.0 | **65.3** | 65.8 | 65.6 | 65.7 |
+| Qwen3.8-27B | Full | 64.5 | 63.9 | **64.2** | 65.7 | 64.8 | 65.4 |
+| Gemini 2.5 Pro | Full | 63.7 | 64.5 | **64.0** | 65.8 | 66.1 | 65.9 |
+| Gemini 3.8 Flash | Full | 62.8 | 62.9 | **62.9** | 62.9 | 62.9 | 62.9 |
+| WellLog-LLM-3.7B | DFS | 62.0 | 61.7 | **61.9** | 63.9 | 64.3 | 64.1 |
+| Gemma 4 31B IT | Full | 60.0 | 60.0 | **60.0** | 60.2 | 60.1 | 60.1 |
+| Qwen3.5-27B base | Full | 57.0 | 57.1 | **57.1** | 58.1 | 58.2 | 58.1 |
+| K2-Horizon-7B base | DFS | 56.6 | 55.7 | **56.2** | 57.9† | 56.6† | 57.4† |
+| Qwen3.5-27B base | DFS | 54.6 | 54.6 | **54.6** | 56.2 | 56.5 | 56.3 |
+| K2-Horizon-3.7B base | DFS | 49.3 | 48.8 | **49.1** | 54.4† | 54.0† | 54.2† |
+
+> **GPT-5 has been retired.** GPT-5, the reference judge of the paper, was retired by OpenAI on 11 December 2026 and can
+> no longer be called, so its scores can neither be reproduced nor extended to new submissions. WellLogBench therefore
+> moved to Qwen4-35B-A3B, an open-weight model, as its reference judge, so that the benchmark no longer relies on
+> closed-source models. The GPT-5 columns are the scores reported in the paper, judged against the previous version of
+> the reference answers (revised_4); scores from the two judges should not be compared with each other.
+
+## Scores in the paper (GPT-5 judge)
+
+Overall (0–100) as reported in the paper. Public: Table 2; private: Table 27; the private scores of the two K2-Horizon
+base models are from Table 18. The WellLogLLM rows are the post-trained (GRPO) checkpoints with DFS, as the
+`welllog-llm-grpo` profile runs them; all other models use the full structured context.
 
 | Model | Params | Context | RA | Trust | Style | RQ | Public | Private |
 |---|---|---|---|---|---|---|---|---|
@@ -90,12 +118,9 @@ the `welllog-llm-grpo` profile evaluates.
 | LLaMA-3.3 70B Inst. | 70B | Full | 28.1 | 45.4 | 60.1 | 46.5 | 41.6 | 40.4 |
 | Qwen2.5-7B Instruct | 7B | Full | 27.2 | 41.3 | 48.6 | 40.0 | 36.8 | 36.8 |
 | LLaMA-3.1 8B Instruct | 8B | Full | 20.8 | 35.8 | 43.7 | 34.7 | 31.2 | 30.9 |
-| Qwen3.5-27B post-trained (ours) | 27B | DFS | 63.4 | 66.5 | 62.4 | 74.5 | 66.0 | 66.0 |
-| WellLogLLM-27B (Qwen3.5-27B, ours) | 27B | DFS | 64.6 | 67.7 | 62.2 | 75.7 | 67.0 | 66.9 |
-| K2-Horizon-7B post-trained (ours) | 7B | DFS | 64.7 | 66.2 | 59.3 | 74.1 | 65.8 | 65.6 |
-| WellLogLLM-7B (K2-Horizon-7B, ours) | 7B | DFS | 65.3 | 67.4 | 59.5 | 75.3 | 66.6 | 66.6 |
-| K2-Horizon-3.7B post-trained (ours) | 3.7B | DFS | 64.0 | 64.7 | 55.6 | 71.2 | 63.9 | 64.3 |
-| WellLogLLM-3.7B (K2-Horizon-3.7B, ours) | 3.7B | DFS | 64.6 | 65.7 | 55.8 | 72.5 | 64.6 | 64.7 |
+| WellLogLLM-27B (Qwen3.5-27B, ours) | 27B | DFS | 63.4 | 66.5 | 62.4 | 74.5 | 66.0 | 66.0 |
+| WellLogLLM-7B (K2-Horizon-7B, ours) | 7B | DFS | 64.7 | 66.2 | 59.3 | 74.1 | 65.8 | 65.6 |
+| WellLogLLM-3.7B (K2-Horizon-3.7B, ours) | 3.7B | DFS | 64.0 | 64.7 | 55.6 | 71.2 | 63.9 | 64.3 |
 
 RA, Trust, Style and RQ are public-split rubric scores (Tables 2 and 17). The paper also reports the DPO stages and
 full-context versus DFS comparisons for nine external models.

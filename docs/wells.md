@@ -85,12 +85,12 @@ matches suggested.
 Serve WellLogLLM (see [vllm.md](vllm.md); on NVIDIA GPUs the configs in `configs/vllm/nvidia/`), then:
 
 ```bash
-welllogbench serve --vllm-config nvidia/k2-horizon-7b-grpo --model models/WellLogLLM-7B --port 8000
+welllogbench serve --vllm-config nvidia/k2-horizon-3.7b-grpo --model models/WellLogLLM-3.7B --port 8000
 
 welllogbench wells ask --data my_wells --category saturation --type cross --well 30_6-5 \
     --formations "BRENT GP" "DUNLIN GP" \
     --question "Compare water saturation and hydrocarbon potential between the Brent and Dunlin groups." \
-    --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/WellLogLLM-7B \
+    --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/WellLogLLM-3.7B \
     --run-dir runs/my_wells
 ```
 
@@ -99,7 +99,7 @@ directory per data root). To answer every question of a data root at once, run t
 
 ```bash
 welllogbench run --data my_wells --profile welllog-llm-grpo --mode infer --endpoint http://localhost:8000/v1 \
-    --tokenizer models/WellLogLLM-7B --run-dir runs/my_wells
+    --tokenizer models/WellLogLLM-3.7B --run-dir runs/my_wells
 ```
 
 The `full-context` and `dfs` profiles answer the same questions with any other model (`--served-model-name`), so you can

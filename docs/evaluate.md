@@ -30,9 +30,11 @@ Choose a served name without the substrings `k2-qwen35cot`, `dpo250fr`, `k2v2-mi
 ## Run
 
 ```bash
-export OPENAI_API_KEY=sk-...          # reference judge
+welllogbench serve --vllm-config nvidia/qwen4-reference-judge                   # reference judge, port 8002 (8 GPUs)
+welllogbench serve --vllm-config nvidia/qwen3-next-numerical-judge --port 8001  # numerical judge (4 GPUs)
 welllogbench run --profile full-context --served-model-name my-model --endpoint http://localhost:8000/v1 \
-    --run-dir runs/my-model --split public60 --numerical-endpoint http://localhost:8001/v1
+    --run-dir runs/my-model --split public60 --judge-base-url http://judge-node:8002/v1 \
+    --numerical-endpoint http://judge-node:8001/v1
 ```
 
 | `--mode` | Does |
@@ -55,7 +57,8 @@ Options worth knowing:
 | `--reasoning-effort` | `chat_template_kwargs.reasoning_effort` sent with requests (default `high`) |
 | `--select-reasoning-effort` | `welllog-llm-grpo`: the reasoning effort of the feature-selection calls only (default: the same as the answer calls, as in the published runs) |
 | `--judge-mode sync\|batch\|batch-collect\|skip` | reference judge (see [scoring.md](scoring.md)) |
-| `--judge-base-url` | any OpenAI-compatible endpoint for the reference judge |
+| `--judge-base-url` | the reference judge's server (required for the default judge, Qwen4-35B-A3B) |
+| `--judge-model` | the reference judge (default `Qwen/Qwen4-35B-A3B`, the leaderboard's judge) |
 | `--numerical-endpoint` | the numerical judge server; omit to skip it (Trust then averages three criteria and is not comparable to the leaderboard) |
 
 ## API models

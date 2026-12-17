@@ -4,11 +4,26 @@
 
 | Judge | Model | Reads | Scores |
 |---|---|---|---|
-| Reference (primary) judge | GPT-5 (`--judge-model`, default `gpt-5`, provider defaults) | question, expert reference, answer | 12 sub-metrics (plus diagnostics) |
+| Reference (primary) judge | Qwen4-35B-A3B (`--judge-model`, default `Qwen/Qwen4-35B-A3B`; `configs/vllm/nvidia/qwen4-reference-judge.yaml`, served on your own GPUs) | question, expert reference, answer | 12 sub-metrics (plus diagnostics) |
 | Numerical judge | Qwen3-Next-80B-A3B-Instruct (`configs/vllm/qwen3-next-numerical-judge.yaml`, served as `qwen3next-judge`) | question, answer and the context statistics | Numerical Accuracy |
 
 The prompts are text files in [`welllogbench/judge/prompts/`](../welllogbench/judge/prompts/README.md): one system prompt
 and one user template per judge.
+
+> **GPT-5 has been retired.** GPT-5, the reference judge of the paper, was retired by OpenAI on 11 December 2026 and can
+> no longer be called. WellLogBench therefore moved to Qwen4-35B-A3B, an open-weight model, so that every score can be
+> reproduced without a closed-source model. The leaderboard was judged again with it; the paper's GPT-5 scores are kept
+> next to the new ones for reference and are not comparable with them.
+
+The reference judge's requests carry the settings of the leaderboard's judging (`welllogbench/judges.py`,
+`REFERENCE_JUDGES`):
+
+| Setting | Value |
+|---|---|
+| sampling | temperature 1.0, top_p 0.95, top_k 20, min_p 0, presence_penalty 0 (Qwen4's thinking-mode sampling) |
+| reasoning | `chat_template_kwargs.reasoning_effort = "high"` |
+| reply budget | `max_tokens` 114,688 (the server's context is 262,144 tokens) |
+| retries | a reply that is not a complete judgment (all 17 scores) is asked again, five asks in all; the first complete judgment is kept |
 
 - Single-formation numerical judging uses the reference answer and the formation's context statistics, restricted to the
   statistics the answer's DFS selection used (else the full context), within a 120K-token budget; the judge server's
@@ -38,12 +53,14 @@ are not comparable to the leaderboard.
 
 | `--judge-mode` | Does |
 |---|---|
-| `sync` | concurrent chat-completions calls (`--judge-concurrency`) |
-| `batch` | submits the requests to the OpenAI Batch API and exits; re-run with `batch-collect` once the batch has finished |
+| `sync` (default) | concurrent chat-completions calls to `--judge-base-url` (`--judge-concurrency`) |
+| `batch` | an OpenAI model given with `--judge-model`: submits the requests to the OpenAI Batch API and exits; re-run with `batch-collect` once the batch has finished |
 | `batch-collect` | downloads the batch results |
 | `skip` | no reference judge |
 
-`--judge-base-url` points the reference judge at any OpenAI-compatible endpoint.
+The default judge needs `--judge-base-url`, the address of its server (`welllogbench serve --vllm-config
+nvidia/qwen4-reference-judge`, port 8002). Another `--judge-model` is sent with the provider's defaults; scores from
+another judge are not comparable to the leaderboard.
 
 ## Private split
 

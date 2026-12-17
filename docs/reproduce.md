@@ -1,36 +1,37 @@
 # Reproduce WellLogLLM
 
-The repository serves and evaluates the post-trained (GRPO) checkpoints of the two K2-Horizon WellLogLLM lineages:
+The repository serves and evaluates the released post-trained (GRPO) checkpoint:
 
 | Model | Checkpoint | vLLM config (AMD; NVIDIA: `nvidia/<name>`) |
 |---|---|---|
-| WellLogLLM-7B (post-trained K2-Horizon-7B) | [sambal/WellLogLLM-7B](https://huggingface.co/sambal/WellLogLLM-7B) | `configs/vllm/k2-horizon-7b-grpo.yaml` |
-| WellLogLLM-3.7B (post-trained K2-Horizon-3.7B) | [sambal/WellLogLLM-3.7B](https://huggingface.co/sambal/WellLogLLM-3.7B) | `configs/vllm/k2-horizon-3.7b-grpo.yaml` |
+| WellLogLLM-3.7B (post-trained K2-Horizon-3.7B) | [EnergyAI-MBZUAI/WellLogLLM-3.7B](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B) ([GGUF](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF)) | `configs/vllm/k2-horizon-3.7b-grpo.yaml` |
 
-Paper scores (Overall, 0–100): 7B 65.8 public / 65.6 private, 3.7B 63.9 public / 64.3 private. The paper's WellLogLLM-7B
-and -3.7B rows (66.6 and 64.6 public) add GRCO experience rules at inference time, which this repository does not include.
+Paper scores (Overall, 0–100, GPT-5 judge): 63.9 public / 64.3 private. GPT-5 was retired on 11 December 2026; new runs
+are judged by Qwen4-35B-A3B ([scoring.md](scoring.md)), whose scores are not comparable with the paper's.
 
 ## Steps
 
 On NVIDIA GPUs (vLLM >= 0.30):
 
 ```bash
-hf download sambal/WellLogLLM-7B --local-dir models/WellLogLLM-7B
-welllogbench serve --vllm-config nvidia/k2-horizon-7b-grpo --model models/WellLogLLM-7B --port 8000 \
+hf download EnergyAI-MBZUAI/WellLogLLM-3.7B --local-dir models/WellLogLLM-3.7B
+welllogbench serve --vllm-config nvidia/k2-horizon-3.7b-grpo --model models/WellLogLLM-3.7B --port 8000 \
     --gpus 0,1,2,3 -- --data-parallel-size 4
 welllogbench serve --vllm-config nvidia/qwen3-next-numerical-judge --port 8001 --gpus 4,5,6,7
-welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/WellLogLLM-7B \
-    --run-dir runs/k2h7b-grpo --numerical-endpoint http://localhost:8001/v1 --cells-per-endpoint 8
+welllogbench serve --vllm-config nvidia/qwen4-reference-judge         # on a second 8-GPU node (judge-node), port 8002
+welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/WellLogLLM-3.7B \
+    --run-dir runs/wl37-grpo --judge-base-url http://judge-node:8002/v1 \
+    --numerical-endpoint http://localhost:8001/v1 --cells-per-endpoint 8
 ```
 
 On AMD GPUs (ROCm), the paper's recipe:
 
 ```bash
-welllogbench serve --vllm-config k2-horizon-7b-grpo --model models/WellLogLLM-7B --port 8000 --gpus 0,1
+welllogbench serve --vllm-config k2-horizon-3.7b-grpo --model models/WellLogLLM-3.7B --port 8000 --gpus 0,1
 welllogbench serve --vllm-config qwen3-next-numerical-judge --port 8001 --gpus 4,5,6,7
-welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/WellLogLLM-7B \
-    --run-dir runs/k2h7b-grpo --numerical-endpoint http://localhost:8001/v1
-welllogbench submit-file --run-dir runs/k2h7b-grpo            # for a private40 score
+welllogbench run --profile welllog-llm-grpo --endpoint http://localhost:8000/v1 --tokenizer models/WellLogLLM-3.7B \
+    --run-dir runs/wl37-grpo --judge-base-url http://judge-node:8002/v1 --numerical-endpoint http://localhost:8001/v1
+welllogbench submit-file --run-dir runs/wl37-grpo             # for a private40 score
 ```
 
 The full benchmark involves many long generations (two-stage questions make one call per well or formation plus the
@@ -45,7 +46,7 @@ synthesis); use several servers (`--endpoint A B ...`) or the queue workers in [
   gates (finished, no reasoning or control tokens, at least 500 characters). Stage-2 builds the locked synthesis prompt
   from the stage-1 answers and generates the final answer (finish=stop, at least 500 characters, markdown sections,
   3 attempts). Questions whose units fail the gates get their stage-1 regenerated once.
-- The served name is pinned to `k2think-horizon7b-grpo` (both configs register it). Requests carry
+- The served name is pinned to `k2think-horizon7b-grpo`, the name of the published runs (both configs register it). Requests carry
   `chat_template_kwargs.reasoning_effort=high`; sampling uses the server defaults set by the config (temperature 1.0,
   top_p 0.95, up to 98,304 new tokens).
 
