@@ -105,7 +105,7 @@ This repository: grades every answer against expert-reviewed references.<br>
 </td>
 <td width="25%" valign="top" align="center">
 <a href="https://welllogbench.com"><img src=".github/assets/welllogllm-lockup.png" alt="WellLogLLM" height="40"></a><br><br>
-Post-trained models that reason over the evidence; WellLogLLM-3.7B is open, with GGUF builds.<br>
+Post-trained models that reason over the evidence; only WellLogLLM-3.7B is released, with GGUF builds.<br>
 <a href="https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B">model</a> · <a href="https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF">GGUF</a>
 </td>
 <td width="25%" valign="top" align="center">
@@ -139,7 +139,7 @@ column is the score reported in the paper, by its GPT-5 judge.
 | 14 | K2-Horizon-3.7B base | DFS | 49.3 | 48.8 | **49.1** | 54.2 |
 
 **Full** = the full structured context; **DFS** = Dynamic Feature Selection. WellLogLLM-27B, -7B and -3.7B are
-post-trained from Qwen3.5-27B, K2-Horizon-7B and K2-Horizon-3.7B. Qwen3.8-27B is scored on the 1,053 questions it
+post-trained from Qwen3.5-27B, K2-Horizon-7B and K2-Horizon-3.7B; only **WellLogLLM-3.7B** is released. Qwen3.8-27B is scored on the 1,053 questions it
 answered. The GPT-5 scores per split are in
 [docs/leaderboard.md](docs/leaderboard.md), with the paper's scores of more models.
 
