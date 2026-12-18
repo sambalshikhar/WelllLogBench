@@ -4,7 +4,7 @@ Final answer per question:
   single                         -> driver record 'answer'
   multi/cross, mc_stage2=inline  -> driver record 'answer' (the driver's own stage-2 synthesis)
   multi/cross, welllog-llm-grpo  -> run_dir/stage2/*.json 'answer'
-Cleaning (identical to the judge preparation used for the paper): keep text after the last think-end tag (</think>,
+Cleaning: keep text after the last think-end tag (</think>,
 </think_fast>, and K2-Horizon's </ifm|think>), drop a leading 'A:', cut at REASONING:/MINIMUM_/IDEAL_/ADDITIONAL_ blocks
 (also when the closing REASONING section is written as a heading, '## REASONING'), strip the requirement-echo tail and a
 trailing DIFFICULTY line. The benchmark prompts ask for this layout ("A: ... REASONING: ... DIFFICULTY: hard"), so most

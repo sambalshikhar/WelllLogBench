@@ -7,25 +7,30 @@
   </a>
 </p>
 
+<h3 align="center">🎉 Accepted at ICLR 2027</h3>
+
 <p align="center">
   <b>An expert-reviewed benchmark and post-trained models for well-log interpretation.</b><br>
-  Evaluate any model on 1,075 expert-reviewed questions, reproduce WellLogLLM, and ask it about your own wells.<br>
-  The paper is accepted at <b>ICLR 2027</b>.
+  Evaluate any model on 1,075 expert-reviewed questions, reproduce WellLogLLM, and ask it about your own wells.
 </p>
 
 <p align="center">
-  <a href="#citation"><img src="https://img.shields.io/badge/ICLR-2027-0b5394" alt="ICLR 2027"></a>
+  <a href="#citation"><img src="https://img.shields.io/badge/%F0%9F%8E%89%20Accepted%20at-ICLR%202027-0b5394" alt="Accepted at ICLR 2027"></a>
+  <a href="https://arxiv.org/abs/2612.29327"><img src="https://img.shields.io/badge/arXiv-2612.29327-b31b1b?logo=arxiv&amp;logoColor=white" alt="Paper on arXiv"></a>
   <a href="https://welllogbench.com"><img src="https://img.shields.io/badge/WellLogBench-welllogbench.com-1f78b4" alt="WellLogBench website"></a>
   <a href="https://welllogbench.com/leaderboard"><img src="https://img.shields.io/badge/leaderboard-welllogbench.com-1f78b4" alt="Leaderboard"></a>
   <a href="https://welllogbench.com/blog"><img src="https://img.shields.io/badge/blog-welllogbench.com%2Fblog-1f78b4" alt="Blog"></a>
+</p>
+
+<p align="center">
   <a href="https://huggingface.co/datasets/EnergyAI-MBZUAI/WellLogBench"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20dataset-WellLogBench-yellow" alt="Dataset"></a>
+  <a href="https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20model-WellLogLLM--3.7B-6a3d9a" alt="WellLogLLM-3.7B"></a>
+  <a href="https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20GGUF-WellLogLLM--3.7B-6a3d9a" alt="WellLogLLM-3.7B GGUF"></a>
 </p>
 
 <p align="center">
   <a href="https://welllogbench.com/petrophys/"><img src="https://img.shields.io/badge/Petrophys-welllogbench.com%2Fpetrophys-2a9d8f" alt="Petrophys website"></a>
   <a href="https://github.com/sambalshikhar/petrophys"><img src="https://img.shields.io/badge/GitHub-sambalshikhar%2Fpetrophys-181717?logo=github" alt="Petrophys on GitHub"></a>
-  <a href="https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20model-WellLogLLM--3.7B-6a3d9a" alt="WellLogLLM-3.7B"></a>
-  <a href="https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20GGUF-WellLogLLM--3.7B-6a3d9a" alt="WellLogLLM-3.7B GGUF"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-3776ab" alt="Python 3.10+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-CC%20BY%204.0-lightgrey" alt="License: CC BY 4.0"></a>
 </p>
@@ -54,7 +59,7 @@
 
 ## News
 
-- **December 2026.** The paper is accepted at **ICLR 2027**.
+- **December 2026.** 🎉 The paper is accepted at **ICLR 2027** and is on [arXiv](https://arxiv.org/abs/2612.29327).
 - **December 2026.** [WellLogLLM-3.7B](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B) and its
   [GGUF builds](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF) are released.
 - **December 2026.** The reference judge is now **Qwen4-35B-A3B**, an open-weight model: GPT-5, the paper's judge, was
@@ -67,8 +72,8 @@
 WellLogBench tests whether a language model can interpret well logs: the long, multivariate, depth-indexed measurements
 used to find hydrocarbon-bearing zones and characterize reservoirs. This repository holds the data loader, the
 evaluation harness and the WellLogLLM reproduction of the paper
-*Expert-Reviewed Benchmark and Domain-Specialized LLM for Subsurface Well-Log Interpretation* (ICLR 2027), and the
-tools to run WellLogLLM on wells of your own.
+[*Expert-Reviewed Benchmark and Domain-Specialized LLM for Subsurface Well-Log Interpretation*](https://arxiv.org/abs/2612.29327)
+(ICLR 2027), and the tools to run WellLogLLM on wells of your own.
 
 | | |
 |---|---|
@@ -412,7 +417,7 @@ python tests/test_fleet_mock.py && python tests/test_wells.py && python tests/te
 ## Citation
 
 *Expert-Reviewed Benchmark and Domain-Specialized LLM for Subsurface Well-Log Interpretation.* International Conference
-on Learning Representations (ICLR), 2027.
+on Learning Representations (ICLR), 2027. [arXiv:2612.29327](https://arxiv.org/abs/2612.29327)
 
 Sambal Shikhar<sup>1</sup>, Lee Ming Xiang<sup>2</sup>, Zhaksylyk Kabashev<sup>1</sup>, Jean Lahoud<sup>1</sup>,
 Sandesh Bharadwaj<sup>1</sup>, Sunil Kumar Sahu<sup>2</sup>, Onkar Pandit<sup>2</sup>, Martin Takáč<sup>1</sup>,
@@ -427,7 +432,10 @@ Rao Muhammad Anwer<sup>1</sup>, Federico Castanedo<sup>2</sup>, Hisham Cholakkal
                Sahu, Sunil Kumar and Pandit, Onkar and Tak{\'a}{\v{c}}, Martin and Anwer, Rao Muhammad and
                Castanedo, Federico and Cholakkal, Hisham},
   booktitle = {International Conference on Learning Representations (ICLR)},
-  year      = {2027}
+  year      = {2027},
+  eprint    = {2612.29327},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/2612.29327}
 }
 ```
 

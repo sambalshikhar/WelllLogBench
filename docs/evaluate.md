@@ -21,7 +21,7 @@ welllogbench serve --vllm-config my-model.yaml --port 8000 --gpus 0,1,2,3,4,5,6,
 ```
 
 For reasoning models set the matching `reasoning_parser`, so the reasoning is not part of the answer text. Answers are
-cleaned before judging, every model's in the same way:
+cleaned before judging:
 
 - text up to the last `</think>`, `</think_fast>` or `</ifm|think>` tag is dropped;
 - the layout the benchmark prompts ask for is removed, so that only the answer is scored: a leading `A:`, the closing

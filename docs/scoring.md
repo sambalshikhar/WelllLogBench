@@ -46,7 +46,7 @@ returns Precision, Hallucination, Completeness, Internal Consistency and an over
 no rubric.
 
 The judges read the cleaned answer ([evaluate.md](evaluate.md#run)): reasoning tags and the prompt's layout text (`A:`,
-`REASONING:`, `DIFFICULTY:`) are removed first, for every model and for submitted files alike.
+`REASONING:`, `DIFFICULTY:`) are removed before an answer is sent to a judge.
 Answers that are empty, shorter than 200 characters or unfinished reasoning are not judged and count as missing; every
 table shows `n / total`. Without `--numerical-endpoint`, Trust is the mean of its other three sub-metrics and the scores
 are not comparable to the leaderboard.
