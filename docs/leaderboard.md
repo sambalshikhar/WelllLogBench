@@ -49,6 +49,7 @@ measures the same task on unseen references. The split holds about 40% of every 
 
 ## After you submit
 
+- **Limit.** 2 submissions in 30 days for each person, each organization and each model name.
 - **Scoring.** The WellLogBench team scores the submission internally against the held-out reference answers, with the
   leaderboard's judges: the Qwen4-35B-A3B reference judge and the numerical judge, with the settings of this repository
   ([scoring.md](scoring.md)).
