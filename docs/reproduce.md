@@ -1,7 +1,6 @@
 # Reproduce WellLogLLM
 
-The repository serves and evaluates WellLogLLM-3.7B, the only WellLogLLM checkpoint that is released (the
-post-trained, GRPO, checkpoint):
+The repository serves and evaluates the released post-trained (GRPO) checkpoint:
 
 | Model | Checkpoint | vLLM config (AMD; NVIDIA: `nvidia/<name>`) |
 |---|---|---|

@@ -61,8 +61,7 @@ measures the same task on unseen references. The split holds about 40% of every 
 ## Leaderboard
 
 Overall (0–100) of the 14 models of the leaderboard, ranked by the Qwen4 judge on the whole benchmark. Context: **Full** =
-the full structured context; **DFS** = Dynamic Feature Selection. Of the WellLogLLM
-models, only **WellLogLLM-3.7B** is released. Qwen3.8-27B is scored on the 1,053 questions it
+the full structured context; **DFS** = Dynamic Feature Selection. Qwen3.8-27B is scored on the 1,053 questions it
 answered.
 
 | Model | Context | Qwen4: public60 | private40 | all | GPT-5 (paper): public60 | private40 | all |
