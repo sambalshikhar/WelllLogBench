@@ -23,7 +23,7 @@ The reference judge's requests carry the settings of the leaderboard's judging (
 | sampling | temperature 1.0, top_p 0.95, top_k 20, min_p 0, presence_penalty 0 (Qwen4's thinking-mode sampling) |
 | reasoning | `chat_template_kwargs.reasoning_effort = "high"` |
 | reply budget | `max_tokens` 114,688 (the server's context is 262,144 tokens) |
-| retries | a reply that is not a complete judgment (all 17 scores) is asked again, five asks in all; the first complete judgment is kept |
+| retries | a reply that is not a complete judgment (all 17 scores) is asked again: five asks, then up to three more passes over the answers still without one; the first complete judgment is kept |
 
 - Single-formation numerical judging uses the reference answer and the formation's context statistics, restricted to the
   statistics the answer's DFS selection used (else the full context), within a 120K-token budget; the judge server's
@@ -45,6 +45,8 @@ Each sub-metric is 0–10. Per answer, each rubric is the mean of its sub-metric
 returns Precision, Hallucination, Completeness, Internal Consistency and an overall score; these are diagnostics and enter
 no rubric.
 
+The judges read the cleaned answer ([evaluate.md](evaluate.md#run)): reasoning tags and the prompt's layout text (`A:`,
+`REASONING:`, `DIFFICULTY:`) are removed first, for every model and for submitted files alike.
 Answers that are empty, shorter than 200 characters or unfinished reasoning are not judged and count as missing; every
 table shows `n / total`. Without `--numerical-endpoint`, Trust is the mean of its other three sub-metrics and the scores
 are not comparable to the leaderboard.

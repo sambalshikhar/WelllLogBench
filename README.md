@@ -210,11 +210,12 @@ Any model behind an OpenAI-compatible endpoint (vLLM, SGLang or an API provider)
 cp configs/vllm/custom-model.example.yaml my-model.yaml      # model, served_model_name, tensor_parallel_size
 welllogbench serve --vllm-config my-model.yaml --port 8000
 welllogbench run --profile full-context --served-model-name my-model --endpoint http://localhost:8000/v1 \
-    --split public60 --run-dir runs/my-model --judge-base-url http://judge-node:8002/v1 \
+    --tokenizer /path/to/my-model --split public60 --run-dir runs/my-model --judge-base-url http://judge-node:8002/v1 \
     --numerical-endpoint http://localhost:8001/v1
 ```
 
-Pass `--max-model-len` when your server's context is shorter than the profile's (262,144 tokens): contexts are trimmed
+`--tokenizer` is the model's checkpoint folder: prompts are then trimmed by the model's own token count. Pass
+`--max-model-len` when your server's context is shorter than the profile's (262,144 tokens): contexts are trimmed
 to fit. Several `--endpoint` URLs shard the work across servers. API models, reasoning models and every option:
 [docs/evaluate.md](docs/evaluate.md); the serving configs: [docs/vllm.md](docs/vllm.md).
 

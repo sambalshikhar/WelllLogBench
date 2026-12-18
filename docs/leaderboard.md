@@ -24,7 +24,7 @@ measures the same task on unseen references. The split holds about 40% of every 
 
    ```bash
    welllogbench run --profile full-context --served-model-name my-model --endpoint http://localhost:8000/v1 \
-       --mode infer --run-dir runs/my-model
+       --tokenizer /path/to/my-model --mode infer --run-dir runs/my-model
    ```
 
 2. Write the submission file:

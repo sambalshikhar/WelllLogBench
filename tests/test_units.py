@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Unit tests (no servers): answer cleaning, vLLM configs, serve-command templates, vLLM guard, profiles and the
 notes-union switch, CLI.   python tests/test_units.py"""
+import json
 import os
 import tempfile
 import shlex
@@ -10,7 +11,7 @@ import traceback
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from welllogbench import answers, infer, profiles, serve  # noqa: E402
+from welllogbench import answers, infer, judges, profiles, serve  # noqa: E402
 from welllogbench.fleet import render_serve_cmd  # noqa: E402
 
 BODY = "## Porosity assessment\n\n" + "The interval statistics show effective porosity between 0.18 and 0.24 in the clean sands. " * 6
@@ -29,6 +30,91 @@ def test_think_end_tags():
     # reasoning that never closes is flagged, not judged
     assert answers.clean(reasoning * 3) is None
     assert answers.clean("<ifm|think>" + reasoning) is None
+
+
+REASONS = "- The comparison rests on the interval statistics of each well, weighted by thickness. " * 4
+
+
+def test_layout_text_is_removed():
+    """The layout the prompts ask for ("A: ... REASONING: ... DIFFICULTY: hard") is not part of the answer, in any of the
+    forms models write it."""
+    want = answers.clean(BODY)
+    for raw in (f"A: {BODY}\n\nREASONING:\n{REASONS}\n\nDIFFICULTY: hard",
+                f"A:\n\n{BODY}\n\nDIFFICULTY: hard",
+                f"{BODY}\n\n---\n\n## REASONING\n\n{REASONS}",
+                f"{BODY}\n\n**Reasoning:**\n\n{REASONS}",
+                f"{BODY}\n\n## Reasoning\n\n{REASONS}\n\n## Minimum Data Requirements for This Question Category\n\n- GR, RHOB"):
+        out = answers.clean(raw)
+        assert out == want, (raw[-160:], out[-160:])
+        assert answers.clean(out) == out                         # cleaning twice changes nothing
+    # a 'Reasoning' heading that the answer goes on after, or that opens it, is content
+    for raw in (f"{BODY}\n\n## Reasoning\n\n{REASONS}\n\n## Conclusions\n\n{BODY}", f"## Reasoning\n\n{BODY}"):
+        assert answers.clean(raw) == raw.strip(), raw[:80]
+
+
+class _FakeJudge:
+    """An OpenAI client whose replies come from `reply(user message, number of calls so far)`."""
+    def __init__(self, reply):
+        self.calls, self.reply, self.chat = [], reply, self
+        self.completions = self
+
+    def create(self, messages, **kw):
+        from types import SimpleNamespace as N
+        self.calls.append(messages[1]["content"])
+        return N(choices=[N(message=N(content=self.reply(messages[1]["content"], len(self.calls))), finish_reason="stop")])
+
+
+def _judge_rows(rows, reply, **kw):
+    from types import SimpleNamespace as N
+    bench = {judges.B.norm(r["question"]): N(scorable=True, ground_truth="The reference.", split="public60") for r in rows}
+    cli, saved = _FakeJudge(reply), (judges._openai, judges.B.load)
+    judges._openai, judges.B.load = (lambda *a, **k: cli), (lambda: bench)
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            judges.primary_sync(rows, d, base_url="http://judge/v1", concurrency=1, **kw)
+            return cli.calls, [json.loads(l) for l in open(os.path.join(d, "judge_primary.jsonl"))]
+    finally:
+        judges._openai, judges.B.load = saved
+
+
+COMPLETE = json.dumps({**{k: 7 for k in judges.J.PRIMARY_SCORE_KEYS}, **{k: "ok" for k in judges.J.PRIMARY_REASONING_KEYS}})
+
+
+def test_judge_never_reads_layout_text():
+    """Rows that did not go through answers.collect (a submission, a sheet) are cleaned at the judge's door."""
+    rows = [{"question": "Q1", "status": "ok", "answer": f"A: {BODY}\n\nREASONING:\n{REASONS}\n\nDIFFICULTY: hard"},
+            {"question": "Q2", "status": "ok", "answer": BODY}, {"question": "Q3", "status": "ok", "answer": "A: too short"}]
+    calls, out = _judge_rows(rows, lambda text, n: COMPLETE)
+    assert len(calls) == 2 and len(out) == 2, (len(calls), out)
+    assert not any(w in c for c in calls for w in ("A: ##", "REASONING:", "DIFFICULTY")), calls[0][-400:]
+    assert rows[0]["answer"].startswith("A: ")                   # the caller's rows are not changed
+
+
+def test_judge_asks_again_in_passes():
+    rows = [{"question": "Q1", "status": "ok", "answer": BODY}, {"question": "Q2", "status": "ok", "answer": BODY}]
+    # Q2 is complete at its 8th ask: beyond one round of five, within the second pass
+    seen = {"Q2": 0}
+
+    def late(text, n):
+        if "Q2" not in text:
+            return COMPLETE
+        seen["Q2"] += 1
+        return COMPLETE if seen["Q2"] == 8 else '{"Accuracy": "Reasoning"}'
+    calls, out = _judge_rows(rows, late)
+    assert [bool(r["scores"]) for r in out] == [True, True] and len(calls) == 9, (len(calls), out)
+    # never complete: four passes of five asks, then the reason is recorded
+    calls, out = _judge_rows(rows[:1], lambda text, n: "no scores here")
+    assert len(calls) == 20 and out[0]["scores"] is None and "not a complete judgment" in out[0]["error"], (len(calls), out)
+
+    # the server is gone: one pass, and the error says so
+    def gone(text, n):
+        raise ConnectionError("connection refused")
+    sleep, judges.time.sleep = judges.time.sleep, lambda s: None
+    try:
+        calls, out = _judge_rows(rows[:1], gone)
+    finally:
+        judges.time.sleep = sleep
+    assert len(calls) == 5 and out[0]["error"] == "ConnectionError: connection refused", (len(calls), out)
 
 
 K2H_TP_PLAN = ('{"base_model_tp_plan": {"layers.*.self_attn.q_proj": "colwise", "layers.*.self_attn.k_proj": "colwise", '

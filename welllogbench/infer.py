@@ -175,10 +175,25 @@ def check_tokenizer(path: str):
                  "pip install jinja2 (the drivers would otherwise count prompt tokens with tiktoken o200k)")
 
 
+NO_TOKENIZER = ("prompts are counted with tiktoken o200k, not the model's tokenizer: the longest full-context prompts can pass "
+                "the server's context length and stay unanswered. Pass --tokenizer <the model's checkpoint or tokenizer folder>")
+
+
+def too_long_prompts(run_dir: str) -> bool:
+    """Did the server refuse a prompt for its length in this run (driver logs)?"""
+    for f in glob.glob(os.path.join(run_dir, "logs", "*.log")):
+        with open(f, errors="replace") as fh:
+            if any("maximum context length" in line for line in fh):
+                return True
+    return False
+
+
 def run_drivers(prof: dict, qas: List[B.QA], endpoints: List[str], run_dir: str, args: dict, rounds: int = 2):
     """Run every cell until each question has a driver record (or `rounds` is exhausted)."""
     if args.get("tokenizer"):
         check_tokenizer(args["tokenizer"])
+    else:
+        log(f"note: {NO_TOKENIZER}")
     eval_dirs = write_eval_subset(qas, run_dir)
     external = prof.get("mc_stage2") not in (None, "inline")
     shards_per_ep = int(args.get("shards_per_endpoint", 1))
@@ -202,4 +217,7 @@ def run_drivers(prof: dict, qas: List[B.QA], endpoints: List[str], run_dir: str,
     recs = driver_records(run_dir)
     missing = [q for q in qas if not _has_output(q, recs.get(q.key), external)]
     log(f"drivers done: {len(qas) - len(missing)}/{len(qas)} questions have output" + (f"; {len(missing)} still missing" if missing else ""))
+    if missing and too_long_prompts(run_dir):
+        log("the server refused prompts longer than its context length (see logs/)"
+            + (": check --max-model-len" if args.get("tokenizer") else f": {NO_TOKENIZER}") + ", then run the same command again")
     return missing

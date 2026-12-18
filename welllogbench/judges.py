@@ -6,7 +6,7 @@ Prompts are the text files in judge/prompts/ (system prompt + user-message templ
    17-criterion rubric (reference_system.txt), user message reference_user.txt (question / ground truth / answer).
    REFERENCE_JUDGES holds the request settings of the leaderboard's judging (December 2026): the model card's
    thinking-mode sampling, reasoning effort "high" and a 114,688-token reply budget. A reply that is not a complete
-   judgment is asked again, at most five times in all; the first complete judgment is kept. Any other --judge-model is
+   judgment is asked again (five asks, then up to three more passes over what is left); the first complete judgment is kept. Any other --judge-model is
    sent with the provider's defaults. GPT-5, the reference judge of the paper, was retired by OpenAI on 11 December 2026.
    Modes: `sync` (concurrent chat-completions calls) or `batch` (OpenAI Batch API, OpenAI models only: submit, then
    collect).
@@ -15,6 +15,7 @@ Prompts are the text files in judge/prompts/ (system prompt + user-message templ
      numerical_single_{system,user}.txt, max_tokens 3072, thinking off, server-default temperature, context budget 120k;
    - multi/cross: context-only, scored per unit (well / formation) with numerical_crossmulti_{system,user}.txt,
      temperature 0, max_tokens 1600, context capped at 9000 chars and answer at 12000; per-question score = mean over units.
+Both judges read the cleaned answer (answers.clean), whatever the rows hold: see `judgeable`.
 Only questions with a reference answer are judged: private40 questions (references held out) are never sent to either
 judge; they are scored by the leaderboard on welllogbench.com (`welllogbench submit-file`).
 All results are appended to JSONL files in the run directory, so every step is resumable.
@@ -28,6 +29,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from . import benchmark as B
+from .answers import clean
 from .infer import log
 
 from .judge import core as J
@@ -62,17 +64,28 @@ def _done(path, key="question"):
 
 
 def judgeable(rows):
-    """Answered rows of questions that are scored locally (reference present, not private40)."""
+    """Answered rows of questions that are scored locally (reference present, not private40), with the cleaned answer.
+    Every judge takes its rows from here, so no answer reaches a judge uncleaned, also when the rows were not written by
+    `answers.collect` (a submission file, a sheet). Cleaning a clean answer changes nothing."""
     bench = B.load()
-    out, held = [], 0
+    out, held, changed, flagged = [], 0, 0, 0
     for r in rows:
         if r["status"] != "ok":
             continue
         qa = bench.get(B.norm(r["question"]))
-        if qa is not None and qa.scorable:
-            out.append(r)
-        else:
+        if qa is None or not qa.scorable:
             held += 1
+            continue
+        answer = clean(r["answer"])
+        if answer is None:
+            flagged += 1
+            continue
+        changed += answer != r["answer"].strip()
+        out.append({**r, "answer": answer})
+    if changed:
+        log(f"{changed} answer(s) held reasoning or prompt-layout text (A: / REASONING: / DIFFICULTY:), removed before judging")
+    if flagged:
+        log(f"{flagged} answer(s) empty, too short or unfinished reasoning after cleaning: not judged, they count as missing")
     if held:
         log(f"{held} answered question(s) without a reference (private40) not judged: the leaderboard scores them "
             "(welllogbench submit-file)")
@@ -113,7 +126,9 @@ def _openai(api_key=None, base_url=None):
     return OpenAI(**kw)
 
 
-def primary_sync(rows, run_dir, model=REFERENCE_JUDGE, concurrency=16, api_key=None, base_url=None, attempts=5):
+def primary_sync(rows, run_dir, model=REFERENCE_JUDGE, concurrency=16, api_key=None, base_url=None, attempts=5, passes=4):
+    """`attempts` asks per answer, then further passes over the answers still without a complete judgment, as in the
+    leaderboard's judging. A pass in which every call failed ends the run: the server is gone."""
     out = os.path.join(run_dir, "judge_primary.jsonl")
     done = {k: v for k, v in _done(out).items() if v.get("scores")}      # a failed judgement is retried on the next run
     todo = [r for r in judgeable(rows) if B.norm(r["question"]) not in done]
@@ -127,25 +142,38 @@ def primary_sync(rows, run_dir, model=REFERENCE_JUDGE, concurrency=16, api_key=N
     cli = _openai(api_key, base_url)
 
     def one(r):
-        gt = bench[B.norm(r["question"])].ground_truth
+        gt, error, replied = bench[B.norm(r["question"])].ground_truth, "", False
         for a in range(attempts):
             try:
                 resp = cli.chat.completions.create(model=model, messages=[{"role": "system", "content": J.REFERENCE_SYSTEM_PROMPT},
                                                                           {"role": "user", "content": user_message(r["question"], gt, r["answer"])}],
                                                    **settings)
+                replied = True
                 p = parse_primary(resp.choices[0].message.content)
                 if p:
                     _append(out, {"question": r["question"], "scores": p, "judge_model": model})
-                    return True
-            except Exception:
+                    return None
+                error = f"reply is not a complete judgment (finish_reason {resp.choices[0].finish_reason})"
+            except Exception as exc:
+                error = f"{type(exc).__name__}: {exc}"[:300]
                 time.sleep(5 * (a + 1))
-        _append(out, {"question": r["question"], "scores": None, "error": "unparseable or failed", "judge_model": model})
-        return False
+        return r, error, replied
 
     log(f"reference judge (sync, {model}): {len(todo)} to judge, {len(done)} already judged")
-    with ThreadPoolExecutor(concurrency) as ex:
-        ok = sum(ex.map(one, todo))
-    log(f"reference judge: {ok}/{len(todo)} judged")
+    left, failed = todo, []
+    for n in range(1, passes + 1):
+        with ThreadPoolExecutor(concurrency) as ex:
+            failed = [f for f in ex.map(one, left) if f]
+        log(f"reference judge: pass {n}: {len(left) - len(failed)}/{len(left)} judged")
+        if not failed or (len(failed) == len(left) and not any(replied for _, _, replied in failed)):
+            break
+        left = [r for r, _, _ in failed]
+    for r, error, _ in failed:
+        _append(out, {"question": r["question"], "scores": None, "error": error, "judge_model": model})
+    if failed:
+        log(f"reference judge: {len(failed)} answer(s) without a judgment (last error: {failed[0][1]}); run the same command "
+            "again to retry them")
+    log(f"reference judge: {len(todo) - len(failed)}/{len(todo)} judged")
 
 
 def primary_batch_submit(rows, run_dir, model=REFERENCE_JUDGE, api_key=None, chunk=100):

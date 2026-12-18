@@ -5,8 +5,10 @@ Final answer per question:
   multi/cross, mc_stage2=inline  -> driver record 'answer' (the driver's own stage-2 synthesis)
   multi/cross, welllog-llm-grpo  -> run_dir/stage2/*.json 'answer'
 Cleaning (identical to the judge preparation used for the paper): keep text after the last think-end tag (</think>,
-</think_fast>, and K2-Horizon's </ifm|think>), drop a leading 'A:', cut at REASONING:/MINIMUM_/IDEAL_/ADDITIONAL_ blocks,
-strip the requirement-echo tail and a trailing DIFFICULTY line.
+</think_fast>, and K2-Horizon's </ifm|think>), drop a leading 'A:', cut at REASONING:/MINIMUM_/IDEAL_/ADDITIONAL_ blocks
+(also when the closing REASONING section is written as a heading, '## REASONING'), strip the requirement-echo tail and a
+trailing DIFFICULTY line. The benchmark prompts ask for this layout ("A: ... REASONING: ... DIFFICULTY: hard"), so most
+models write it; the judges score the answer only. `judges.judgeable` applies the same cleaning to whatever it is given.
 Answers that are empty, < 200 chars or unclosed reasoning are FLAGGED and not judged (they count as missing).
 """
 import glob
@@ -30,6 +32,23 @@ import _answer_sanitize as SAN  # noqa: E402
 THINK_ENDS = SAN.THINK_ENDS + (K2_END,)
 _REQ = re.compile(r"\n\s*(?:#{1,4}\s*|\*{0,2})(?:MINIMUM_DATA_REQUIREMENTS|IDEAL_DATA_REQUIREMENTS|ADDITIONAL_EXTRA_EXTERNAL_INFORMATION)[A-Z_]*\*{0,2}")
 
+_HEADING = re.compile(r"^[ \t]*#{1,6}[ \t]+\S.*$", re.M)
+_REASONING_HEADING = re.compile(r"^[ \t]*(?:#{1,6}[ \t]*(?:\*\*)?|\*\*)[ \t]*(?:REASONING|Reasoning)[ \t]*:?[ \t]*(?:\*\*)?[ \t]*:?[ \t]*$", re.M)
+_DATA_REQUIREMENTS = re.compile(r"(?:minimum|ideal|additional)\b.*\b(?:requirements|information)\b", re.I)
+
+
+def cut_reasoning_section(text: str) -> str:
+    """Drop a closing REASONING section written as a heading. It must close the answer: nothing but the layout's own
+    data-requirement blocks may follow it, and it must not be the larger part of the text. A 'Reasoning' heading that the
+    answer continues after is the model's own content and stays."""
+    found = list(_REASONING_HEADING.finditer(text))
+    if not found:
+        return text
+    start, after = found[-1].start(), text[found[-1].end():]
+    if start < len(text) / 2 or any(not _DATA_REQUIREMENTS.search(h.group(0)) for h in _HEADING.finditer(after)):
+        return text
+    return re.sub(r"(?:\n\s*(?:-{3,}|\*{3,}|_{3,})\s*)+$", "", text[:start].rstrip()).rstrip()
+
 
 def strip_think(text: str) -> str:
     """Drop K2-Horizon reasoning: keep what follows the last </ifm|think> (no-op without the tag). The other tags are
@@ -42,7 +61,7 @@ def clean(raw):
     a = SAN.parse_answer(strip_think(raw))
     if a is None or len(a.strip()) < 200 or SAN.looks_like_unclosed_cot(a):
         return None
-    a = _REQ.split(a)[0]
+    a = cut_reasoning_section(_REQ.split(a)[0])
     a = re.sub(r"\n\s*\*{0,2}DIFFICULTY:?\*{0,2}\s*\w+\s*$", "", a).rstrip()
     return a if len(a.strip()) >= 200 else None
 

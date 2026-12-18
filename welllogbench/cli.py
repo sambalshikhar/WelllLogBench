@@ -49,8 +49,8 @@ def _model(p):
     i = p.add_argument_group("model")
     i.add_argument("--served-model-name", help="model name your server exposes (welllog-llm-grpo pins its own name)")
     i.add_argument("--max-model-len", type=int, help="context length of the served model (default: profile, 262144)")
-    i.add_argument("--tokenizer", help="local HF tokenizer / checkpoint dir for exact prompt budgeting (default: tiktoken o200k); "
-                                       "welllog-llm-grpo: pass the checkpoint dir to reproduce the published prompts (transformers >= 5.13)")
+    i.add_argument("--tokenizer", help="local HF tokenizer / checkpoint dir for exact prompt budgeting (default: tiktoken o200k, "
+                                       "which can let the longest prompts pass the context length); welllog-llm-grpo: pass the checkpoint dir to reproduce the published prompts (transformers >= 5.13)")
     i.add_argument("--reasoning-effort", help="chat_template_kwargs.reasoning_effort sent with every request (default: high)")
     i.add_argument("--select-reasoning-effort", help="welllog-llm-grpo: the reasoning effort of the feature-selection calls only "
                                                      "(default: the same as the answer calls, as in the published runs)")
