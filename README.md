@@ -268,7 +268,7 @@ of the leaderboard, the two differ by 0.9 points at most under the Qwen4 judge.
 - **Scoring.** The WellLogBench team scores the submission internally against the held-out reference answers, with the
   leaderboard's judges: the Qwen4-35B-A3B reference judge and the numerical judge, with the settings of this repository.
 - **Results.** The scores (Overall, RA, Trust, Style, RQ) are sent to the email address you signed up with.
-- **On the leaderboard.** A submission whose Overall enters the top 10 is shown on the
+- **On the leaderboard.** A submission whose Overall beats the model's last score and enters the top 10 is shown on the
   [leaderboard](https://welllogbench.com/leaderboard) with its model name and organization. Your name, email and notes
   are not shown.
 
