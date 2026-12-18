@@ -41,8 +41,9 @@ measures the same task on unseen references. The split holds about 40% of every 
 3. Upload it on the [leaderboard page](https://welllogbench.com/leaderboard):
 
    - Sign up with your email (or sign in).
-   - Give the model name, whether it is open-source or closed-source, the split to score (**Private split** for the
-     leaderboard's held-out score, **Public split** for the public one) and, optionally, notes on the model and settings.
+   - Give the model name, your organization, whether the model is open-source or closed-source, the split to score
+     (**Private split** for the leaderboard's held-out score, **Public split** for the public one) and, optionally, notes
+     on the model and settings.
    - Attach `submission.jsonl` (`.jsonl`, `.json` or `.zip`; up to 50 MB, a full file is about 20 MB). The page counts
      the answers per split before it uploads.
 
@@ -53,7 +54,8 @@ measures the same task on unseen references. The split holds about 40% of every 
   ([scoring.md](scoring.md)).
 - **Results.** The scores (Overall, RA, Trust, Style, RQ) are sent to the email address you signed up with.
 - **On the leaderboard.** A submission whose Overall enters the top 10 is shown on the
-  [leaderboard](https://welllogbench.com/leaderboard).
+  [leaderboard](https://welllogbench.com/leaderboard) with its model name and organization. Your name, email and notes
+  are not shown.
 
 ## Leaderboard
 
