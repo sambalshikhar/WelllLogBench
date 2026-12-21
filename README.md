@@ -64,8 +64,6 @@
   [GGUF builds](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF) are released.
 - **December 2026.** The reference judge is now **Qwen4-35B-A3B**, an open-weight model: GPT-5, the paper's judge, was
   retired on 11 December 2026. The [leaderboard](#leaderboard) is judged again with it.
-- **December 2026.** Reference answers **revised_5**: 246 public60 GeoLink multi-well and cross-formation references
-  were checked against the contexts and corrected.
 
 ## Overview
 
@@ -83,7 +81,6 @@ evaluation harness and the WellLogLLM reproduction of the paper
 | **Reasoning levels** | single-formation (347), multi-well (424) and cross-formation (304); multi-well and cross-formation questions are answered in two stages: one analysis per well or formation, then a synthesis |
 | **Contexts** | [Petrophys](https://welllogbench.com/petrophys/) turns raw LAS logs into compact, lithology-aware statistics per well, formation and lithology group; models answer from these contexts. With **Dynamic Feature Selection (DFS)** the model first sees the context's schema, selects the keys it needs, and answers from the reduced context (up to 70% fewer input tokens) |
 | **Well data** | the LAS files, formation tables and lithology codes are in the dataset's [`wells/`](https://huggingface.co/datasets/EnergyAI-MBZUAI/WellLogBench/tree/main/wells) folder; sources and terms in [THIRD_PARTY_DATA.md](THIRD_PARTY_DATA.md) |
-| **Reference answers** | version revised_5 (December 2026) |
 
 The derived logs behind the contexts come from `petrophys.interpret(las, context_profile=...)` with the basin's profile
 (`"geolink"`, `"costa"` or `"danish"`), and the formations from each basin's formation table: see
@@ -147,8 +144,7 @@ answered. The GPT-5 scores per split are in
 > **GPT-5 has been retired.** GPT-5, the reference judge of the paper, was retired by OpenAI on **11 December 2026**
 > and can no longer be called, so its scores can neither be reproduced nor extended to new submissions. WellLogBench
 > therefore moves to **Qwen4-35B-A3B**, an open-weight model, so that the benchmark no longer relies on closed-source
-> models. The GPT-5 scores are kept for reference; they were judged against the previous version of the reference
-> answers (revised_4). Scores from the two judges should not be compared with each other.
+> models. The GPT-5 scores are kept for reference. Scores from the two judges should not be compared with each other.
 
 ## Getting started
 

@@ -2,7 +2,7 @@
 
 Everything under `data/` except this file is downloaded from
 [huggingface.co/datasets/EnergyAI-MBZUAI/WellLogBench](https://huggingface.co/datasets/EnergyAI-MBZUAI/WellLogBench) by `welllogbench download`
-(set `WELLLOGBENCH_DATA` to keep it elsewhere). Benchmark version: **revised_4**.
+(set `WELLLOGBENCH_DATA` to keep it elsewhere).
 
 The questions, reference answers and contexts are released under CC BY 4.0. The well data they were built from
 (GeoLink, COSTA, Danish) keep their suppliers' terms and attributions: see

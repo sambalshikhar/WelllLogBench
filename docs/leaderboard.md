@@ -84,8 +84,8 @@ answered.
 > **GPT-5 has been retired.** GPT-5, the reference judge of the paper, was retired by OpenAI on 11 December 2026 and can
 > no longer be called, so its scores can neither be reproduced nor extended to new submissions. WellLogBench therefore
 > moved to Qwen4-35B-A3B, an open-weight model, as its reference judge, so that the benchmark no longer relies on
-> closed-source models. The GPT-5 columns are the scores reported in the paper, judged against the previous version of
-> the reference answers (revised_4); scores from the two judges should not be compared with each other.
+> closed-source models. The GPT-5 columns are the scores reported in the paper; scores from the two judges should not
+> be compared with each other.
 
 ## Scores in the paper (GPT-5 judge)
 
