@@ -7,7 +7,7 @@ The repository serves and evaluates the released post-trained (GRPO) checkpoint:
 | WellLogLLM-3.7B (post-trained K2-Horizon-3.7B) | [EnergyAI-MBZUAI/WellLogLLM-3.7B](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B) ([GGUF](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF)) | `configs/vllm/k2-horizon-3.7b-grpo.yaml` |
 
 Paper scores of this GRPO checkpoint (Overall, 0–100, GPT-5 judge): 63.9 public / 64.3 private. GPT-5 was retired on 11 December 2026; new runs
-are judged by Qwen4-35B-A3B ([scoring.md](scoring.md)), whose scores are not comparable with the paper's.
+are judged by Qwen4-35B-A3B ([scoring.md](scoring.md)).
 
 ## Steps
 

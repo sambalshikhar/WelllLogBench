@@ -144,7 +144,7 @@ answered. The GPT-5 scores per split are in
 > **GPT-5 has been retired.** GPT-5, the reference judge of the paper, was retired by OpenAI on **11 December 2026**
 > and can no longer be called, so its scores can neither be reproduced nor extended to new submissions. WellLogBench
 > therefore moves to **Qwen4-35B-A3B**, an open-weight model, so that the benchmark no longer relies on closed-source
-> models. The GPT-5 scores are kept for reference. Scores from the two judges should not be compared with each other.
+> models. The GPT-5 scores are kept for reference.
 
 ## Getting started
 

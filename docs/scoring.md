@@ -13,7 +13,7 @@ and one user template per judge.
 > **GPT-5 has been retired.** GPT-5, the reference judge of the paper, was retired by OpenAI on 11 December 2026 and can
 > no longer be called. WellLogBench therefore moved to Qwen4-35B-A3B, an open-weight model, so that every score can be
 > reproduced without a closed-source model. The leaderboard was judged again with it; the paper's GPT-5 scores are kept
-> next to the new ones for reference and are not comparable with them.
+> next to the new ones for reference.
 
 The reference judge's requests carry the settings of the leaderboard's judging (`welllogbench/judges.py`,
 `REFERENCE_JUDGES`):
